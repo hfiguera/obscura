@@ -94,17 +94,7 @@ defmodule Obscura.Analyzer.Engine do
              deny_lists: options.deny_lists,
              built_ins: options.built_ins
            ),
-         {:ok, artifacts_by_text} <- artifacts_for_many(texts, options),
-         {:ok, results_by_text} <-
-           run_many_recognizers(recognizers, texts, options, artifacts_by_text) do
-      results =
-        texts
-        |> Enum.zip(results_by_text)
-        |> Enum.zip(artifacts_by_text)
-        |> Enum.map(fn {{text, results}, artifacts} ->
-          post_process(results, text, %{options | nlp_artifacts: artifacts})
-        end)
-
+         {:ok, results} <- analyze_many_by_language(texts, options, recognizers) do
       Telemetry.execute(
         options.telemetry,
         [:obscura, :analyzer, :analyze_many, :stop],
@@ -125,6 +115,95 @@ defmodule Obscura.Analyzer.Engine do
 
   defp validate_texts(texts) do
     Input.validate_texts(texts)
+  end
+
+  defp analyze_many_by_language(texts, %{detect_language: false} = options, recognizers) do
+    analyze_batch(texts, options, recognizers)
+  end
+
+  defp analyze_many_by_language(texts, options, recognizers) do
+    with {:ok, languages} <- detect_languages(texts, options),
+         {:ok, provided_artifacts} <- provided_batch_artifacts(texts, options) do
+      batches =
+        texts
+        |> Enum.zip(languages)
+        |> Enum.with_index()
+        |> Enum.group_by(fn {{_text, language}, _index} -> language end)
+        |> Enum.sort_by(fn {_language, [{_row, index} | _rest]} -> index end)
+
+      analyze_language_batches(batches, options, recognizers, provided_artifacts)
+    end
+  end
+
+  defp analyze_language_batches(batches, options, recognizers, provided_artifacts) do
+    Enum.reduce_while(batches, {:ok, []}, fn {language, rows}, {:ok, acc} ->
+      {texts, indexes} =
+        Enum.unzip(Enum.map(rows, fn {{text, _language}, index} -> {text, index} end))
+
+      batch_options = %{
+        options
+        | language: language,
+          nlp_artifacts: select_batch_artifacts(provided_artifacts, indexes)
+      }
+
+      case analyze_batch(texts, batch_options, recognizers) do
+        {:ok, results} -> {:cont, {:ok, [Enum.zip(indexes, results) | acc]}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+    |> case do
+      {:ok, batches} ->
+        results =
+          batches
+          |> Enum.concat()
+          |> Enum.sort_by(&elem(&1, 0))
+          |> Enum.map(&elem(&1, 1))
+
+        {:ok, results}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp detect_languages(texts, options) do
+    Enum.reduce_while(texts, {:ok, []}, fn text, {:ok, acc} ->
+      case maybe_detect_language(text, options) do
+        {:ok, detected} -> {:cont, {:ok, [detected.language | acc]}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+    |> case do
+      {:ok, languages} -> {:ok, Enum.reverse(languages)}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp provided_batch_artifacts(_texts, %{nlp_artifacts: nil}), do: {:ok, nil}
+
+  defp provided_batch_artifacts(texts, options) do
+    with {:ok, artifacts} <- NLPEngine.build_many(texts, Options.to_keyword(options)) do
+      {:ok, List.to_tuple(artifacts)}
+    end
+  end
+
+  defp select_batch_artifacts(nil, _indexes), do: nil
+  defp select_batch_artifacts(artifacts, indexes), do: Enum.map(indexes, &elem(artifacts, &1))
+
+  defp analyze_batch(texts, options, recognizers) do
+    with {:ok, artifacts_by_text} <- artifacts_for_many(texts, options),
+         {:ok, results_by_text} <-
+           run_many_recognizers(recognizers, texts, options, artifacts_by_text) do
+      results =
+        texts
+        |> Enum.zip(results_by_text)
+        |> Enum.zip(artifacts_by_text)
+        |> Enum.map(fn {{text, results}, artifacts} ->
+          post_process(results, text, %{options | nlp_artifacts: artifacts})
+        end)
+
+      {:ok, results}
+    end
   end
 
   defp run_recognizers(recognizers, text, %{parallel_recognizers: true} = options) do

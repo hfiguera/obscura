@@ -44,6 +44,11 @@ Analyzer options now include:
 
 Whole-word matching compares normalized context terms against surrounding token terms. `context_match: :substring` remains available for compatibility, but whole-word matching is preferred because it avoids accidental boosts such as matching `one` inside `phone`.
 
+Whole-word matching never falls back to substring matching. It respects the
+prefix and suffix token limits and excludes the detected span itself. Phrases
+must match ordered, contiguous tokens entirely before or entirely after the
+span; `gift X1 card` does not provide `gift card` context for `X1`.
+
 Weak pattern recognizers can set `metadata.requires_context` through `Obscura.Recognizer.PatternDefinition`. Such results are dropped unless context enhancement records `metadata.context_matched == true`.
 
 Model-backed recognizers can use the same gate. In the explicit

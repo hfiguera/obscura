@@ -33,3 +33,11 @@ Obscura.analyze(text,
 ```
 
 If `detect_language: true` is used without a detector, Obscura returns a safe error.
+
+`Obscura.analyze_many/2` detects and normalizes the language of each input
+independently. Texts with the same detected language share an NLP/recognizer
+batch, and results retain the original input order. Precomputed NLP artifacts
+remain paired with their original texts. Detection errors or unsupported tags
+fail the batch without returning partial results. Empty batches do not invoke
+the detector. With detection disabled, the explicit `:language` (or default
+`:en`) applies to the entire batch.
