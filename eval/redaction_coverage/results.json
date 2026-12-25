@@ -1,0 +1,1847 @@
+{
+  "protocol": "default_redaction_coverage_v1",
+  "otp": "29",
+  "elixir": "1.20.4",
+  "profiles": {
+    "fast": {
+      "runtime": {
+        "device": "cpu",
+        "backend": "beam"
+      },
+      "implementation": "deterministic_plus",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "total": {
+            "total": 1984,
+            "fully_covered": 971,
+            "partially_covered": 36,
+            "exposed": 977
+          },
+          "documents": 648,
+          "documents_with_uncovered_pii": 404,
+          "replaced_bytes": 11929,
+          "replaced_bytes_outside_annotations": 23,
+          "per_entity": {
+            "unknown": {
+              "total": 13,
+              "fully_covered": 9,
+              "partially_covered": 0,
+              "exposed": 4
+            },
+            "title": {
+              "total": 23,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 23
+            },
+            "location": {
+              "total": 399,
+              "fully_covered": 223,
+              "partially_covered": 14,
+              "exposed": 162
+            },
+            "organization": {
+              "total": 119,
+              "fully_covered": 19,
+              "partially_covered": 2,
+              "exposed": 98
+            },
+            "person": {
+              "total": 499,
+              "fully_covered": 230,
+              "partially_covered": 2,
+              "exposed": 267
+            },
+            "date_time": {
+              "total": 46,
+              "fully_covered": 31,
+              "partially_covered": 0,
+              "exposed": 15
+            },
+            "street_address": {
+              "total": 763,
+              "fully_covered": 386,
+              "partially_covered": 13,
+              "exposed": 364
+            },
+            "phone": {
+              "total": 122,
+              "fully_covered": 73,
+              "partially_covered": 5,
+              "exposed": 44
+            }
+          },
+          "common_entities": {
+            "total": 1020,
+            "fully_covered": 526,
+            "partially_covered": 21,
+            "exposed": 473
+          }
+        },
+        "nemotron_pii_test_subset_all": {
+          "total": {
+            "total": 4086,
+            "fully_covered": 986,
+            "partially_covered": 106,
+            "exposed": 2994
+          },
+          "documents": 500,
+          "documents_with_uncovered_pii": 499,
+          "replaced_bytes": 20316,
+          "replaced_bytes_outside_annotations": 556,
+          "per_entity": {
+            "date_time": {
+              "total": 617,
+              "fully_covered": 343,
+              "partially_covered": 0,
+              "exposed": 274
+            },
+            "device_identifier": {
+              "total": 9,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 7
+            },
+            "secret": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 24
+            },
+            "iban": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 25
+            },
+            "language": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 31
+            },
+            "political_view": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 31
+            },
+            "us_ssn": {
+              "total": 56,
+              "fully_covered": 56,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "vehicle_identifier": {
+              "total": 42,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 42
+            },
+            "url": {
+              "total": 165,
+              "fully_covered": 105,
+              "partially_covered": 60,
+              "exposed": 0
+            },
+            "zip_code": {
+              "total": 29,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 28
+            },
+            "password": {
+              "total": 71,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 71
+            },
+            "phone": {
+              "total": 131,
+              "fully_covered": 130,
+              "partially_covered": 0,
+              "exposed": 1
+            },
+            "email": {
+              "total": 174,
+              "fully_covered": 172,
+              "partially_covered": 0,
+              "exposed": 2
+            },
+            "api_key": {
+              "total": 9,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 9
+            },
+            "location": {
+              "total": 404,
+              "fully_covered": 4,
+              "partially_covered": 0,
+              "exposed": 400
+            },
+            "age": {
+              "total": 55,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 54
+            },
+            "credit_card": {
+              "total": 107,
+              "fully_covered": 9,
+              "partially_covered": 0,
+              "exposed": 98
+            },
+            "biometric_identifier": {
+              "total": 47,
+              "fully_covered": 1,
+              "partially_covered": 27,
+              "exposed": 19
+            },
+            "id": {
+              "total": 317,
+              "fully_covered": 39,
+              "partially_covered": 12,
+              "exposed": 266
+            },
+            "religious_belief": {
+              "total": 35,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 35
+            },
+            "ip_address": {
+              "total": 29,
+              "fully_covered": 25,
+              "partially_covered": 0,
+              "exposed": 4
+            },
+            "organization": {
+              "total": 253,
+              "fully_covered": 13,
+              "partially_covered": 1,
+              "exposed": 239
+            },
+            "street_address": {
+              "total": 95,
+              "fully_covered": 3,
+              "partially_covered": 3,
+              "exposed": 89
+            },
+            "username": {
+              "total": 72,
+              "fully_covered": 30,
+              "partially_covered": 0,
+              "exposed": 42
+            },
+            "education_level": {
+              "total": 69,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 69
+            },
+            "person": {
+              "total": 659,
+              "fully_covered": 43,
+              "partially_covered": 0,
+              "exposed": 616
+            },
+            "sexuality": {
+              "total": 17,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 17
+            },
+            "occupation": {
+              "total": 220,
+              "fully_covered": 6,
+              "partially_covered": 0,
+              "exposed": 214
+            },
+            "employment_status": {
+              "total": 44,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "patient_id": {
+              "total": 95,
+              "fully_covered": 2,
+              "partially_covered": 2,
+              "exposed": 91
+            },
+            "gender": {
+              "total": 45,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "race_ethnicity": {
+              "total": 64,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 64
+            },
+            "blood_type": {
+              "total": 20,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 20
+            },
+            "mac_address": {
+              "total": 24,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 24
+            }
+          },
+          "common_entities": {
+            "total": 1725,
+            "fully_covered": 544,
+            "partially_covered": 60,
+            "exposed": 1121
+          }
+        },
+        "synth_dataset_v2_all": {
+          "total": {
+            "total": 2863,
+            "fully_covered": 1184,
+            "partially_covered": 39,
+            "exposed": 1640
+          },
+          "documents": 1500,
+          "documents_with_uncovered_pii": 880,
+          "replaced_bytes": 16360,
+          "replaced_bytes_outside_annotations": 12,
+          "per_entity": {
+            "domain": {
+              "total": 37,
+              "fully_covered": 37,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "title": {
+              "total": 92,
+              "fully_covered": 60,
+              "partially_covered": 0,
+              "exposed": 32
+            },
+            "location": {
+              "total": 411,
+              "fully_covered": 156,
+              "partially_covered": 9,
+              "exposed": 246
+            },
+            "organization": {
+              "total": 250,
+              "fully_covered": 11,
+              "partially_covered": 0,
+              "exposed": 239
+            },
+            "person": {
+              "total": 857,
+              "fully_covered": 357,
+              "partially_covered": 11,
+              "exposed": 489
+            },
+            "date_time": {
+              "total": 119,
+              "fully_covered": 48,
+              "partially_covered": 0,
+              "exposed": 71
+            },
+            "street_address": {
+              "total": 598,
+              "fully_covered": 260,
+              "partially_covered": 8,
+              "exposed": 330
+            },
+            "age": {
+              "total": 74,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 74
+            },
+            "zip_code": {
+              "total": 37,
+              "fully_covered": 1,
+              "partially_covered": 1,
+              "exposed": 35
+            },
+            "us_driver_license": {
+              "total": 5,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 4
+            },
+            "credit_card": {
+              "total": 136,
+              "fully_covered": 126,
+              "partially_covered": 0,
+              "exposed": 10
+            },
+            "email": {
+              "total": 49,
+              "fully_covered": 49,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "phone": {
+              "total": 92,
+              "fully_covered": 34,
+              "partially_covered": 8,
+              "exposed": 50
+            },
+            "ip_address": {
+              "total": 14,
+              "fully_covered": 14,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "us_ssn": {
+              "total": 16,
+              "fully_covered": 16,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "iban": {
+              "total": 21,
+              "fully_covered": 15,
+              "partially_covered": 1,
+              "exposed": 5
+            },
+            "nationality": {
+              "total": 55,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 55
+            }
+          },
+          "common_entities": {
+            "total": 1575,
+            "fully_covered": 752,
+            "partially_covered": 28,
+            "exposed": 795
+          }
+        }
+      }
+    },
+    "efficient": {
+      "runtime": {
+        "workers": 1,
+        "backend": "accelerate_cpu",
+        "model": "en_core_web_lg_3_8_0"
+      },
+      "implementation": "deterministic_plus",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "total": {
+            "total": 1984,
+            "fully_covered": 1306,
+            "partially_covered": 114,
+            "exposed": 564
+          },
+          "documents": 648,
+          "documents_with_uncovered_pii": 315,
+          "replaced_bytes": 16526,
+          "replaced_bytes_outside_annotations": 107,
+          "per_entity": {
+            "unknown": {
+              "total": 13,
+              "fully_covered": 9,
+              "partially_covered": 0,
+              "exposed": 4
+            },
+            "title": {
+              "total": 23,
+              "fully_covered": 0,
+              "partially_covered": 3,
+              "exposed": 20
+            },
+            "location": {
+              "total": 399,
+              "fully_covered": 308,
+              "partially_covered": 15,
+              "exposed": 76
+            },
+            "organization": {
+              "total": 119,
+              "fully_covered": 35,
+              "partially_covered": 7,
+              "exposed": 77
+            },
+            "person": {
+              "total": 499,
+              "fully_covered": 463,
+              "partially_covered": 4,
+              "exposed": 32
+            },
+            "date_time": {
+              "total": 46,
+              "fully_covered": 31,
+              "partially_covered": 0,
+              "exposed": 15
+            },
+            "street_address": {
+              "total": 763,
+              "fully_covered": 387,
+              "partially_covered": 80,
+              "exposed": 296
+            },
+            "phone": {
+              "total": 122,
+              "fully_covered": 73,
+              "partially_covered": 5,
+              "exposed": 44
+            }
+          },
+          "common_entities": {
+            "total": 1020,
+            "fully_covered": 844,
+            "partially_covered": 24,
+            "exposed": 152
+          }
+        },
+        "nemotron_pii_test_subset_all": {
+          "total": {
+            "total": 4086,
+            "fully_covered": 1845,
+            "partially_covered": 151,
+            "exposed": 2090
+          },
+          "documents": 500,
+          "documents_with_uncovered_pii": 493,
+          "replaced_bytes": 27519,
+          "replaced_bytes_outside_annotations": 1263,
+          "per_entity": {
+            "date_time": {
+              "total": 617,
+              "fully_covered": 343,
+              "partially_covered": 0,
+              "exposed": 274
+            },
+            "device_identifier": {
+              "total": 9,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 7
+            },
+            "secret": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 14,
+              "exposed": 11
+            },
+            "iban": {
+              "total": 25,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 23
+            },
+            "language": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 31
+            },
+            "political_view": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 30
+            },
+            "us_ssn": {
+              "total": 56,
+              "fully_covered": 56,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "vehicle_identifier": {
+              "total": 42,
+              "fully_covered": 5,
+              "partially_covered": 0,
+              "exposed": 37
+            },
+            "url": {
+              "total": 165,
+              "fully_covered": 105,
+              "partially_covered": 60,
+              "exposed": 0
+            },
+            "zip_code": {
+              "total": 29,
+              "fully_covered": 3,
+              "partially_covered": 0,
+              "exposed": 26
+            },
+            "password": {
+              "total": 71,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 70
+            },
+            "phone": {
+              "total": 131,
+              "fully_covered": 130,
+              "partially_covered": 0,
+              "exposed": 1
+            },
+            "email": {
+              "total": 174,
+              "fully_covered": 172,
+              "partially_covered": 0,
+              "exposed": 2
+            },
+            "api_key": {
+              "total": 9,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 9
+            },
+            "location": {
+              "total": 404,
+              "fully_covered": 281,
+              "partially_covered": 2,
+              "exposed": 121
+            },
+            "age": {
+              "total": 55,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 54
+            },
+            "credit_card": {
+              "total": 107,
+              "fully_covered": 10,
+              "partially_covered": 0,
+              "exposed": 97
+            },
+            "biometric_identifier": {
+              "total": 47,
+              "fully_covered": 1,
+              "partially_covered": 27,
+              "exposed": 19
+            },
+            "id": {
+              "total": 317,
+              "fully_covered": 44,
+              "partially_covered": 12,
+              "exposed": 261
+            },
+            "religious_belief": {
+              "total": 35,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 34
+            },
+            "ip_address": {
+              "total": 29,
+              "fully_covered": 26,
+              "partially_covered": 0,
+              "exposed": 3
+            },
+            "organization": {
+              "total": 253,
+              "fully_covered": 14,
+              "partially_covered": 1,
+              "exposed": 238
+            },
+            "street_address": {
+              "total": 95,
+              "fully_covered": 16,
+              "partially_covered": 32,
+              "exposed": 47
+            },
+            "username": {
+              "total": 72,
+              "fully_covered": 34,
+              "partially_covered": 0,
+              "exposed": 38
+            },
+            "education_level": {
+              "total": 69,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 69
+            },
+            "person": {
+              "total": 659,
+              "fully_covered": 587,
+              "partially_covered": 0,
+              "exposed": 72
+            },
+            "sexuality": {
+              "total": 17,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 16
+            },
+            "occupation": {
+              "total": 220,
+              "fully_covered": 7,
+              "partially_covered": 0,
+              "exposed": 213
+            },
+            "employment_status": {
+              "total": 44,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "patient_id": {
+              "total": 95,
+              "fully_covered": 2,
+              "partially_covered": 2,
+              "exposed": 91
+            },
+            "gender": {
+              "total": 45,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "race_ethnicity": {
+              "total": 64,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 64
+            },
+            "blood_type": {
+              "total": 20,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 20
+            },
+            "mac_address": {
+              "total": 24,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 24
+            }
+          },
+          "common_entities": {
+            "total": 1725,
+            "fully_covered": 1367,
+            "partially_covered": 62,
+            "exposed": 296
+          }
+        },
+        "synth_dataset_v2_all": {
+          "total": {
+            "total": 2863,
+            "fully_covered": 1829,
+            "partially_covered": 166,
+            "exposed": 868
+          },
+          "documents": 1500,
+          "documents_with_uncovered_pii": 636,
+          "replaced_bytes": 26023,
+          "replaced_bytes_outside_annotations": 800,
+          "per_entity": {
+            "domain": {
+              "total": 37,
+              "fully_covered": 37,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "title": {
+              "total": 92,
+              "fully_covered": 60,
+              "partially_covered": 4,
+              "exposed": 28
+            },
+            "location": {
+              "total": 411,
+              "fully_covered": 321,
+              "partially_covered": 9,
+              "exposed": 81
+            },
+            "organization": {
+              "total": 250,
+              "fully_covered": 57,
+              "partially_covered": 15,
+              "exposed": 178
+            },
+            "person": {
+              "total": 857,
+              "fully_covered": 776,
+              "partially_covered": 8,
+              "exposed": 73
+            },
+            "date_time": {
+              "total": 119,
+              "fully_covered": 48,
+              "partially_covered": 0,
+              "exposed": 71
+            },
+            "street_address": {
+              "total": 598,
+              "fully_covered": 272,
+              "partially_covered": 119,
+              "exposed": 207
+            },
+            "age": {
+              "total": 74,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 74
+            },
+            "zip_code": {
+              "total": 37,
+              "fully_covered": 2,
+              "partially_covered": 1,
+              "exposed": 34
+            },
+            "us_driver_license": {
+              "total": 5,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 4
+            },
+            "credit_card": {
+              "total": 136,
+              "fully_covered": 126,
+              "partially_covered": 0,
+              "exposed": 10
+            },
+            "email": {
+              "total": 49,
+              "fully_covered": 49,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "phone": {
+              "total": 92,
+              "fully_covered": 34,
+              "partially_covered": 8,
+              "exposed": 50
+            },
+            "ip_address": {
+              "total": 14,
+              "fully_covered": 14,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "us_ssn": {
+              "total": 16,
+              "fully_covered": 16,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "iban": {
+              "total": 21,
+              "fully_covered": 15,
+              "partially_covered": 1,
+              "exposed": 5
+            },
+            "nationality": {
+              "total": 55,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 53
+            }
+          },
+          "common_entities": {
+            "total": 1575,
+            "fully_covered": 1336,
+            "partially_covered": 25,
+            "exposed": 214
+          }
+        }
+      }
+    },
+    "balanced": {
+      "runtime": {
+        "primary": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "tner/roberta-large-ontonotes5",
+          "sequence_length": 128,
+          "tokenizer": "tner/roberta-large-ontonotes5",
+          "model_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4",
+          "tokenizer_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+        }
+      },
+      "implementation": "hybrid_ner_tner_conservative",
+      "requested_entities": [
+        "credit_card",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "total": {
+            "total": 1984,
+            "fully_covered": 795,
+            "partially_covered": 123,
+            "exposed": 1066
+          },
+          "documents": 648,
+          "documents_with_uncovered_pii": 443,
+          "replaced_bytes": 10171,
+          "replaced_bytes_outside_annotations": 217,
+          "per_entity": {
+            "unknown": {
+              "total": 13,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 13
+            },
+            "title": {
+              "total": 23,
+              "fully_covered": 0,
+              "partially_covered": 3,
+              "exposed": 20
+            },
+            "location": {
+              "total": 399,
+              "fully_covered": 238,
+              "partially_covered": 5,
+              "exposed": 156
+            },
+            "organization": {
+              "total": 119,
+              "fully_covered": 46,
+              "partially_covered": 3,
+              "exposed": 70
+            },
+            "person": {
+              "total": 499,
+              "fully_covered": 445,
+              "partially_covered": 21,
+              "exposed": 33
+            },
+            "date_time": {
+              "total": 46,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 46
+            },
+            "street_address": {
+              "total": 763,
+              "fully_covered": 2,
+              "partially_covered": 86,
+              "exposed": 675
+            },
+            "phone": {
+              "total": 122,
+              "fully_covered": 64,
+              "partially_covered": 5,
+              "exposed": 53
+            }
+          },
+          "common_entities": {
+            "total": 1020,
+            "fully_covered": 747,
+            "partially_covered": 31,
+            "exposed": 242
+          }
+        },
+        "nemotron_pii_test_subset_all": {
+          "total": {
+            "total": 4086,
+            "fully_covered": 1476,
+            "partially_covered": 114,
+            "exposed": 2496
+          },
+          "documents": 500,
+          "documents_with_uncovered_pii": 498,
+          "replaced_bytes": 24434,
+          "replaced_bytes_outside_annotations": 833,
+          "per_entity": {
+            "date_time": {
+              "total": 617,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 617
+            },
+            "device_identifier": {
+              "total": 9,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 7
+            },
+            "secret": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 24
+            },
+            "iban": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 25
+            },
+            "language": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 31
+            },
+            "political_view": {
+              "total": 31,
+              "fully_covered": 1,
+              "partially_covered": 2,
+              "exposed": 28
+            },
+            "us_ssn": {
+              "total": 56,
+              "fully_covered": 56,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "vehicle_identifier": {
+              "total": 42,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 42
+            },
+            "url": {
+              "total": 165,
+              "fully_covered": 105,
+              "partially_covered": 60,
+              "exposed": 0
+            },
+            "zip_code": {
+              "total": 29,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 29
+            },
+            "password": {
+              "total": 71,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 70
+            },
+            "phone": {
+              "total": 131,
+              "fully_covered": 130,
+              "partially_covered": 0,
+              "exposed": 1
+            },
+            "email": {
+              "total": 174,
+              "fully_covered": 172,
+              "partially_covered": 0,
+              "exposed": 2
+            },
+            "api_key": {
+              "total": 9,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 9
+            },
+            "location": {
+              "total": 404,
+              "fully_covered": 225,
+              "partially_covered": 1,
+              "exposed": 178
+            },
+            "age": {
+              "total": 55,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 55
+            },
+            "credit_card": {
+              "total": 107,
+              "fully_covered": 9,
+              "partially_covered": 0,
+              "exposed": 98
+            },
+            "biometric_identifier": {
+              "total": 47,
+              "fully_covered": 0,
+              "partially_covered": 28,
+              "exposed": 19
+            },
+            "id": {
+              "total": 317,
+              "fully_covered": 39,
+              "partially_covered": 12,
+              "exposed": 266
+            },
+            "religious_belief": {
+              "total": 35,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 35
+            },
+            "ip_address": {
+              "total": 29,
+              "fully_covered": 25,
+              "partially_covered": 0,
+              "exposed": 4
+            },
+            "organization": {
+              "total": 253,
+              "fully_covered": 141,
+              "partially_covered": 3,
+              "exposed": 109
+            },
+            "street_address": {
+              "total": 95,
+              "fully_covered": 0,
+              "partially_covered": 4,
+              "exposed": 91
+            },
+            "username": {
+              "total": 72,
+              "fully_covered": 48,
+              "partially_covered": 0,
+              "exposed": 24
+            },
+            "education_level": {
+              "total": 69,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 69
+            },
+            "person": {
+              "total": 659,
+              "fully_covered": 520,
+              "partially_covered": 0,
+              "exposed": 139
+            },
+            "sexuality": {
+              "total": 17,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 17
+            },
+            "occupation": {
+              "total": 220,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 219
+            },
+            "employment_status": {
+              "total": 44,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "patient_id": {
+              "total": 95,
+              "fully_covered": 2,
+              "partially_covered": 2,
+              "exposed": 91
+            },
+            "gender": {
+              "total": 45,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 45
+            },
+            "race_ethnicity": {
+              "total": 64,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 64
+            },
+            "blood_type": {
+              "total": 20,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 20
+            },
+            "mac_address": {
+              "total": 24,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 24
+            }
+          },
+          "common_entities": {
+            "total": 1725,
+            "fully_covered": 1242,
+            "partially_covered": 61,
+            "exposed": 422
+          }
+        },
+        "synth_dataset_v2_all": {
+          "total": {
+            "total": 2863,
+            "fully_covered": 1573,
+            "partially_covered": 164,
+            "exposed": 1126
+          },
+          "documents": 1500,
+          "documents_with_uncovered_pii": 723,
+          "replaced_bytes": 22355,
+          "replaced_bytes_outside_annotations": 1173,
+          "per_entity": {
+            "domain": {
+              "total": 37,
+              "fully_covered": 37,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "title": {
+              "total": 92,
+              "fully_covered": 1,
+              "partially_covered": 2,
+              "exposed": 89
+            },
+            "location": {
+              "total": 411,
+              "fully_covered": 277,
+              "partially_covered": 8,
+              "exposed": 126
+            },
+            "organization": {
+              "total": 250,
+              "fully_covered": 183,
+              "partially_covered": 13,
+              "exposed": 54
+            },
+            "person": {
+              "total": 857,
+              "fully_covered": 812,
+              "partially_covered": 17,
+              "exposed": 28
+            },
+            "date_time": {
+              "total": 119,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 119
+            },
+            "street_address": {
+              "total": 598,
+              "fully_covered": 2,
+              "partially_covered": 114,
+              "exposed": 482
+            },
+            "age": {
+              "total": 74,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 74
+            },
+            "zip_code": {
+              "total": 37,
+              "fully_covered": 4,
+              "partially_covered": 0,
+              "exposed": 33
+            },
+            "us_driver_license": {
+              "total": 5,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 4
+            },
+            "credit_card": {
+              "total": 136,
+              "fully_covered": 126,
+              "partially_covered": 0,
+              "exposed": 10
+            },
+            "email": {
+              "total": 49,
+              "fully_covered": 49,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "phone": {
+              "total": 92,
+              "fully_covered": 31,
+              "partially_covered": 8,
+              "exposed": 53
+            },
+            "ip_address": {
+              "total": 14,
+              "fully_covered": 14,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "us_ssn": {
+              "total": 16,
+              "fully_covered": 16,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "iban": {
+              "total": 21,
+              "fully_covered": 15,
+              "partially_covered": 1,
+              "exposed": 5
+            },
+            "nationality": {
+              "total": 55,
+              "fully_covered": 6,
+              "partially_covered": 0,
+              "exposed": 49
+            }
+          },
+          "common_entities": {
+            "total": 1575,
+            "fully_covered": 1325,
+            "partially_covered": 33,
+            "exposed": 217
+          }
+        }
+      }
+    },
+    "accurate": {
+      "runtime": {
+        "primary": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "tner/roberta-large-ontonotes5",
+          "sequence_length": 128,
+          "tokenizer": "tner/roberta-large-ontonotes5",
+          "model_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4",
+          "tokenizer_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+        },
+        "location": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "Jean-Baptiste/roberta-large-ner-english",
+          "sequence_length": 128,
+          "tokenizer": "FacebookAI/roberta-large",
+          "model_revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548",
+          "tokenizer_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59"
+        }
+      },
+      "implementation": "hybrid_ner_tner_jean_location_cascade",
+      "requested_entities": [
+        "credit_card",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "total": {
+            "total": 1984,
+            "fully_covered": 820,
+            "partially_covered": 126,
+            "exposed": 1038
+          },
+          "documents": 648,
+          "documents_with_uncovered_pii": 443,
+          "replaced_bytes": 10363,
+          "replaced_bytes_outside_annotations": 217,
+          "per_entity": {
+            "unknown": {
+              "total": 13,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 13
+            },
+            "title": {
+              "total": 23,
+              "fully_covered": 0,
+              "partially_covered": 3,
+              "exposed": 20
+            },
+            "location": {
+              "total": 399,
+              "fully_covered": 263,
+              "partially_covered": 5,
+              "exposed": 131
+            },
+            "organization": {
+              "total": 119,
+              "fully_covered": 46,
+              "partially_covered": 3,
+              "exposed": 70
+            },
+            "person": {
+              "total": 499,
+              "fully_covered": 445,
+              "partially_covered": 21,
+              "exposed": 33
+            },
+            "date_time": {
+              "total": 46,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 46
+            },
+            "street_address": {
+              "total": 763,
+              "fully_covered": 2,
+              "partially_covered": 89,
+              "exposed": 672
+            },
+            "phone": {
+              "total": 122,
+              "fully_covered": 64,
+              "partially_covered": 5,
+              "exposed": 53
+            }
+          },
+          "common_entities": {
+            "total": 1020,
+            "fully_covered": 772,
+            "partially_covered": 31,
+            "exposed": 217
+          }
+        },
+        "nemotron_pii_test_subset_all": {
+          "total": {
+            "total": 4086,
+            "fully_covered": 1479,
+            "partially_covered": 114,
+            "exposed": 2493
+          },
+          "documents": 500,
+          "documents_with_uncovered_pii": 498,
+          "replaced_bytes": 24443,
+          "replaced_bytes_outside_annotations": 833,
+          "per_entity": {
+            "date_time": {
+              "total": 617,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 617
+            },
+            "device_identifier": {
+              "total": 9,
+              "fully_covered": 2,
+              "partially_covered": 0,
+              "exposed": 7
+            },
+            "secret": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 24
+            },
+            "iban": {
+              "total": 25,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 25
+            },
+            "language": {
+              "total": 31,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 31
+            },
+            "political_view": {
+              "total": 31,
+              "fully_covered": 1,
+              "partially_covered": 2,
+              "exposed": 28
+            },
+            "us_ssn": {
+              "total": 56,
+              "fully_covered": 56,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "vehicle_identifier": {
+              "total": 42,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 42
+            },
+            "url": {
+              "total": 165,
+              "fully_covered": 105,
+              "partially_covered": 60,
+              "exposed": 0
+            },
+            "zip_code": {
+              "total": 29,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 29
+            },
+            "password": {
+              "total": 71,
+              "fully_covered": 1,
+              "partially_covered": 0,
+              "exposed": 70
+            },
+            "phone": {
+              "total": 131,
+              "fully_covered": 130,
+              "partially_covered": 0,
+              "exposed": 1
+            },
+            "email": {
+              "total": 174,
+              "fully_covered": 172,
+              "partially_covered": 0,
+              "exposed": 2
+            },
+            "api_key": {
+              "total": 9,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 9
+            },
+            "location": {
+              "total": 404,
+              "fully_covered": 228,
+              "partially_covered": 1,
+              "exposed": 175
+            },
+            "age": {
+              "total": 55,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 55
+            },
+            "credit_card": {
+              "total": 107,
+              "fully_covered": 9,
+              "partially_covered": 0,
+              "exposed": 98
+            },
+            "biometric_identifier": {
+              "total": 47,
+              "fully_covered": 0,
+              "partially_covered": 28,
+              "exposed": 19
+            },
+            "id": {
+              "total": 317,
+              "fully_covered": 39,
+              "partially_covered": 12,
+              "exposed": 266
+            },
+            "religious_belief": {
+              "total": 35,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 35
+            },
+            "ip_address": {
+              "total": 29,
+              "fully_covered": 25,
+              "partially_covered": 0,
+              "exposed": 4
+            },
+            "organization": {
+              "total": 253,
+              "fully_covered": 141,
+              "partially_covered": 3,
+              "exposed": 109
+            },
+            "street_address": {
+              "total": 95,
+              "fully_covered": 0,
+              "partially_covered": 4,
+              "exposed": 91
+            },
+            "username": {
+              "total": 72,
+              "fully_covered": 48,
+              "partially_covered": 0,
+              "exposed": 24
+            },
+            "education_level": {
+              "total": 69,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 69
+            },
+            "person": {
+              "total": 659,
+              "fully_covered": 520,
+              "partially_covered": 0,
+              "exposed": 139
+            },
+            "sexuality": {
+              "total": 17,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 17
+            },
+            "occupation": {
+              "total": 220,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 219
+            },
+            "employment_status": {
+              "total": 44,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 44
+            },
+            "patient_id": {
+              "total": 95,
+              "fully_covered": 2,
+              "partially_covered": 2,
+              "exposed": 91
+            },
+            "gender": {
+              "total": 45,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 45
+            },
+            "race_ethnicity": {
+              "total": 64,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 64
+            },
+            "blood_type": {
+              "total": 20,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 20
+            },
+            "mac_address": {
+              "total": 24,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 24
+            }
+          },
+          "common_entities": {
+            "total": 1725,
+            "fully_covered": 1245,
+            "partially_covered": 61,
+            "exposed": 419
+          }
+        },
+        "synth_dataset_v2_all": {
+          "total": {
+            "total": 2863,
+            "fully_covered": 1588,
+            "partially_covered": 174,
+            "exposed": 1101
+          },
+          "documents": 1500,
+          "documents_with_uncovered_pii": 720,
+          "replaced_bytes": 22536,
+          "replaced_bytes_outside_annotations": 1173,
+          "per_entity": {
+            "domain": {
+              "total": 37,
+              "fully_covered": 37,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "title": {
+              "total": 92,
+              "fully_covered": 1,
+              "partially_covered": 2,
+              "exposed": 89
+            },
+            "location": {
+              "total": 411,
+              "fully_covered": 292,
+              "partially_covered": 9,
+              "exposed": 110
+            },
+            "organization": {
+              "total": 250,
+              "fully_covered": 183,
+              "partially_covered": 13,
+              "exposed": 54
+            },
+            "person": {
+              "total": 857,
+              "fully_covered": 812,
+              "partially_covered": 17,
+              "exposed": 28
+            },
+            "date_time": {
+              "total": 119,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 119
+            },
+            "street_address": {
+              "total": 598,
+              "fully_covered": 2,
+              "partially_covered": 123,
+              "exposed": 473
+            },
+            "age": {
+              "total": 74,
+              "fully_covered": 0,
+              "partially_covered": 0,
+              "exposed": 74
+            },
+            "zip_code": {
+              "total": 37,
+              "fully_covered": 4,
+              "partially_covered": 0,
+              "exposed": 33
+            },
+            "us_driver_license": {
+              "total": 5,
+              "fully_covered": 0,
+              "partially_covered": 1,
+              "exposed": 4
+            },
+            "credit_card": {
+              "total": 136,
+              "fully_covered": 126,
+              "partially_covered": 0,
+              "exposed": 10
+            },
+            "email": {
+              "total": 49,
+              "fully_covered": 49,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "phone": {
+              "total": 92,
+              "fully_covered": 31,
+              "partially_covered": 8,
+              "exposed": 53
+            },
+            "ip_address": {
+              "total": 14,
+              "fully_covered": 14,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "us_ssn": {
+              "total": 16,
+              "fully_covered": 16,
+              "partially_covered": 0,
+              "exposed": 0
+            },
+            "iban": {
+              "total": 21,
+              "fully_covered": 15,
+              "partially_covered": 1,
+              "exposed": 5
+            },
+            "nationality": {
+              "total": 55,
+              "fully_covered": 6,
+              "partially_covered": 0,
+              "exposed": 49
+            }
+          },
+          "common_entities": {
+            "total": 1575,
+            "fully_covered": 1340,
+            "partially_covered": 34,
+            "exposed": 201
+          }
+        }
+      }
+    }
+  },
+  "datasets": {
+    "generated_large_template_heldout": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "generated_large",
+      "sample_count": 648,
+      "sample_ids_sha256": "abd254573ceacfd0a8472a48633db7a98e134c1be9e1c9301dda4e22ee372018",
+      "selection_sha256": "591a4eef654689b47e512ca8bb7b6c95553faad55535deb5c2a3ec021c825817",
+      "sha256": "b84d6553a3fc27a5c664a1c2f95be15291ea16b83501e109d411fe237e380e26",
+      "version": "presidio-research@2e9741154a3857712307b776cc2cd5f13c95c34b"
+    },
+    "nemotron_pii_test_subset_all": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "nemotron_pii_test_subset",
+      "sample_count": 500,
+      "sample_ids_sha256": "14206c51fbdafb0c28331bd07e74a26a6beede594c3edf4246163df32844972c",
+      "selection_sha256": "a38604f5ce5e556d0bc23aa0ac1f58a95948c1748f2f752e21f126e22d3468cd",
+      "sha256": "a36582d34f64ba871a604eabd53a8d92f0628b76ddb027105ac0f9d9a3042577",
+      "version": "nvidia-nemotron-pii-test-subset"
+    },
+    "synth_dataset_v2_all": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "synth_dataset_v2",
+      "sample_count": 1500,
+      "sample_ids_sha256": "4ae1a24321c77e5ec34560cfa25b5cecd3381f50fe4d69e5fc0ac69d0646b07c",
+      "selection_sha256": "aa765814466a01f05eae4fdce67d35d874dccb0c22b52561e12a1880bfb566cc",
+      "sha256": "ec08a771ba8135314cafb60752b2295212222ba3a4cd75d73811839c699e0012",
+      "version": "presidio-research@2e9741154a3857712307b776cc2cd5f13c95c34b"
+    }
+  },
+  "schema_version": 1,
+  "source_revision": "6ffa07315458e34ff6312193c00879c74f080a22",
+  "architecture": "aarch64-apple-darwin"
+}
