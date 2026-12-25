@@ -2,6 +2,13 @@
 
 All notable changes to Obscura are documented in this file.
 
+## Unreleased
+
+- Fixed whole-word context matching to exclude substring-only matches, respect
+  token limits, and prevent phrases from crossing a detected span.
+- Fixed batch language detection to detect each input's language and pass it
+  to NLP engines and recognizers while preserving batching and result order.
+
 ## 0.2.0 - 2026-09-05
 
 - Added the stable `:efficient` CPU profile with deterministic recognition and

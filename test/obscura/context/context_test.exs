@@ -1,6 +1,8 @@
 defmodule Obscura.ContextTest do
   use ExUnit.Case, async: true
 
+  alias Obscura.Recognizer.PatternDefinition
+
   test "context boosts scores and records explanation metadata" do
     {:ok, [without_context]} =
       Obscura.analyze("Value 202-555-0188", entities: [:phone], explain: true)
@@ -66,5 +68,93 @@ defmodule Obscura.ContextTest do
     assert phone.score == 0.95
     assert phone.metadata.context_policy == :require_context_below
     assert phone.metadata.supportive_context_word == "phone"
+  end
+
+  test "whole-word context never falls back to substring matches" do
+    assert {:ok, [result]} = probe("phone X1", context: ["one"])
+
+    assert result.score == 0.5
+    refute Map.get(result.metadata, :context_matched, false)
+  end
+
+  test "substring context remains explicitly available" do
+    assert {:ok, [result]} =
+             probe("phone X1", context: ["one"], context_match: :substring)
+
+    assert result.score > 0.5
+    assert result.metadata.context_matched
+  end
+
+  test "whole-word context respects token limits and excludes the candidate itself" do
+    for {text, opts} <- [
+          {"phone X1", [context: ["phone"], context_prefix_count: 0]},
+          {"X1 phone", [context: ["phone"], context_suffix_count: 0]},
+          {"X1", [context: ["X1"]]}
+        ] do
+      assert {:ok, [result]} = probe(text, opts)
+      assert result.score == 0.5
+      refute Map.get(result.metadata, :context_matched, false)
+    end
+  end
+
+  test "context phrases cannot cross the candidate or skip or reorder tokens" do
+    for text <- ["gift X1 card", "card gift X1", "gift prepaid card X1"] do
+      assert {:ok, [result]} = probe(text, context: ["gift card"])
+      assert result.score == 0.5
+      refute Map.get(result.metadata, :context_matched, false)
+    end
+  end
+
+  test "contiguous context phrases match on either side with normalized Unicode tokens" do
+    for text <- ["GIFT CARD X1", "X1 gift card", "CARTÃO PRESENTE X1", "X1 cartão presente"] do
+      assert {:ok, [result]} = probe(text, context: ["gift card", "cartão presente"])
+      assert result.score > 0.5
+      assert result.metadata.context_matched
+    end
+  end
+
+  test "substring matches cannot satisfy required context or trigger negative rejection" do
+    assert {:ok, []} =
+             probe("phone X1",
+               context: ["one"],
+               probe_metadata: %{requires_context: true}
+             )
+
+    for text <- ["phone X1", "gift X1 card"] do
+      assert {:ok, [result]} =
+               probe(text,
+                 probe_metadata: %{
+                   negative_context_words: ["one", "gift card"],
+                   negative_context_reject: true
+                 }
+               )
+
+      refute Map.get(result.metadata, :negative_context_matched, false)
+    end
+  end
+
+  defp probe(text, opts) do
+    {metadata, opts} = Keyword.pop(opts, :probe_metadata, %{})
+
+    recognizer =
+      PatternDefinition.new!(
+        name: :context_probe,
+        entity: :context_probe,
+        patterns: [%{name: :candidate, regex: ~r/X1/, score: 0.5}],
+        metadata: metadata
+      )
+
+    Obscura.analyze(
+      text,
+      Keyword.merge(
+        [
+          profile: :context,
+          entities: [:context_probe],
+          built_ins: false,
+          recognizers: [recognizer]
+        ],
+        opts
+      )
+    )
   end
 end

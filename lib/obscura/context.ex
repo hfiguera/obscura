@@ -101,19 +101,28 @@ defmodule Obscura.Context do
     matched_substring_words(window, words)
   end
 
-  defp matched_words(window, artifacts, result, words, options) do
-    terms =
-      Artifacts.surrounding_terms(artifacts, result.start, result.end,
+  defp matched_words(_window, artifacts, result, words, options) do
+    term_groups = surrounding_term_groups(artifacts, result, options)
+    Enum.filter(words, &whole_word_match?(&1, term_groups))
+  end
+
+  defp surrounding_term_groups(artifacts, result, options) do
+    indexes =
+      Artifacts.surrounding_token_indexes(artifacts, result.start, result.end,
         prefix_count: options.context_prefix_count,
         suffix_count: options.context_suffix_count
       )
 
-    words
-    |> Enum.filter(&whole_word_match?(&1, terms))
-    |> case do
-      [] -> matched_substring_words(window, words)
-      matched -> matched
-    end
+    # Prefix and suffix tokens are separate sequences: a phrase cannot bridge
+    # the candidate span even when removing it makes the words adjacent.
+    {prefix, suffix} =
+      Enum.split_while(indexes, fn index ->
+        Enum.at(artifacts.token_offsets, index).byte_end <= result.start
+      end)
+
+    Enum.map([prefix, suffix], fn group ->
+      Enum.map(group, &Enum.at(artifacts.normalized_tokens, &1))
+    end)
   end
 
   defp matched_negative_words(window, artifacts, result, options) do
@@ -134,7 +143,7 @@ defmodule Obscura.Context do
     end)
   end
 
-  defp whole_word_match?(word, terms) do
+  defp whole_word_match?(word, term_groups) do
     word_terms =
       word
       |> Artifacts.build()
@@ -143,8 +152,8 @@ defmodule Obscura.Context do
 
     cond do
       word_terms == [] -> false
-      match?([_term], word_terms) -> hd(word_terms) in terms
-      true -> phrase_match?(word_terms, terms)
+      match?([_term], word_terms) -> Enum.any?(term_groups, &(hd(word_terms) in &1))
+      true -> Enum.any?(term_groups, &phrase_match?(word_terms, &1))
     end
   end
 
