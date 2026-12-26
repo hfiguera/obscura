@@ -38,6 +38,14 @@ or incomplete evidence.
 
 Current metrics and regression policy are in `docs/benchmark-status.md`.
 
+## End-to-end redaction coverage
+
+The [coverage benchmark](redaction_coverage/README.md) runs `Obscura.redact/2`
+on the same frozen document selections. It counts fully covered, partially
+covered and exposed annotations after overlap resolution, including entities
+outside each profile's default scope. A local run on one committed dataset is
+available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset synth_dataset_v2_all`.
+
 ## Optional Real Models
 
 Real runs require explicit dependencies, assets, backend, and fallback policy.
