@@ -64,6 +64,40 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "a titled name stops before the email on the next line" do
+    for profile <- [:balanced, :accurate], newline <- ["\n", "\r\n"] do
+      prefix = "Dr. Elizabeth Anderson" <> newline
+      text = prefix <> "Bob.Smith@acme.co"
+      opts = options(profile)
+      assert {:ok, results} = Obscura.analyze(text, opts)
+      assert [%{text: "Elizabeth Anderson"}] = Enum.filter(results, &(&1.entity == :person))
+
+      for {operators, expected} <- [
+            {%{phone: %{type: :mask}}, "[REDACTED] [REDACTED]" <> newline <> "[REDACTED]"},
+            {%{default: %{type: :redact}}, " " <> newline}
+          ] do
+        assert {:ok, %{text: ^expected, items: [_, _, email]}} =
+                 Obscura.redact(text, [operators: operators] ++ opts)
+
+        assert email.entity == :email
+
+        assert {email.source_byte_start, email.source_byte_end} ==
+                 {byte_size(prefix), byte_size(text)}
+      end
+    end
+  end
+
+  test "an address containing a city can be redacted with overlap-preserving policies" do
+    text = "Address: 123 Oak Street, Denver"
+
+    for profile <- [:balanced, :accurate], strategy <- [:none, false, :presidio_like] do
+      opts = [conflict_strategy: strategy] ++ options(profile)
+      assert {:ok, %{text: "Address: [REDACTED]", items: [item]}} = Obscura.redact(text, opts)
+      assert {item.source_byte_start, item.source_byte_end} == {9, byte_size(text)}
+      assert {:ok, %{data: %{note: "Address: [REDACTED]"}}} = Obscura.redact(%{note: text}, opts)
+    end
+  end
+
   test "redaction keeps the model's tail when a structured identifier overlaps it" do
     text = "Alice alice@example.com here"
     serving = FakeServing.new([%{label: "PERSON", start: 0, end: 11, score: 0.99}])
@@ -72,5 +106,15 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert {:ok, %{text: "[REDACTED] here", items: [item]}} = Obscura.redact(text, opts)
     assert {item.source_byte_start, item.source_byte_end} == {0, 23}
     assert {:ok, %{data: %{note: "[REDACTED] here"}}} = Obscura.redact(%{note: text}, opts)
+
+    for {operators, expected} <- [
+          {%{phone: %{type: :mask}}, "[REDACTED] here"},
+          {%{conflict_policy: :none}, "[REDACTED] here"},
+          {%{default: %{type: :redact}}, " here"}
+        ] do
+      mixed_opts = [operators: operators] ++ opts
+      assert {:ok, %{text: ^expected}} = Obscura.redact(text, mixed_opts)
+      assert {:ok, %{data: %{note: ^expected}}} = Obscura.redact(%{note: text}, mixed_opts)
+    end
   end
 end

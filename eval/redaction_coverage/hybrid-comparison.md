@@ -3,7 +3,7 @@
 On 2,648 synthetic documents with 8,933 annotated spans, `:accurate` fully
 covered **1,352 additional spans**. The number of documents containing at
 least one gap fell by 334. Strict exact-span precision on a separate, fixed
-eight-label request fell by 0.09 percentage points overall. The largest
+eight-label request fell by 0.06 percentage points overall. The largest
 precision drop was on Nemotron.
 
 ## Default redaction
@@ -14,22 +14,32 @@ source bytes. A full replacement counts even if it has a different label.
 
 | Profile | Fully covered | Full rate | Partial | Exposed | Documents with gaps | Outside bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `:fast` | 3,141 → 3,141 | 35.16% → 35.16% | 181 → 181 | 5,611 → 5,611 | 1,783 → 1,783 | 591 → 591 |
-| `:efficient` | 4,980 → 4,998 | 55.75% → 55.95% | 431 → 423 | 3,522 → 3,512 | 1,444 → 1,438 | 2,170 → 2,185 |
-| `:balanced` | 3,844 → 5,220 | 43.03% → 58.44% | 401 → 354 | 4,688 → 3,359 | 1,664 → 1,330 | 2,223 → 2,587 |
-| `:accurate` | 3,887 → 5,239 | 43.51% → 58.65% | 414 → 364 | 4,632 → 3,330 | 1,661 → 1,327 | 2,223 → 2,587 |
+| `:fast` | 3,141 → 3,141 | 35.16% → 35.16% | 181 → 179 | 5,611 → 5,613 | 1,783 → 1,783 | 591 → 583 |
+| `:efficient` | 4,980 → 4,998 | 55.75% → 55.95% | 431 → 421 | 3,522 → 3,514 | 1,444 → 1,438 | 2,170 → 2,177 |
+| `:balanced` | 3,844 → 5,220 | 43.03% → 58.44% | 401 → 353 | 4,688 → 3,360 | 1,664 → 1,330 | 2,223 → 2,579 |
+| `:accurate` | 3,887 → 5,239 | 43.51% → 58.65% | 414 → 363 | 4,632 → 3,331 | 1,661 → 1,327 | 2,223 → 2,579 |
 
 Both TNER profiles now use the six extended deterministic rules. Model
 routing, thresholds and assets stayed fixed. Overlap handling applies to
-replacement-only redaction across all profiles. This explains the smaller
-change for `:efficient`, which already had the rules.
+groups of replacements and deletions across all profiles. This explains
+the smaller gain for `:efficient`, which already had the rules.
 
 Street addresses accounted for 649 of the additional fully covered
 `:accurate` spans and dates for 422. Address labels can represent individual
-components. Accurate removed 16,613 more bytes inside annotations and 364
+components. Accurate removed 16,608 more bytes inside annotations and 356
 more outside them. Missing annotations can make legitimate removals appear
 excessive. In a paired replay of the pinned model outputs on all documents,
-both hybrids preserved every previously replaced byte.
+both hybrids preserved every byte replaced by the original baseline.
+
+### Overlap regression checks
+
+Compared with `eadcb37`, the fixes preserved every fully covered annotation
+in all four profiles. The title rule previously treated the first word
+of an organization on the next line as part of the person's name. Stopping
+at the line break moved two organization spans from partial to exposed in
+each of `:fast` and `:efficient`, and one in each hybrid. No other span
+changed coverage category. The default benchmark uses placeholders, so
+separate regression tests cover mixed operators and explicit conflict policies.
 
 ## Exact-span precision
 
@@ -42,27 +52,27 @@ All pooled figures divide summed counts.
 
 | Profile | Exact matches / predictions before | After | Strict precision | Compatibility precision |
 | --- | ---: | ---: | ---: | ---: |
-| `:fast` | 1,688 / 2,050 | 1,688 / 2,050 | 82.34% → 82.34% | 90.61% → 90.61% |
-| `:efficient` | 2,811 / 4,373 | 2,811 / 4,373 | 64.28% → 64.28% | 74.64% → 74.64% |
-| `:balanced` | 2,844 / 3,783 | 3,017 / 4,010 | 75.18% → 75.24% | 84.12% → 83.95% |
-| `:accurate` | 2,887 / 3,841 | 3,036 / 4,044 | 75.16% → 75.07% | 83.97% → 83.71% |
+| `:fast` | 1,688 / 2,050 | 1,689 / 2,050 | 82.34% → 82.39% | 90.61% → 90.61% |
+| `:efficient` | 2,811 / 4,373 | 2,811 / 4,370 | 64.28% → 64.32% | 74.64% → 74.70% |
+| `:balanced` | 2,844 / 3,783 | 3,018 / 4,010 | 75.18% → 75.26% | 84.12% → 83.95% |
+| `:accurate` | 2,887 / 3,841 | 3,037 / 4,044 | 75.16% → 75.10% | 83.97% → 83.71% |
 
 | Selection | Balanced full | Balanced strict precision | Accurate full | Accurate strict precision |
 | --- | ---: | ---: | ---: | ---: |
 | Generated holdout | 795 → 1,363 | 77.68% → 78.48% | 820 → 1,370 | 77.94% → 78.33% |
 | Synth V2 | 1,573 → 2,015 | 79.35% → 79.55% | 1,588 → 2,024 | 79.01% → 79.14% |
-| Nemotron | 1,476 → 1,842 | 67.95% → 66.80% | 1,479 → 1,845 | 68.03% → 66.88% |
+| Nemotron | 1,476 → 1,842 | 67.95% → 66.88% | 1,479 → 1,845 | 68.03% → 66.96% |
 
 The Nemotron gains largely came from dates, which the eight-label request
-excludes. In a replay of that request, 16 of 22 new `:accurate` predictions
-came from the `:by_person` rule. None of the 22 exactly matched an annotation.
+excludes. In a replay of that request, 16 of 21 new `:accurate` predictions
+came from the `:by_person` rule. None of the 21 exactly matched an annotation.
 Of the 16 matches after “by”, 14 overlapped a company name, one covered
 separate first and last name labels, and one overlapped no annotation.
 The shared request excludes organizations. Review this rule on independent
 data with both people and organizations before tuning it.
 
 As a secondary check, replaying each hybrid's default analyzer scope gave
-strict precision of 71.00% → 75.57% for `:accurate` and 70.96% → 75.68%
+strict precision of 71.00% → 75.59% for `:accurate` and 70.96% → 75.70%
 for `:balanced`. Those requests added three entity types, so the prediction
 mix changed. The fixed eight-label comparison isolates the shared scope.
 

@@ -122,6 +122,24 @@ defmodule Obscura.OperatorHardeningTest do
     refute_receive {:custom_called, _context}
   end
 
+  test "an unresolved overlap fails before an earlier custom operator can run" do
+    spans = [span(:email, 0, 16), span(:phone, 17, 29), span(:person, 17, 20)]
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "email", test_pid: self()}
+    }
+
+    assert {:error, %Error{code: :invalid_operator_option, reason: :overlapping_spans}} =
+             Obscura.anonymize("jane@example.com 202-555-0188", spans,
+               conflict_strategy: :none,
+               operators: %{email: custom, phone: %{type: :mask}}
+             )
+
+    refute_received {:custom_called, _context}
+  end
+
   test "replace and redact validate options and preserve valid behavior" do
     assert {:replace, "[EMAIL]", %{}} =
              Operator.apply("jane@example.com", %{type: :replace, value: "[EMAIL]"})

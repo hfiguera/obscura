@@ -7,9 +7,12 @@ All notable changes to Obscura are documented in this file.
 - Enabled the extended deterministic date, street address, title, person,
   location and phone rules in `:balanced` and `:accurate`. Explicit entity
   lists still control the scope.
-- Fixed partial exposure from overlapping detections. Replacement-only
-  redaction now merges overlapping source ranges unless a conflict policy
-  is specified. Other operator collections retain their existing behavior.
+- Fixed partial exposure from overlapping detections. Redaction merges
+  overlapping replacements and deletions even when other fields use masks.
+  Titled names stop at line breaks so they cannot absorb part of an email
+  on the next line.
+- Fixed a crash when `:none`, `false` or `:presidio_like` leaves overlapping
+  detections. Incompatible operators now return an `:overlapping_spans` error.
 
 - Fixed whole-word context matching to exclude substring-only matches, respect
   token limits, and prevent phrases from crossing a detected span.

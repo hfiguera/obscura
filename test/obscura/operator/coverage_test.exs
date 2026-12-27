@@ -45,10 +45,58 @@ defmodule Obscura.Anonymizer.CoverageTest do
 
     assert {:ok, %{text: "private!"}} = Obscura.anonymize("abcdef!", spans, operators: operators)
 
+    assert {:ok, %{text: "mixed!"}} =
+             Obscura.anonymize("abcdef!", spans,
+               operators: Map.put(operators, :redacted, %{type: :replace, value: "mixed"})
+             )
+
     assert {:ok, %{text: "emailf!"}} =
              Obscura.anonymize("abcdef!", spans,
                operators: Map.put(operators, :conflict_policy, :prefer_longer)
              )
+  end
+
+  test "a separate mask does not disable full replacement of crossing spans" do
+    spans = [span(:person, 0, 5), span(:email, 3, 6), span(:phone, 7, 10)]
+    operators = %{phone: %{type: :mask, keep_last: 1}}
+
+    assert {:ok, %{text: "[REDACTED] **3"}} =
+             Obscura.anonymize("abcdef 123", spans, operators: operators)
+  end
+
+  test "crossing replacements and deletions never fall back to a partial default mask" do
+    spans = [span(:person, 0, 5), span(:email, 3, 6)]
+
+    operators = %{
+      default: %{type: :mask, keep_last: 1},
+      person: %{type: :replace, value: "person"},
+      email: %{type: :replace, value: "email"}
+    }
+
+    assert {:ok, %{text: "[REDACTED]!"}} =
+             Obscura.anonymize("abcdef!", spans, operators: operators)
+
+    assert {:ok, %{text: "!", items: [%{operator: :redact}]}} =
+             Obscura.anonymize("abcdef!", spans,
+               operators: %{operators | email: %{type: :redact}}
+             )
+  end
+
+  test "policies that retain overlaps merge full replacements and reject ambiguous masks" do
+    spans = [span(:email, 0, 5), span(:phone, 3, 6)]
+
+    for strategy <- [false, :none, :presidio_like] do
+      operators = %{conflict_policy: strategy}
+
+      assert {:ok, %{text: "[REDACTED]!"}} =
+               Obscura.anonymize("abcdef!", spans, operators: operators)
+
+      assert {:error,
+              %Obscura.Anonymizer.Error{field: :conflict_strategy, reason: :overlapping_spans}} =
+               Obscura.anonymize("abcdef!", spans,
+                 operators: Map.put(operators, :email, %{type: :mask})
+               )
+    end
   end
 
   test "partial masks keep their original boundaries" do
@@ -60,13 +108,22 @@ defmodule Obscura.Anonymizer.CoverageTest do
              )
   end
 
-  property "default placeholders preserve exactly the union of requested bytes" do
+  property "full replacements preserve exactly the union of requested bytes" do
     check all(ranges <- list_of(tuple({integer(0..24), integer(1..8)}), max_length: 20)) do
       spans = for {a, n} <- ranges, do: span(:person, a, a + n)
-      assert {:ok, %{items: items}} = Obscura.anonymize(String.duplicate("x", 32), spans)
       expected = for {a, n} <- ranges, i <- a..(a + n - 1), into: MapSet.new(), do: i
-      actual = for item <- items, i <- item.source_byte_start..(item.source_byte_end - 1), do: i
-      assert actual == Enum.sort(expected)
+
+      for opts <- [
+            [],
+            [operators: %{default: %{type: :redact}}],
+            [operators: %{phone: %{type: :mask}}],
+            [conflict_strategy: :none],
+            [conflict_strategy: :presidio_like]
+          ] do
+        assert {:ok, %{items: items}} = Obscura.anonymize(String.duplicate("x", 32), spans, opts)
+        actual = for item <- items, i <- item.source_byte_start..(item.source_byte_end - 1), do: i
+        assert actual == Enum.sort(expected)
+      end
     end
   end
 end

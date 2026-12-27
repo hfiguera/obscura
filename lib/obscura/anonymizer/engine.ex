@@ -46,21 +46,8 @@ defmodule Obscura.Anonymizer.Engine do
     result =
       with :ok <- Input.validate_text(text),
            {:ok, operators} <- validate_options(opts),
-           {:ok, normalized} <- normalize_spans(text, spans) do
-        merge_whitespace? =
-          Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
-
-        resolved =
-          if Coverage.enabled?(opts) do
-            normalized
-            |> Coverage.merge()
-            |> maybe_merge_whitespace(text, merge_whitespace?)
-          else
-            normalized
-            |> maybe_merge_whitespace(text, merge_whitespace?)
-            |> Conflict.resolve(conflict_strategy(operators, opts))
-          end
-
+           {:ok, normalized} <- normalize_spans(text, spans),
+           {:ok, resolved} <- resolve_spans(normalized, text, operators, opts) do
         apply_replacements(resolved, text, operators, opts)
       end
 
@@ -124,7 +111,7 @@ defmodule Obscura.Anonymizer.Engine do
   end
 
   defp validate_conflict_strategy(operators, opts) do
-    strategy = conflict_strategy(operators, opts)
+    strategy = conflict_strategy(operators, opts, :aggressive)
 
     if strategy in [
          false,
@@ -151,8 +138,28 @@ defmodule Obscura.Anonymizer.Engine do
     }
   end
 
-  defp conflict_strategy(operators, opts) do
-    Keyword.get(opts, :conflict_strategy, Map.get(operators, :conflict_policy, :aggressive))
+  defp conflict_strategy(operators, opts, fallback) do
+    Keyword.get(opts, :conflict_strategy, Map.get(operators, :conflict_policy, fallback))
+  end
+
+  defp resolve_spans(spans, text, operators, opts) do
+    merge? = Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
+
+    case conflict_strategy(operators, opts, :implicit) do
+      :implicit ->
+        with {:ok, resolved} <- Coverage.resolve(spans, operators, :implicit) do
+          {:ok, maybe_merge_whitespace(resolved, text, merge?)}
+        end
+
+      strategy when strategy in [:none, false, :presidio_like] ->
+        spans
+        |> maybe_merge_whitespace(text, merge?)
+        |> Conflict.resolve(strategy)
+        |> Coverage.resolve(operators, strategy)
+
+      strategy ->
+        {:ok, spans |> maybe_merge_whitespace(text, merge?) |> Conflict.resolve(strategy)}
+    end
   end
 
   defp normalize_spans(text, spans) do
@@ -240,7 +247,9 @@ defmodule Obscura.Anonymizer.Engine do
   end
 
   defp mergeable_whitespace_spans?(previous, span, between) do
-    previous.entity == span.entity and whitespace_slice?(between)
+    previous.entity == span.entity and
+      Map.get(previous, :coverage_operator) == Map.get(span, :coverage_operator) and
+      whitespace_slice?(between)
   end
 
   defp merge_spans(previous, span) do
@@ -264,7 +273,7 @@ defmodule Obscura.Anonymizer.Engine do
     |> Enum.reduce_while({[], [], 0, 0}, fn span, {parts, items, source_cursor, output_cursor} ->
       {:ok, prefix} = Offset.slice_bytes(text, source_cursor, span.byte_start)
       {:ok, source_value} = Offset.slice_bytes(text, span.byte_start, span.byte_end)
-      operator_config = operator_for(span.entity, operators)
+      operator_config = Coverage.operator_for(span, operators)
       context = operator_context(span, opts)
 
       case Operator.apply(source_value, operator_config, context) do
@@ -333,9 +342,6 @@ defmodule Obscura.Anonymizer.Engine do
       status: :ran
     }
   end
-
-  defp operator_for(entity, operators),
-    do: Map.get(operators, entity, Map.fetch!(operators, :default))
 
   defp emit_telemetry(telemetry?, start, {:ok, result}) do
     Telemetry.execute(

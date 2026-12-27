@@ -216,20 +216,32 @@ Analyzer conflict resolution is now closer to Presidio's duplicate/contained-spa
 - `:aggressive` or `:prefer_longer` keeps the earlier behavior of dropping any overlap
 - `:prefer_higher_confidence` keeps the highest-confidence non-overlapping candidates
 
-With only `:replace` operators and no explicit conflict policy, `redact/2`
-keeps all accepted candidates through the analyzer and replaces the union of
-their source byte ranges. For example, detections covering bytes `[0, 6)`
-and `[4, 8)` produce one replacement covering `[0, 8)`. Nested detections
-retain the enclosing placeholder. Crossing spans of different types use
-`:redacted` and the default placeholder. Adjacent spans remain separate.
-This also applies to string leaves in structured data.
+By default, `redact/2` keeps accepted candidates until it can check the
+operators for each group of overlapping spans. A mask on a separate phone
+number has no effect on a person and an email that overlap. The same rules
+apply to string leaves in structured data.
+
+When a group uses only `:replace` and `:redact`, the anonymizer covers the
+union of its byte ranges. Detections covering `[0, 6)` and `[4, 8)` produce
+one replacement covering `[0, 8)`. An enclosing span keeps its operator.
+Crossing spans that include a deletion are deleted together. Crossing
+replacements of different types use the entity `:redacted`. The anonymizer
+uses its configured placeholder, then the default placeholder, then
+`[REDACTED]` if neither operator is a replacement. Adjacent spans remain
+separate by default.
+
+Groups involving a mask, hash, pseudonym or custom operator keep their
+original boundaries. By default, structured identifiers take precedence
+over overlapping model results, then the longest spans win. Explicit
+`:prefer_longer`, `:aggressive` and `:prefer_higher_confidence` policies
+select winners before replacement. If `:none`, `false` or `:presidio_like`
+leaves overlapping spans, the anonymizer merges full replacements and
+deletions as above. For unresolved groups involving other operators, it
+returns an `Obscura.Anonymizer.Error` with reason `:overlapping_spans`
+before applying any operators to that string.
 
 `anonymize/3` applies the same merging to the spans it receives. It cannot
 recover a candidate already discarded by a separate `analyze/2` call.
-Collections containing masks, hashes, pseudonyms, deletions or custom
-operators keep their existing conflict behavior. Set
-`conflict_strategy: :prefer_longer` to request the former longest-first
-behavior explicitly.
 
 ## Deny Lists
 

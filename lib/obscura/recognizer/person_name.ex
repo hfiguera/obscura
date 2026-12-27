@@ -12,7 +12,7 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
 
-  @title_name ~r/\b(?i:mr|mrs|ms|miss|dr)\.\s+([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+){0,2})/u
+  @title_name ~r/\b(?i:mr|mrs|ms|miss|dr)\.\h+([\p{Lu}][\p{L}'-]+(?:\h+[\p{Lu}][\p{L}'-]+){0,2})/u
   @billing_name ~r/billing address:\s*([a-z][a-z'-]+(?:\s+[a-z][a-z'-]+){1,3})/iu
   @account_address ~r/\A([\p{L}'-]+)\s+had given\s+([\p{L}'-]+)\s+his address/iu
   @lives_context ~r/\A([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+)?)\s+lives\s+(?:on|at)\b/u
