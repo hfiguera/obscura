@@ -12,8 +12,8 @@ defmodule OperatorPrivacyBenchmark do
     {revision, 0} = System.cmd("git", ["rev-parse", "HEAD"])
 
     report = %{
-      schema_version: 2,
-      protocol: "operator_privacy_v2",
+      schema_version: 3,
+      protocol: "operator_privacy_v3",
       source_revision: String.trim(revision),
       supplied: supplied,
       profiles: results

@@ -39,6 +39,46 @@ defmodule Obscura.Operator.PostalPrivacyTest do
     end
   end
 
+  test "unit punctuation cannot authorize another mask, callback or vault", ctx do
+    for unit <- ["Fl. 2", "Bldg. B", "Unit: 1", "Apt: 4", "P.O. Box 4", "Unit No. 6"] do
+      address = "123 Oak Street, " <> unit <> ", Lima"
+      assert_masked(address, [])
+      assert_token(address, ctx, :vault, [])
+      assert_no_fallback_token(address, ctx)
+    end
+  end
+
+  defp assert_no_fallback_token(address, ctx) do
+    ops = %{
+      street_address: %{type: :mask, keep_last: 1},
+      default: %{type: :pseudonymize, vault: ctx.fallback}
+    }
+
+    assert {:ok, result} = Obscura.redact("Address: " <> address, profile: :fast, operators: ops)
+    assert {:ok, %{size: 0}} = Vault.info(ctx.fallback)
+    refute result.text =~ "Lima"
+  end
+
+  test "wrapped city labels and ZIP annotations do not expose the locality" do
+    for tail <- [
+          "\n\nDenver",
+          "\r\n\r\nDenver",
+          "\nCity: Denver",
+          "\nCity=Denver",
+          "\nDenver (ZIP: 80202)",
+          "\nDenver - ZIP: 80202",
+          "\nDenver; CO 80202",
+          "\nDenver | CO 80202",
+          "\nLima; Peru"
+        ] do
+      input = "Address: 123 Oak Street," <> tail
+      assert {:ok, result} = Obscura.redact(input, profile: :fast)
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: input}, profile: :fast)
+      assert result.text == safe
+      refute safe =~ ~r/Denver|80202|Lima|Peru/
+    end
+  end
+
   test "a wrapped unit does not shorten an existing multiline address", ctx do
     for unit <- ["Suite B", "Apt A", "Suite #405"], gap <- ["\n", ",\n", ",\r\n"] do
       address = "123 Oak Street,\n" <> unit <> gap <> "Denver, CO 80202"
@@ -47,6 +87,24 @@ defmodule Obscura.Operator.PostalPrivacyTest do
                Obscura.redact("Address: " <> address, profile: :fast)
 
       assert_token(address, ctx, :vault, [])
+    end
+  end
+
+  property "blank lines and city or ZIP labels keep the full postal continuation covered" do
+    check all(
+            newline <- member_of(["\n", "\r\n"]),
+            count <- integer(1..4),
+            indent <- member_of(["", "  ", "\t"]),
+            label <- member_of(["", "City: ", "CITY=", "city : "]),
+            city <- member_of(["Denver", "Lima", "New York", "San José"]),
+            zip <- member_of(["", " (ZIP: 80202)", " - ZIP: 80202", " ZIP Code=80202-1234"])
+          ) do
+      gap = String.duplicate(newline <> indent, count)
+      text = "Address: 123 Oak Street," <> gap <> label <> city <> zip
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert result.text == "Address: [REDACTED]"
+      assert {:ok, [location]} = Obscura.analyze(text, profile: :fast, entities: [:location])
+      assert location.text == city
     end
   end
 
@@ -72,10 +130,14 @@ defmodule Obscura.Operator.PostalPrivacyTest do
               " Ste. 5B",
               ", Unit 10",
               ", #203",
+              ", Fl. 2",
+              ", Unit: 1",
+              ", Bldg. B",
+              ", Unit No. 6",
               ",\nSuite B",
               ",\r\nApt #405"
             ]),
-          gap <- member_of([", ", ",\n", ",\r\n  "]),
+          gap <- member_of([", ", ",\n", ",\r\n  ", ",\n  \n", ",\r\n\r\nCity: ", ",\nCity="]),
           city <- member_of(["Lima", "New York", "St. Louis", "San José"]),
           state <- member_of(["", " NY", ", CO", ", New York"]),
           zip <- member_of(["", " 12345", " 12345-6789"])
@@ -111,7 +173,17 @@ defmodule Obscura.Operator.PostalPrivacyTest do
 
   property "an uncertain unit cannot grant a fallback operator access to a city", ctx do
     check all(
-            unit <- member_of(["Floor 2", "Building 2", "Apt 2/3", "Wing 4 west"]),
+            unit <-
+              member_of([
+                "Floor 2",
+                "Building 2",
+                "Apt 2/3",
+                "Wing 4 west",
+                "Wing: 2",
+                "Level No. 5",
+                "Bloc. C",
+                "Level=4"
+              ]),
             city <- member_of(["Lima", "Rome", "New York"]),
             outer <-
               member_of([
@@ -126,6 +198,7 @@ defmodule Obscura.Operator.PostalPrivacyTest do
               ])
           ) do
       text = "Address: 123 Oak Street, " <> unit <> ", " <> city
+      :ok = Vault.clear(ctx.fallback)
       ops = %{street_address: outer, default: fallback}
       assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
       assert String.ends_with?(result.text, "[REDACTED]")

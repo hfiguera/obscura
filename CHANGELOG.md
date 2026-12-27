@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Preserve the original conflict policy's coverage when a deletion or
+  another privacy rule splits a winning span.
+- Protect cities across blank lines, city labels and ZIP annotations.
+  Unit punctuation no longer routes a city to a weaker fallback mask,
+  a callback or another vault.
 - Protect cities wrapped after an address comma. Keep apartment and suite
   numbers, cities, states and ZIP codes under the configured street address
   mask or vault when a location match uses the fallback operator.

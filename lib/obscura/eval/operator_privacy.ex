@@ -29,6 +29,25 @@ defmodule Obscura.Eval.OperatorPrivacy do
   @operators [:replace, :redact, :mask, :hash, :custom, :pseudonymize, :inherited, :fallback]
   @units [street: "", apartment: ", Apt #4", suite: ", Suite #405", wrapped_suite: ",\nSuite B"]
   @breaks [inline: " ", lf: "\n", crlf: "\r\n  "]
+  @punctuated_units [
+    floor: "Fl. 2",
+    building: "Bldg. B",
+    unit: "Unit: 1",
+    apartment: "Apt: 4",
+    box: "P.O. Box 4",
+    numbered: "Unit No. 6"
+  ]
+  @wrapped_breaks [lf: "\n", crlf: "\r\n", blank: "\n\n", blank_crlf: "\r\n\r\n"]
+  @wrapped_tails [
+    plain: "Denver",
+    city: "City: Denver",
+    equals: "City=Denver",
+    parentheses: "Denver (ZIP: 80202)",
+    dash: "Denver - ZIP: 80202",
+    semicolon: "Denver; CO 80202",
+    pipe: "Denver | CO 80202",
+    country: "Lima; Peru"
+  ]
   @localities [
     short: "Lima",
     multiword: "New York",
@@ -69,12 +88,65 @@ defmodule Obscura.Eval.OperatorPrivacy do
 
     try do
       identifiers = identifier_cases(runtime, fields, outer, inner)
-      postal = if runtime == :supplied, do: [], else: postal_cases(runtime, outer, inner)
-      summarize(identifiers ++ postal)
+
+      additional =
+        if runtime == :supplied do
+          policy_cases()
+        else
+          postal_cases(runtime, outer, inner) ++ boundary_cases(runtime, outer, inner)
+        end
+
+      summarize(identifiers ++ additional)
     after
       GenServer.stop(outer)
       GenServer.stop(inner)
     end
+  end
+
+  defp policy_cases do
+    spans =
+      for {entity, first, last} <- [
+            {:person, 0, 14},
+            {:title, 0, 3},
+            {:organization, 9, 21},
+            {:location, 15, 21}
+          ],
+          do: %{entity: entity, byte_start: first, byte_end: last}
+
+    for policy <- [:prefer_longer, :prefer_higher_confidence, :aggressive],
+        operator <- [:mask, :replace],
+        {order, input} <- [forward: spans, reverse: Enum.reverse(spans)] do
+      ops = %{title: %{type: :redact}, default: %{type: operator}}
+      opts = [operators: ops, conflict_strategy: policy, telemetry: false]
+      result = Obscura.anonymize("Dr. Jane Smith London!", input, opts)
+
+      %{
+        suite: :policy_cuts,
+        policy: policy,
+        operator: operator,
+        order: order,
+        failures: policy_failures(result)
+      }
+    end
+  end
+
+  defp policy_failures({:ok, %{text: text, items: items}}) do
+    checks = [
+      output: Regex.match?(~r/\A(?:\*|\[REDACTED\]|\s)+!\z/u, text),
+      deletion:
+        match?([%{operator: :redact, source_byte_start: 0, source_byte_end: 3} | _], items),
+      coverage: Enum.all?([3..13, 15..20], &covered?(&1, items))
+    ]
+
+    for {check, false} <- checks, do: check
+  end
+
+  defp policy_failures(_), do: [:output]
+
+  defp covered?(range, items) do
+    Enum.all?(range, fn byte ->
+      Enum.any?(items, &(&1.source_byte_start <= byte and byte < &1.source_byte_end))
+    end)
   end
 
   defp identifier_cases(runtime, fields, outer, inner) do
@@ -124,6 +196,32 @@ defmodule Obscura.Eval.OperatorPrivacy do
 
       Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
     end
+  end
+
+  defp boundary_cases(runtime, outer, inner) do
+    units =
+      for {unit_id, unit} <- @punctuated_units, operator <- [:mask, :custom, :inherited] do
+        value = "123 Oak Street, " <> unit <> ", Lima"
+        scenario = %{suite: :punctuation, unit: unit_id, address: :mask, operator: operator}
+        Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
+      end
+
+    wrapped =
+      for {separator, gap} <- @wrapped_breaks, {format, tail} <- @wrapped_tails do
+        value = "123 Oak Street," <> gap <> tail
+
+        scenario = %{
+          suite: :wrapped,
+          separator: separator,
+          format: format,
+          address: :replace,
+          operator: :default
+        }
+
+        Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
+      end
+
+    units ++ wrapped
   end
 
   defp check_postal(runtime, scenario, value, outer, inner) do

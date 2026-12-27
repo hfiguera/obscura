@@ -5,22 +5,21 @@ defmodule Obscura.Recognizer.Fields do
   # Describe the actual field separately from its fallback coverage.
   # Supplied metadata must never grant access to additional source bytes.
   def describe(%{entity: :street_address} = span, text) do
-    stop = Address.postal_end(text, span)
-    if stop > span.byte_start, do: {stop, :location}, else: {span.byte_end, nil}
+    {stop, label} = Address.postal_parts(text, span)
+    if stop > span.byte_start, do: {stop, :location, label}, else: {span.byte_end, nil, nil}
   end
 
   def describe(%{entity: entity} = span, _) when entity in [:email, :url],
-    do: {span.byte_end, :domain}
+    do: {span.byte_end, :domain, nil}
 
-  def describe(span, _), do: {span.byte_end, nil}
+  def describe(span, _), do: {span.byte_end, nil, nil}
 
-  # A comma or a line break alone can still be part of a postal block.
+  # Require evidence adjacent to the location itself. Punctuation earlier
+  # in a unit (e.g. "Fl. 2," or "Unit: 4,") cannot authorize a raw reader.
+  @location_boundary ~r/\b(?:(?:where|birthplace|hometown|destination|country)\h*[:=-]|(?:grew up in|born in|shipping to|destination is|moved here from|returned to))\s*\z/iu
+
   def separate_field?(text, stop, start) when start > stop do
-    gap = binary_part(text, stop, start - stop)
-
-    # The street pattern can consume the period ending the sentence.
-    Regex.match?(~r/[|;:=]|[.!?]\s/u, gap) or
-      (stop > 0 and :binary.at(text, stop - 1) == ?. and Regex.match?(~r/^\s+\p{L}[^,]*$/u, gap))
+    Regex.match?(@location_boundary, binary_part(text, stop, start - stop))
   end
 
   def separate_field?(_, _, _), do: false
@@ -42,7 +41,7 @@ defmodule Obscura.Recognizer.Fields do
   end
 
   defp composite?(%{recognizer: :address} = span, model, results, text) do
-    {stop, component} = describe(span, text)
+    {stop, component, _} = describe(span, text)
 
     component == model.entity and stop < span.byte_end and
       Enum.any?(results, fn child ->

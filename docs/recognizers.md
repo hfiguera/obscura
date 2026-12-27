@@ -267,6 +267,11 @@ address in `Address: 123 Oak Street, Denver | Birthplace: Toronto` with
 the default placeholder recovers Denver and leaves Toronto redacted.
 The street address can include a unit such as `Apt #4` or `Suite #405`,
 a city wrapped after a comma, a state and a five-digit ZIP or ZIP+4.
+Blank lines, `City:` or `City=` labels and annotations such as
+`Denver (ZIP: 80202)` can continue an address. A person detection that
+exactly matches the unit label, such as `P.O. Box`, stays under the
+configured address operator unless the caller specifies a person
+operator or the match is marked for deletion.
 For example, a street address token for `123 Oak Street, Denver, CO 80202`
 restores the state and ZIP even if a location rule also matched `CO 80202`.
 The default vault and default callback receive no part of that address.
@@ -278,8 +283,10 @@ An explicit domain or location operator still applies, and deletions
 retain priority.
 
 If a location inside a configured address extends past the recognized
-postal components, the anonymizer checks for a field or sentence boundary.
-A comma or line break alone is ambiguous. When the fallback would expose a
+postal components, the anonymizer looks for a label or phrase immediately
+before the location, such as `Birthplace:` or `grew up in`. Punctuation
+in a unit such as `Fl. 2` or `Unit: 1` carries no such permission.
+When the fallback would expose a
 suffix or send the location to a callback or vault, the anonymizer uses
 `[REDACTED]` for the uncertain location. That part cannot be restored.
 
@@ -336,7 +343,14 @@ the remaining bytes get their own vault tokens so the text can be restored.
 The `keep_last` setting still applies to the original mask range.
 
 Explicit `:prefer_longer`, `:aggressive` and `:prefer_higher_confidence` policies
-select winners before replacement. If `:none`, `false` or `:presidio_like`
+select winners before replacement. If a privacy rule shortens a span
+and changes the winner, the anonymizer compares the resulting coverage
+with the same policy applied to the original spans. It fills newly
+uncovered portions of the original winners with `[REDACTED]`. This
+does not send fragments to callbacks or vaults. A tail the policy
+already discarded can still remain visible.
+
+If `:none`, `false` or `:presidio_like`
 leaves overlapping spans, the anonymizer merges full replacements and
 deletions as above. For unresolved groups involving other operators, it
 returns an `Obscura.Anonymizer.Error` with reason `:overlapping_spans`

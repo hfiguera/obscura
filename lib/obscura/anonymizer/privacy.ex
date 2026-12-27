@@ -25,7 +25,7 @@ defmodule Obscura.Anonymizer.Privacy do
 
   defp claim(span, text, operators, vault) do
     op = Map.get(operators, span.entity, operators.default)
-    {field_end, component} = Fields.describe(span, text)
+    {field_end, component, unit_label} = Fields.describe(span, text)
 
     %{
       span: span,
@@ -35,6 +35,7 @@ defmodule Obscura.Anonymizer.Privacy do
       last: span.byte_end,
       field_end: field_end,
       component: component,
+      unit_label: unit_label,
       access: access(op),
       vault: Map.get(op, :vault) || vault
     }
@@ -125,10 +126,15 @@ defmodule Obscura.Anonymizer.Privacy do
 
   defp component?(child, active) do
     Enum.any?(active, fn parent ->
-      parent.explicit and parent.component == child.span.entity and
-        parent.first <= child.first and child.last <= parent.field_end
+      parent.explicit and parent.first <= child.first and child.last <= parent.field_end and
+        (parent.component == child.span.entity or unit_label?(parent, child))
     end)
   end
+
+  # A model can label "P.O. Box" as a person. Only the exact parsed
+  # designator is a component, never an adjacent name or the unit value.
+  defp unit_label?(parent, child),
+    do: child.span.entity == :person and parent.unit_label == {child.first, child.last}
 
   defp trailing?(field, _) when field.field_end == field.last or field.access == 0, do: false
   defp trailing?(field, fields), do: Enum.any?(fields, &(&1.first >= field.field_end))

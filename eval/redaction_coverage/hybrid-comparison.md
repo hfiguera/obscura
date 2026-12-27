@@ -91,6 +91,12 @@ benchmark kept all 1,056 original checks passing. On the 72 generated
 address formats, the four profiles passed 1,440 of 1,440 checks, up
 from 331 using the same checks on `2d4aec3`.
 
+The follow-up fixes for postal punctuation, wrapped city labels and
+conflict policies preserved the coverage category of all 8,933 annotations
+per profile and the eight-label precision results compared with `fd6c221`.
+The version 3 operator benchmark improved from 2,508 to 2,708 passing
+cases out of 2,708. All 2,496 earlier cases continued to pass.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

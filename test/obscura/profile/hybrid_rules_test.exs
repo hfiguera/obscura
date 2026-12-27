@@ -541,6 +541,22 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert {:ok, %{value: "123-45-6789"}} = Vault.lookup_token(vault, token)
   end
 
+  test "a model person matching the unit label uses the address mask unless explicitly routed" do
+    text = "Address: 123 Oak Street, P.O. Box 4, Lima"
+    opts = model_options(:balanced, "PER", "Address: 123 Oak Street, ", "P.O. Box")
+    {:ok, vault} = Memory.start_link()
+    token = %{type: :pseudonymize, vault: vault}
+    ops = %{street_address: %{type: :mask, keep_last: 1}, default: token}
+
+    assert {:ok, result} = Obscura.redact(text, [operators: ops] ++ opts)
+    assert [%{entity: :street_address, operator: :mask}] = result.items
+    assert {:ok, %{size: 0}} = Vault.info(vault)
+
+    explicit = Map.put(ops, :person, token)
+    assert {:ok, _} = Obscura.redact(text, [operators: explicit] ++ opts)
+    assert {:ok, _} = Vault.lookup_value(vault, :person, "P.O. Box")
+  end
+
   test "a model label covering two fields cannot redirect the address to the location callback" do
     text = "Address: 123 Oak Street | Where: Denver"
     opts = model_options(:balanced, "LOC", "Address: ", "123 Oak Street | Where: Denver")

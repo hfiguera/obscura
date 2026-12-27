@@ -148,12 +148,13 @@ defmodule Obscura.Anonymizer.Engine do
 
     strategy = conflict_strategy(operators, opts, :implicit)
 
-    with {:ok, spans} <- Privacy.plan(spans, text, operators, strategy, Keyword.get(opts, :vault)) do
-      select_spans(spans, text, operators, strategy, merge?)
+    with {:ok, planned} <-
+           Privacy.plan(spans, text, operators, strategy, Keyword.get(opts, :vault)) do
+      select_spans(planned, spans, text, operators, strategy, merge?)
     end
   end
 
-  defp select_spans(spans, text, operators, strategy, merge?) do
+  defp select_spans(spans, original, text, operators, strategy, merge?) do
     case strategy do
       :implicit ->
         with {:ok, resolved} <- Coverage.resolve(spans, operators, :implicit) do
@@ -167,7 +168,17 @@ defmodule Obscura.Anonymizer.Engine do
         |> Coverage.resolve(operators, strategy)
 
       strategy ->
-        {:ok, spans |> maybe_merge_whitespace(text, merge?) |> Conflict.resolve(strategy)}
+        select = fn candidates ->
+          candidates |> maybe_merge_whitespace(text, merge?) |> Conflict.resolve(strategy)
+        end
+
+        winners = select.(spans)
+
+        if spans == original do
+          {:ok, winners}
+        else
+          {:ok, Coverage.preserve(winners, select.(original))}
+        end
     end
   end
 

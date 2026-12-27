@@ -6,16 +6,22 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
   test "the live matrix covers all field operators and generated postal formats" do
     assert {:ok, runtime} = Obscura.Profile.prepare(:fast, offline: true)
 
-    assert %{total: 600, passed: 600, failures: [], per_operator: metrics, per_suite: suites} =
+    assert %{total: 650, passed: 650, failures: [], per_operator: metrics, per_suite: suites} =
              OperatorPrivacy.run(runtime)
 
     assert suites.identifiers == %{total: 240, passed: 240}
     assert suites.postal == %{total: 360, passed: 360}
+    assert suites.punctuation == %{total: 18, passed: 18}
+    assert suites.wrapped == %{total: 32, passed: 32}
     assert map_size(metrics) == 9
-    assert metrics.default == %{total: 72, passed: 72}
-    assert metrics.inherited == %{total: 102, passed: 102}
+    assert metrics.default == %{total: 104, passed: 104}
+    assert metrics.inherited == %{total: 108, passed: 108}
     assert Enum.all?(metrics, fn {_, counts} -> counts.passed == counts.total end)
-    assert %{total: 96, passed: 96, failures: []} = OperatorPrivacy.supplied()
+
+    assert %{total: 108, passed: 108, failures: [], per_suite: supplied} =
+             OperatorPrivacy.supplied()
+
+    assert supplied.policy_cuts == %{total: 12, passed: 12}
   end
 
   test "missing detections fail the benchmark without including source data in the report" do
@@ -24,6 +30,8 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
     assert report.failed_checks.output > 0
     assert report.failed_checks.address_vault > 0
     assert report.per_suite.postal.passed < report.per_suite.postal.total
+    assert report.per_suite.punctuation.passed == 0
+    assert report.per_suite.wrapped.passed == 0
 
     formats =
       for %{suite: :postal} = failure <- report.failures,

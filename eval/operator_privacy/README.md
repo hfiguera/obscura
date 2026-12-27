@@ -25,9 +25,9 @@ tokens, hashes and callback payloads. Git HEAD excludes local edits.
 
 ## What a pass means
 
-Version 2 runs 600 calls to `Obscura.redact/2` per profile. The JSON report
-includes `per_suite` counts for `identifiers` and `postal`, plus aggregate
-`per_operator` counts. The 96 supplied cases run separately.
+Version 3 runs 650 calls to `Obscura.redact/2` per profile and 108 calls
+to `Obscura.anonymize/3` with supplied spans. The JSON report includes
+`per_suite` and `per_operator` counts. The full run covers 2,708 cases.
 
 ### Independent identifiers
 
@@ -42,7 +42,7 @@ combines all of the following choices.
   operator, or the default placeholder.
 - The policy is implicit, `:prefer_longer` or `:prefer_higher_confidence`.
 
-The 96 supplied cases call `Obscura.anonymize/3` with known boundaries for a
+The original 96 supplied cases use known boundaries for a
 contact name split across lines and a location in prose. This isolates
 overlap handling from whether a profile detects those two examples.
 
@@ -75,6 +75,30 @@ ZIP+4 codes, conflict strategies and separately labeled locations. Run
 `mix test test/obscura/operator/postal_privacy_test.exs` to exercise those
 properties without model assets. They also check that unfamiliar unit
 formats cannot give a fallback callback or vault access to a city.
+
+### Postal boundaries and explicit conflict policies
+
+The `punctuation` suite combines six unit spellings with a one-character
+address mask and three fallbacks. A weaker mask, callback or vault must
+never expose more of the address. The `wrapped` suite combines four line
+break patterns with eight city, region and ZIP formats. Default redaction
+must leave only placeholders and whitespace after the address label.
+
+The `policy_cuts` suite supplies overlapping spans for a titled person,
+the title, an organization and a location. Deleting the title shortens
+the person span enough to change which detection wins. Each case checks
+that the title was deleted, the originally selected source ranges stay
+covered, and trailing punctuation remains. It exercises masking and
+replacement, both input orders and three explicit policies.
+
+| Version 3 additions | `fd6c221` passed | With fixes |
+| --- | ---: | ---: |
+| Unit punctuation across four profiles | 0/72 | 72/72 |
+| Wrapped localities across four profiles | 12/128 | 128/128 |
+| Changes in conflict winners | 0/12 | 12/12 |
+
+The original 2,496 checks passed in both runs. Each row counts cases.
+Several cases exercise the same input with different operators or models.
 
 ## Postal comparison
 

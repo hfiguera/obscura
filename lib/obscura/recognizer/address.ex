@@ -21,10 +21,20 @@ defmodule Obscura.Recognizer.Address do
   @street ~S"\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b"
   # Use the same locality grammar for a wrapped city and the boundary
   # used by the anonymizer. Never consume a following labeled field.
-  @unit ~S"(?:(?i:apt|suite|ste|unit)\.?\h*#?|#)\h*[\p{L}\d-]+"
+  @unit_label ~S"(?i:apt|suite|ste|unit|fl\b|bldg\b|p\.?o\.?\h+box)\.?"
+  @unit "(?:(#{@unit_label})" <> ~S"\h*(?:(?i:no)\.?\h*)?[:=]?\h*#?|#)\h*[\p{L}\d-]+"
   @place ~S"(?:(?i:st|mt|ft)\.\h+)?[\p{L}'’-]+(?:\h+[\p{Lu}][\p{L}'’-]*){0,5}"
-  @locality @place <> "(?:,\\h*#{@place})?" <> ~S"(?:\h+\d{5}(?:-\d{4})?\b)?"
-  @wrapped_city ~r/\G\R\h*#{@locality}(?=\h*(?:[,|;]|\R|\z))/u
+  @city_label ~S"(?:(?i:city)\h*[:=]\h*)?"
+  @zip ~S"\d{5}(?:-\d{4})?\b"
+  @zip_label ~S"(?:[-(]\h*)?(?i:zip(?:\h+code)?)\h*[:=]\h*"
+  @not_label ~S"(?![\p{L}'’-]+\h*[:=])"
+  @locality @city_label <>
+              @not_label <>
+              @place <>
+              "(?:,\\h*#{@not_label}#{@place})?(?:\\h+(?:#{@zip_label})?#{@zip}\\)?)?"
+  # Cover an unlabelled region on the continuation line without granting
+  # the address operator ownership of unrelated fields across a delimiter.
+  @wrapped_city ~r/\G\R\s*#{@locality}(?:\h*[;|]\h*#{@not_label}#{@place}(?:\h+#{@zip})?)?(?=\h*(?:[,|;]|\R|\z))/u
   @address_block @street <>
                    ~S"[^\n]*(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?"
   @labeled_address ~r/(?:^|\n)\s*(?:address|shipping address|billing address|mailing address):\s*(#{@address_block})/iu
@@ -45,16 +55,23 @@ defmodule Obscura.Recognizer.Address do
 
   # The broad labeled match gives redaction a fallback for the whole line.
   # Only treat a location as a component within the street, unit and city.
-  @separator ~S"(?:,\h*(?:\R\h*)?|\R\h*)"
+  @separator ~S"(?:,|\R)\s*"
   @postal_prefix ~r/\A(?i:#{@street})\.?(?:(?:\h+|#{@separator})#{@unit})?(?:#{@separator}#{@locality})?/u
 
   @doc false
-  def postal_end(text, span) do
+  def postal_parts(text, span) do
     address = binary_part(text, span.byte_start, span.byte_end - span.byte_start)
 
-    case Regex.run(@postal_prefix, address, return: :index, capture: :first) do
-      [{0, size}] -> span.byte_start + size
-      nil -> span.byte_start
+    case Regex.run(@postal_prefix, address, return: :index) do
+      [{0, size}, {offset, length}] when offset >= 0 ->
+        first = span.byte_start + offset
+        {span.byte_start + size, {first, first + length}}
+
+      [{0, size} | _] ->
+        {span.byte_start + size, nil}
+
+      nil ->
+        {span.byte_start, nil}
     end
   end
 

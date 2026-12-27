@@ -27,6 +27,37 @@ defmodule Obscura.Anonymizer.Coverage do
   def operator_for(%{coverage_operator: operator}, _operators), do: operator
   def operator_for(span, operators), do: Map.get(operators, span.entity, operators.default)
 
+  # A privacy cut can change the winner of a length comparison. Keep the
+  # original winners' coverage without running their operators on fragments.
+  # Both selections are sorted and internally disjoint.
+  def preserve(winners, original), do: winners ++ missing(original, winners, [])
+
+  defp missing([], _, acc), do: acc
+
+  defp missing([span | rest], [], acc) do
+    missing(rest, [], fill_gap(acc, span.byte_start, span.byte_end, %{type: :replace}))
+  end
+
+  defp missing([span | rest] = required, [winner | tail] = winners, acc) do
+    cond do
+      winner.byte_end <= span.byte_start ->
+        missing(required, tail, acc)
+
+      winner.byte_start >= span.byte_end ->
+        missing(rest, winners, fill_gap(acc, span.byte_start, span.byte_end, %{type: :replace}))
+
+      true ->
+        stop = max(span.byte_start, winner.byte_start)
+        acc = fill_gap(acc, span.byte_start, stop, %{type: :replace})
+
+        if winner.byte_end >= span.byte_end do
+          missing(rest, winners, acc)
+        else
+          missing([%{span | byte_start: winner.byte_end} | rest], tail, acc)
+        end
+    end
+  end
+
   # A policy such as :none or :presidio_like can leave overlapping results.
   # Resolve those before running any callbacks or advancing the source cursor.
   def resolve(spans, operators, strategy) do

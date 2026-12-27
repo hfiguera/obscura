@@ -38,6 +38,60 @@ defmodule Obscura.Anonymizer.PrivacyTest do
 
   defp probe, do: %{type: :custom, module: Probe, options: %{pid: self()}}
 
+  @winner_policies [:prefer_longer, :prefer_higher_confidence, :aggressive]
+
+  test "deleting the title cannot expose the first name when a crossing organization wins" do
+    spans =
+      for {entity, first, last} <- [
+            {:person, 0, 14},
+            {:title, 0, 3},
+            {:organization, 9, 21},
+            {:location, 15, 21}
+          ],
+          do: %{entity: entity, byte_start: first, byte_end: last}
+
+    for policy <- @winner_policies,
+        type <- [:replace, :mask],
+        order <- [spans, Enum.reverse(spans)] do
+      ops = %{title: %{type: :redact}, default: %{type: type}}
+
+      assert {:ok, result} =
+               Obscura.anonymize("Dr. Jane Smith London", order,
+                 operators: ops,
+                 conflict_strategy: policy
+               )
+
+      refute result.text =~ ~r/Jane|Smith|London/
+      assert [%{operator: :redact, source_byte_end: 3} | _] = result.items
+    end
+  end
+
+  property "privacy cuts cannot uncover bytes originally selected by a winner policy" do
+    check all(
+            policy <- member_of(@winner_policies),
+            type <- member_of([:replace, :mask, :hash]),
+            input <-
+              list_of(ranges([:person, :location, :organization]), min_length: 1, max_length: 12),
+            cuts <- list_of(ranges([:erased]), min_length: 1, max_length: 5),
+            reverse <- boolean(),
+            max_runs: 300
+          ) do
+      spans = Enum.map(input ++ cuts, &span/1)
+      order = if reverse, do: Enum.reverse(spans), else: spans
+      ops = %{default: %{type: type}, erased: %{type: :redact}}
+
+      assert {:ok, result} =
+               Obscura.anonymize(@text, order, operators: ops, conflict_strategy: policy)
+
+      original = Obscura.Conflict.resolve(order, policy)
+
+      for s <- original ++ Enum.map(cuts, &span/1),
+          char <- String.codepoints(slice(s.byte_start, s.byte_end)) do
+        refute result.text =~ char
+      end
+    end
+  end
+
   setup do
     {:ok, vault} = Memory.start_link()
     {:ok, vault: vault}

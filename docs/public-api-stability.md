@@ -298,6 +298,8 @@ minor release may return a structured configuration error after deprecation.
 formatting options, and `:telemetry`. `redact/2` combines analyzer and
 anonymizer options. Deletions take precedence over masks, pseudonyms,
 hashes and callbacks, including when a conflict policy selects a winner.
+If splitting a span changes the winner, `[REDACTED]` covers any gaps
+in the original winner's range.
 Overlapping pseudonyms, callbacks and less restrictive masks cannot
 override a hash, an entity-specific replacement or a stricter mask.
 The default replacement also protects independent identifiers contained
