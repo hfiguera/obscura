@@ -18,7 +18,9 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
     ownership = Enum.flat_map(0..(div(count, 8) - 1), &ownership_records(&1, picker(seed, &1)))
     boundaries = Enum.flat_map(0..(div(count, 8) - 1), &boundary_records(&1, picker(seed, &1)))
 
-    Enum.with_index(original ++ extra ++ ownership ++ boundaries, fn row, id ->
+    isolation = Enum.flat_map(0..(div(count, 8) - 1), &isolation_records(&1, picker(seed, &1)))
+
+    Enum.with_index(original ++ extra ++ ownership ++ boundaries ++ isolation, fn row, id ->
       Map.put(row, :id, id)
     end)
   end
@@ -198,6 +200,67 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
           else: parts
 
       reader = if filter not in [nil, [:email]], do: %{entity: entity, values: values}
+      build(family, fields, filter, reader)
+    end
+  end
+
+  # Assert the same ownership under the default policy and isolated
+  # entity selections. No inference from a candidate's spans or output.
+  defp isolation_records(id, pick) do
+    number = to_string(42 + id)
+    street = number <> " " <> pick.(:street_name, ["Oak Street", "Érable Lane", "Birch Road"])
+    prefix = "Address: " <> street <> ", "
+    key = pick.(:access, ["Door Code", "Lockbox", "Room Code", "Key Safe", "Gate Code"])
+    code = to_string(pick.(:digits, [4523, 81726, 123_456]) + id)
+    extra = pick.(:extra, ["Jane Smith", "María López", "Unit 12345", "Apartment B", "Suite C"])
+    city = pick.(:place, ["Denver", "San José", "Montréal"])
+    region = pick.(:state, ["", ", CO", ", QC"])
+    title = pick.(:title, ["Dr. ", "Ms. ", "Billing address: "])
+    name = pick.(:contact, ["Jane Smith", "Alex Kerr"])
+    label = pick.(:login, ["Passcode", "Password", "Username"])
+    word = pick.(:word, ["Ruby", "Orchid", "JSMITH"])
+    br = pick.(:name_break, ["\r", "\r\n  ", "\n"])
+    area = pick.(:area, ["Town: ", "Ville: ", "Locality=", "Ort: "])
+    locality = pick.(:ambiguous, [["Boise, ", {:pii, "ID #{83_702 + id}"}], [area, {:pii, city}]])
+
+    middle =
+      pick.(:bridge, [
+        "Building B, Unit 3B",
+        "Building B\rWest Wing\rUnit 3B",
+        "Annex / East\rSuite 4"
+      ])
+
+    foreign = number <> " " <> pick.(:abroad, ["Rue de la Paix", "Rue des Fleurs", "Avenue Foch"])
+
+    records = [
+      {:access, ["Postal address: ", {:pii, street}, ", " <> key <> " ", {:pii, code}],
+       :street_address, [street]},
+      {:before_postcode, [prefix, {:pii, extra}, ", ", {:pii, city <> region <> ", 80203"}],
+       :location, [city]},
+      {:wrapped_login, [title, {:pii, name}, br <> label <> " ", {:pii, word}], :person, [name]},
+      {:ambiguous_location, [prefix | locality], :location, []},
+      {:cr_inline, ["Address: ", {:pii, foreign}, ", ", {:pii, "Paris"}, "\r", {:pii, "France"}],
+       :location, ["Paris"]},
+      {:cr_building,
+       [
+         "Address: ",
+         {:pii, street},
+         "\r",
+         {:pii, middle},
+         "\r",
+         {:pii, "Boston, MA 02108"},
+         "\rEnd"
+       ], :street_address, [street]}
+    ]
+
+    for {family, parts, entity, values} <- records,
+        filter <- [nil, [entity], [entity, :email], [:email]] do
+      fields =
+        if family == :cr_inline and filter != nil,
+          do: List.replace_at(parts, 1, foreign),
+          else: parts
+
+      reader = if filter != [:email], do: %{entity: entity, values: values}
       build(family, fields, filter, reader)
     end
   end

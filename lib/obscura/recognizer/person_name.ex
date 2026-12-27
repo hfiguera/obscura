@@ -226,10 +226,15 @@ defmodule Obscura.Recognizer.PersonName do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  # The postal templates capture an entire free-form line. Give them
-  # the same field and coverage checks as other postal captures.
+  # Wrapped titles and billing names can cross a field boundary just
+  # like free-form postal lines. Keep the complete capture protected.
   defp result(text, span, pattern, opts)
-       when pattern in [:postal_block, :prefixed_contact_block] do
+       when pattern in [
+              :postal_block,
+              :prefixed_contact_block,
+              :title_prefix,
+              :billing_address_name
+            ] do
     field = Postal.capture(text, span, :person)
     text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
   end

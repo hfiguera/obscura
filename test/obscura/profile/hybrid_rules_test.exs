@@ -610,6 +610,115 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "a unit prefix inside a country does not suppress a complete model location" do
+    prefix = "We arrived at Boston from "
+    origin = "United Kingdom"
+
+    for profile <- [:balanced, :accurate] do
+      opts = [entities: [:location]] ++ model_options(profile, "LOC", prefix, origin)
+      assert {:ok, spans} = Obscura.analyze(prefix <> origin, opts)
+      assert Enum.any?(spans, &(&1.text == origin))
+    end
+  end
+
+  test "a postcode-shaped access code is never part of the verified street" do
+    {:ok, vault} = Memory.start_link()
+
+    for profile <- [:fast, :balanced, :accurate],
+        {label, code} <- [
+          {"Lockbox", "4523"},
+          {"Door Code", "81726"},
+          {"Key Safe", "16092"},
+          {"Keypad", "4523"},
+          {"Unknown", "625748"}
+        ] do
+      text = "Postal address: 42 Oak Street, #{label} #{code}"
+      assert_only_field(text, :street_address, "42 Oak Street", code, options(profile), vault)
+    end
+  end
+
+  test "two unmarked lines of words are protected without treating both as a name" do
+    for tail <- ["Recovery Tulip", "Paris France", "García López"] do
+      text = "Dr. Jane Smith\n" <> tail
+      custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+
+      for result <- field_results(text, :person, options(:fast), custom) do
+        refute result.text =~ tail
+        refute result.text =~ "Jane Smith"
+      end
+
+      refute_received {:private_field, _, _}
+    end
+  end
+
+  test "the locality before a standalone postcode excludes earlier names and units" do
+    {:ok, vault} = Memory.start_link()
+
+    for extra <- [[], [entities: [:location]]],
+        field <- ["Jane Smith", "Apartment B", "Unit 12345"] do
+      text = "Address: 42 Oak Street, #{field}, Denver, 80203"
+      assert_only_field(text, :location, "Denver", field, extra ++ options(:fast), vault)
+    end
+  end
+
+  test "a wrapped credential stays out of person callbacks, tokens, hashes and masks" do
+    {:ok, vault} = Memory.start_link()
+
+    for profile <- [:fast, :balanced, :accurate],
+        prefix <- ["Dr. ", "Billing address: "] do
+      text = prefix <> "Jane Smith\nPasscode Ruby"
+      assert_only_field(text, :person, "Jane Smith", "Ruby", options(profile), vault)
+    end
+  end
+
+  property "a credential boundary constrains the street and name readers even across lines" do
+    check all(
+            label <- member_of(["Lockbox", "Key Safe", "Gate Code", "Door Code", "Room Code"]),
+            code <- integer(1000..999_999),
+            prefix <- member_of(["Dr. ", "Billing address: "]),
+            key <- member_of(["Passcode", "Password", "Username"]),
+            secret <- member_of(["Ruby", "Orchid", "JSMITH"]),
+            br <- member_of(["\r", "\n", "\r\n  "]),
+            profile <- member_of([:balanced, :accurate]),
+            model <- member_of([:none, :all, :suffix])
+          ) do
+      text = "Postal address: 42 Oak Street, #{label} #{code}"
+
+      assert_field_callbacks(
+        text,
+        :street_address,
+        "42 Oak Street",
+        to_string(code),
+        options(:fast)
+      )
+
+      part = "Jane Smith" <> br <> key <> " "
+
+      opts =
+        case model do
+          :none -> options(profile)
+          :all -> model_options(profile, "PERSON", prefix, part <> secret)
+          :suffix -> model_options(profile, "PERSON", prefix <> part, secret)
+        end
+
+      assert_field_callbacks(prefix <> part <> secret, :person, "Jane Smith", secret, opts)
+    end
+  end
+
+  property "postal readers only receive the city next to the postcode or region" do
+    check all(
+            extra <-
+              member_of(["Unit 12345", "Suite B", "Alex Kerr", "María López", "Apartment B"]),
+            city <- member_of(["San José", "Denver", "Montréal"]),
+            state <- member_of(["", ", CO", ", QC"]),
+            zip <- integer(10_000..99_999),
+            filter <- member_of([[], [entities: [:location]]])
+          ) do
+      input = "Address: 42 Oak Street, #{extra}, #{city}#{state}, #{zip}"
+      assert_field_callbacks(input, :location, city, extra, filter ++ options(:fast))
+    end
+  end
+
   test "postal contact blocks isolate the name before routing it to any person operator" do
     {:ok, vault} = Memory.start_link()
 

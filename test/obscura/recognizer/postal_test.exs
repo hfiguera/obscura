@@ -20,6 +20,99 @@ defmodule Obscura.Recognizer.PostalTest do
     {:ok, vault: vault}
   end
 
+  test "ambiguous inline locality labels retain protection with only location selected" do
+    for {tail, value} <- [
+          {"Boise, ID 83702", "ID 83702"},
+          {"Town: Boston", "Boston"},
+          {"Ville: Paris", "Paris"}
+        ] do
+      input = "Address: 42 Oak Street, " <> tail
+      assert_workflows(input, [value], entities: [:location])
+      assert {:ok, %{text: ^input}} = Obscura.redact(input, profile: :fast, entities: [:email])
+    end
+  end
+
+  test "a city that starts with a unit abbreviation can still reach the location reader", ctx do
+    assert_location_only("Address: 42 Oak Street, Stevens Point", "Stevens Point", ctx,
+      entities: [:location]
+    )
+  end
+
+  test "a bare CR cannot terminate coverage of an inline or wrapped address" do
+    assert_workflows("Address: 15 Rue de la Paix, Paris\rFrance", [
+      "15",
+      "Rue de la Paix",
+      "Paris",
+      "France"
+    ])
+
+    assert_workflows("Please deliver to this address: 42 Oak Street, Denver\rUSA", [
+      "42",
+      "Oak Street",
+      "Denver",
+      "USA"
+    ])
+
+    assert_workflows("Address: 15 Rue de la Paix, Paris\r  France\r", [
+      "15",
+      "Rue de la Paix",
+      "Paris",
+      "France"
+    ])
+
+    assert_workflows("Address: 42 Oak Street, Denver, 80203\rUSA", ["Denver", "80203", "USA"],
+      entities: [:location]
+    )
+
+    for middle <- ["Building B, Unit 3B", "Building B\rWest Wing\rUnit 3B"] do
+      text = "Address: 42 Oak Street\r" <> middle <> "\rBoston, MA 02108\rEnd"
+      assert_workflows(text, ["Building B", "Unit 3B", "Boston, MA 02108"])
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert String.ends_with?(result.text, "\rEnd")
+    end
+  end
+
+  property "locality filters keep ambiguous values covered without handing them to a reader" do
+    check all(
+            key <- member_of(["Town: ", "Ville: ", "Ort=", "Locality: "]),
+            city <- member_of(["Montréal", "San José", "Boston"]),
+            zip <- integer(10_000..99_999)
+          ) do
+      for tail <- [key <> city, "ID #{zip}"] do
+        text = "Address: 42 Oak Street, " <> tail
+
+        assert_workflows(text, [if(String.starts_with?(tail, key), do: city, else: tail)],
+          entities: [:location]
+        )
+
+        ops = %{location: %{type: :custom, module: Probe}}
+
+        assert {:ok, _} =
+                 Obscura.redact(text, profile: :fast, entities: [:location], operators: ops)
+
+        refute_received {:location, _}
+      end
+    end
+  end
+
+  property "postal evidence retains intervening cells across line endings" do
+    check all(
+            br <- member_of(["\r", "\n", "\r\n  "]),
+            middle <-
+              list_of(member_of(["Building B, East", "Wing A / Floor 4", "Annex #1"]),
+                min_length: 1,
+                max_length: 4
+              ),
+            unit <- integer(100..999)
+          ) do
+      cells = middle ++ ["Unit #{unit}", "Boston, MA 02108"]
+      text = Enum.join(["Address: 42 Oak Street" | cells] ++ ["End"], br)
+      assert_workflows(text, cells, entities: [:street_address])
+      assert {:ok, out} = Obscura.redact(text, profile: :fast)
+      assert String.ends_with?(out.text, "End")
+    end
+  end
+
   test "trailing blank lines never disable the inline coverage anchor" do
     for ending <- ["\n\n", "\r\n  ", "\r\n\r\n", "\n\t\n"] do
       assert_workflows("Address: 15 Rue de la Paix, Paris" <> ending, [

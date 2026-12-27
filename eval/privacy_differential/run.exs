@@ -44,7 +44,7 @@ defmodule Obscura.Eval.PrivacyDifferential do
       |> Base.encode16()
 
     header = %{
-      "protocol" => "privacy_differential_v4",
+      "protocol" => "privacy_differential_v5",
       "profile" => name,
       "seed" => seed,
       "count" => length(cases),

@@ -222,6 +222,18 @@ from `Postal address: 42 Oak Street - Door code 81726`. Other recognized
 fields keep their configured operators. Any remaining protected bytes
 receive an irreversible replacement.
 
+A standalone postcode anchors the city from the end of an address.
+In `42 Oak Street, Unit 12345, Denver, 80203`, a location reader receives
+only `Denver`. Ambiguous locality cells such as `ID 83702` remain protected
+under a location-only filter. A postal line after an unfamiliar building
+or wing can confirm coverage of the intervening lines without extending
+the street reader.
+
+A titled or billing name uses the same field boundaries as a postal
+contact. A separate passcode stays out of the name token. If two complete
+lines could be either a compound name or adjacent fields, the recognizer
+protects the capture without sending it to a raw reader.
+
 Before applying a conflict policy, the analyzer checks for a model that
 labels an entire address line as a location. It drops that model match
 only when the address rule covers the identical range and the location

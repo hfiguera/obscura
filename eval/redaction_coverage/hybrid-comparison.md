@@ -153,6 +153,15 @@ cases with lost protection fell from 2,435 on `6f39362` to zero out of
 batch workflows. The paired check also preserved all 35,732 coverage
 classifications and exact-span precision relative to `6f39362`.
 
+The [version 5 differential check](../privacy_differential/README.md#version-5-comparison)
+covers comma-separated access codes, names and units before a standalone
+postcode, wrapped credentials, ambiguous locality labels and CR-only
+addresses. Relative to main, lost coverage fell from 2,048 cases on
+`5ae4c51` to zero out of 24,576. All 11,008 callback checks passed across
+the four workflows. The paired comparison with `5ae4c51` found identical
+coverage classifications for all 35,732 profile and span combinations,
+with unchanged exact-span precision.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested
