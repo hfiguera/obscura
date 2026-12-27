@@ -18,8 +18,11 @@ defmodule Obscura.Recognizer.Address do
   @lives_on_street ~r/\blives on\s+(.+?)\s+street\b/iu
   @lives_at_address ~r/\blives at\s+(\d+)\s+([^,\n]+),\s*([^\n,]+)/iu
   @zip_context ~r/\bZIP:\s*(\d{5})\b/u
-  @labeled_address ~r/(?:^|\n)\s*(?:address|shipping address|billing address|mailing address):\s*((?:\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b[^\n]*)(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?)/iu
-  @contact_card_address ~r/(?:^|\n)\s*(?:name|full name):\s*[^\n]+\n\s*(?:email|phone|mobile|tel):\s*[^\n]+\n\s*address:\s*((?:\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b[^\n]*)(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?)/iu
+  @street ~S"\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b"
+  @address_block @street <>
+                   ~S"[^\n]*(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?"
+  @labeled_address ~r/(?:^|\n)\s*(?:address|shipping address|billing address|mailing address):\s*(#{@address_block})/iu
+  @contact_card_address ~r/(?:^|\n)\s*(?:name|full name):\s*[^\n]+\n\s*(?:email|phone|mobile|tel):\s*[^\n]+\n\s*address:\s*(#{@address_block})/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+(\d+)\s+(.+?)\n\?\?\?\s+((?:Apt\.|Suite)\s+\d+)\n\?\?\?\s+[^\n]+\n\?\?\?\s+[^\s]+\s+(\d{5})\s*\z/isu
   @postal_block ~r/\A[^\n]+\n\n\s*(\d+)\s+(.+?)\n\s*((?:apt\.|suite)\s+\d+)\n\s*[^\n]+\n\s+[^\s]+\s+(\d{5})/iu
   @two_addresses ~r/\baddresses,\s+here they are:\s*(.+?),\s+and\s+(.+)\z/isu
@@ -33,6 +36,28 @@ defmodule Obscura.Recognizer.Address do
   @standalone_postal_block ~r/\A(\d+)\s+(.+?)\n\s*((?:Suite|Apt\.) \d+)\n\s*[^\n]+\n\s*[^\s]+\s+(\d{5})\s*\z/iu
   @change_address_to ~r/\baddress to\s+(.+?)\s+for post mail\?/iu
   @contact_org_block ~r/\A[^\n]+\n[^\n]+\n(.+?)(?=\n(?:Mobile:|Desk:|Fax:|\d|\+))/isu
+
+  # The broad labeled match gives redaction a fallback for the whole line.
+  # Only treat a location as a component within the street, unit and city.
+  @postal_prefix ~r"""
+  \A (?i:#{@street}) \.?
+  (?: (?:,?\h+|\R\h*) (?i:apt|suite|ste) \.? \h* [\p{L}\d-]+ )?
+  (?:
+    (?:,\h*|\R\h*) (?: (?i:st|mt|ft)\.\h+ )?
+    [\p{L}'’-]+ (?: \h+ [\p{Lu}][\p{L}'’-]* ){0,5}
+    (?: ,\h* [A-Z]{2}\b )?
+  )?
+  """ux
+
+  @doc false
+  def postal_end(text, span) do
+    address = binary_part(text, span.byte_start, span.byte_end - span.byte_start)
+
+    case Regex.run(@postal_prefix, address, return: :index, capture: :first) do
+      [{0, size}] -> span.byte_start + size
+      nil -> span.byte_start
+    end
+  end
 
   @impl true
   def name, do: :address

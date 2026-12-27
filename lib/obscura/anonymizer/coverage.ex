@@ -3,6 +3,7 @@ defmodule Obscura.Anonymizer.Coverage do
 
   alias Obscura.Anonymizer.Error
   alias Obscura.Conflict
+  alias Obscura.Recognizer.Address
 
   # Keep accepted candidates until we know which operators actually overlap.
   # Otherwise a structured identifier can discard the rest of a model span.
@@ -44,7 +45,13 @@ defmodule Obscura.Anonymizer.Coverage do
     if explicit_routes?(operators) or map_size(limits) > 0 do
       spans
       |> discard_components(operators, [:email, :url], :domain)
-      |> discard_components(operators, [:street_address], :location, &address_end(text, &1))
+      |> discard_components(
+        operators,
+        [:street_address],
+        :location,
+        &Address.postal_end(text, &1)
+      )
+      |> isolate_address_fields(text, operators)
       |> isolate_nested_routes(operators)
       |> isolate_remaining_tokens(operators)
       |> isolate_protections(operators, limits)
@@ -73,14 +80,39 @@ defmodule Obscura.Anonymizer.Coverage do
     end
   end
 
-  # The address recognizer can cover the rest of the line. A location
-  # beyond a field separator or label belongs to a separate field.
-  defp address_end(text, span) do
-    scope = {span.byte_start, span.byte_end - span.byte_start}
+  # A labeled address can extend into the next field. Reserve a replacement
+  # even if it wraps past the end of the line. An explicit callback on a
+  # separate field also takes precedence over a partial address mask.
+  defp isolate_address_fields(spans, text, operators) do
+    {addresses, other} =
+      Enum.split_with(spans, fn span ->
+        span.entity == :street_address and source_access(operator_for(span, operators)) != 0
+      end)
 
-    case :binary.match(text, ["|", ";", "\t", ":", "="], scope: scope) do
-      {offset, _} -> offset
-      :nomatch -> span.byte_end
+    if addresses == [] do
+      spans
+    else
+      fields = Enum.filter(other, &(operator_for(&1, operators).type in [:replace, :custom]))
+
+      isolated =
+        exclude_ranges(addresses, fields, operators, fn address, overlaps ->
+          stop = Address.postal_end(text, address)
+          cuts = Enum.filter(overlaps, &separate_field?(&1, address, stop, operators))
+          {address, cuts}
+        end)
+
+      isolated ++ other
+    end
+  end
+
+  defp separate_field?(field, address, stop, operators) do
+    case operator_for(field, operators).type do
+      :replace ->
+        crosses?(address, field)
+
+      :custom ->
+        Map.has_key?(operators, field.entity) and stop > address.byte_start and
+          field.byte_start >= stop
     end
   end
 
@@ -109,9 +141,13 @@ defmodule Obscura.Anonymizer.Coverage do
       config = operator_for(span, operators)
       cuts = Enum.filter(overlaps, &reserve_nested?(span, &1, config, operators))
 
-      # Neither policy can own a crossing mask's shared bytes. Keep them
-      # masked, without a visible suffix, and out of the vault.
-      if config.type == :mask and Enum.any?(overlaps, &crosses?(span, &1)) do
+      # If a mask blocks a callback or crosses a token, the shared bytes
+      # cannot become a visible suffix.
+      if config.type == :mask and
+           Enum.any?(
+             overlaps,
+             &(crosses?(span, &1) or operator_for(&1, operators).type == :custom)
+           ) do
         {Map.put(span, :coverage_operator, Map.put(config, :keep_last, 0)), cuts}
       else
         {span, cuts}

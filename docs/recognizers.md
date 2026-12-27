@@ -237,8 +237,11 @@ masks overlap, the smaller `keep_last` takes precedence on the overlap.
 The default placeholder protects a separate identifier contained in a
 broader detection. With only `street_address: %{type: :pseudonymize}`,
 restoring the address in `Address: 123 Oak Street | SSN: 123-45-6789`
-produces `Address: 123 Oak Street | SSN: [REDACTED]`. A placeholder that
-only crosses another span still fills the uncovered portion.
+produces `Address: 123 Oak Street | SSN: [REDACTED]`. If a contact name
+starts on an address line and continues on the next line, the placeholder
+covers the entire detected name. An address token or partial mask cannot
+retain the first name. For other crossing spans, the default placeholder
+fills the uncovered portion.
 
 A domain match inside a configured email or URL can be part of the same
 identifier. For example, `Alice.Smith` in `Alice.Smith@example.com` looks
@@ -248,6 +251,8 @@ When a street address is pseudonymized, a default placeholder, mask or
 hash keeps the city with the street address. For example, restoring the
 address in `Address: 123 Oak Street, Denver | Birthplace: Toronto` with
 the default placeholder recovers Denver and leaves Toronto redacted.
+The same separation applies to detected locations in nearby prose,
+including a sentence that begins on the address line.
 The location rule recognizes `Birthplace`, `Country` and `Destination`
 fields after a pipe, semicolon or comma.
 An explicit domain or location operator still applies, and deletions
@@ -261,6 +266,10 @@ restored. In the reverse case, an address callback never receives a nested
 SSN assigned to a vault.
 
 An enclosing partial mask cannot reveal a tokenized SSN's last digits.
+When an SSN after the postal address has its own custom operator, the
+callback receives the complete SSN and the partial address mask stops
+before it. If a mask blocks a callback on overlapping bytes, it hides
+the suffix as well.
 When a mask crosses a token boundary and neither span contains the other,
 the mask hides its full range and the token covers the rest.
 

@@ -27,6 +27,22 @@ defmodule Obscura.Profile.HybridRulesTest do
     ]
   end
 
+  defp model_options(profile, label, prefix, value) do
+    serving =
+      FakeServing.new([
+        %{
+          label: label,
+          start: byte_size(prefix),
+          end: byte_size(prefix <> value),
+          offset_unit: :byte,
+          score: 0.99
+        }
+      ])
+
+    key = if profile == :balanced, do: :serving, else: :primary_serving
+    Keyword.put(options(profile), key, serving)
+  end
+
   test "hybrids use extended rules even when both models return no candidates" do
     cases = [
       {"Dr. Alice Smith", :title, "Dr."},
@@ -407,6 +423,109 @@ defmodule Obscura.Profile.HybridRulesTest do
       assert {:ok, %{value: ^prefix}} = Vault.lookup_token(vault, address.replacement)
       assert {:ok, restored} = Obscura.rehydrate(result.text, vault: vault)
       assert restored == "Address: " <> prefix <> "[PRIVATE]"
+    end
+  end
+
+  test "a partial address mask leaves separately detected identifiers to their callbacks" do
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+
+    for profile <- [:balanced, :accurate],
+        {entity, label, secret} <- [
+          {:us_ssn, "SSN", "123-45-6789"},
+          {:phone, "Phone", "202-555-0188"},
+          {:email, "Email", "alice@example.com"}
+        ],
+        policy <- [[], [conflict_strategy: :prefer_longer]] do
+      prefix = "123 Oak Street | #{label}: "
+      text = "Address: " <> prefix <> secret
+      operators = %{entity => custom, street_address: %{type: :mask, keep_last: 4}}
+      opts = [operators: operators, include_text: false] ++ policy ++ options(profile)
+      expected = "Address: " <> String.duplicate("*", String.length(prefix)) <> "[PRIVATE]"
+
+      assert {:ok, %{text: ^expected}} = Obscura.redact(text, opts)
+      assert_received {:private_field, ^entity, ^secret}
+      refute_received {:private_field, _, _}
+      assert {:ok, %{data: %{note: ^expected}}} = Obscura.redact(%{note: text}, opts)
+      assert_received {:private_field, ^entity, ^secret}
+      refute_received {:private_field, _, _}
+    end
+  end
+
+  test "a contact wrapping onto a new line stays entirely outside the address mask and vault" do
+    for profile <- [:balanced, :accurate],
+        name <- ["Jane\nDoe", "Alice\r\nSmith"],
+        policy <- [
+          [],
+          [conflict_strategy: :prefer_longer],
+          [conflict_strategy: :prefer_higher_confidence]
+        ] do
+      prefix = "Address: 123 Oak Street | Contact: "
+      opts = model_options(profile, "PERSON", prefix, name) ++ policy
+      assert_address_excludes(prefix, name, "", opts)
+    end
+  end
+
+  test "a location in nearby prose is independent of the postal address" do
+    for profile <- [:balanced, :accurate],
+        {context, city, ending} <- [
+          {". I grew up in ", "Lima", ""},
+          {". She was born in ", "Paris", "."},
+          {". Shipping to ", "London", "."},
+          {" and my destination is ", "Denver", "."},
+          {". Hometown - ", "London", ""},
+          {". My previous address was in ", "Boston", "."}
+        ] do
+      prefix = "Address: 123 Oak Street" <> context
+      opts = model_options(profile, "LOC", prefix, city)
+      assert_address_excludes(prefix, city, ending, opts)
+    end
+  end
+
+  defp assert_address_excludes(prefix, value, ending, opts) do
+    text = prefix <> value <> ending
+    assert {:ok, vault} = Memory.start_link()
+
+    for op <- [%{type: :mask, keep_last: 4}, %{type: :pseudonymize}] do
+      options = [operators: %{street_address: op}, vault: vault, include_text: false] ++ opts
+      assert {:ok, result} = Obscura.redact(text, options)
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: text}, options)
+      assert safe == result.text
+      first = hd(String.split(value))
+      refute safe =~ first
+
+      assert Enum.any?(result.items, fn item ->
+               item.operator == :replace and item.source_byte_start == byte_size(prefix) and
+                 item.source_byte_end == byte_size(prefix <> value)
+             end)
+
+      for item <- result.items, item.operator == :pseudonymize do
+        assert {:ok, entry} = Vault.lookup_token(vault, item.replacement)
+        refute entry.value =~ first
+      end
+
+      if op.type == :pseudonymize do
+        assert {:ok, restored} = Obscura.rehydrate(safe, vault: vault)
+        assert restored == prefix <> "[REDACTED]" <> ending
+      end
+    end
+  end
+
+  test "genuine city matches stay in the address token across abbreviations and suite lines" do
+    for {street, city, ending} <- [
+          {"123 Oak Street, ", "New York", ""},
+          {"123 Oak St., ", "St. Louis", ""},
+          {"123 Oak Street\nSuite 4\n", "Denver", ", CO 80202"}
+        ] do
+      assert {:ok, vault} = Memory.start_link()
+      prefix = "Address: " <> street
+      text = prefix <> city <> ending
+      operators = %{street_address: %{type: :pseudonymize}}
+      opts = [operators: operators, vault: vault] ++ model_options(:balanced, "LOC", prefix, city)
+
+      assert {:ok, %{items: [%{entity: :street_address}], text: safe}} =
+               Obscura.redact(text, opts)
+
+      assert {:ok, ^text} = Obscura.rehydrate(safe, vault: vault)
     end
   end
 

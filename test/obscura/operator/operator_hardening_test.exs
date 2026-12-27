@@ -171,6 +171,7 @@ defmodule Obscura.OperatorHardeningTest do
       operators = %{default: op, us_ssn: custom}
       assert {:ok, %{items: [item]}} = Obscura.anonymize(text, spans, operators: operators)
       assert item.operator == op.type
+      if op.type == :mask, do: assert(item.replacement == String.duplicate("*", byte_size(text)))
     end
 
     refute_received {:custom_called, _}

@@ -24,8 +24,10 @@ All notable changes to Obscura are documented in this file.
 - Routed nested identifiers to their assigned vaults, including the default
   vault. An enclosing partial mask can no longer expose a tokenized
   identifier's suffix.
-- Preserved custom callbacks on identifiers inside pseudonymized addresses.
-  Only the callback receives the original identifier.
+- Preserved custom callbacks on separate identifiers after a street address
+  when the address uses a vault or a partial mask.
+- Kept wrapped contact names and locations in nearby sentences out of
+  address tokens and visible mask suffixes.
 - Preserved distinct address tokens when a default mask or hash also
   matches the city inside the address. Separately labeled locations such
   as a birthplace or destination keep their own operator.

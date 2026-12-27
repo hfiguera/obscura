@@ -305,9 +305,10 @@ in a broader span, such as an SSN inside a street address.
 Nested pseudonyms use their configured vaults, including a vault inherited
 from the default operator. A custom operator on an identifier inside a
 pseudonymized span receives the complete identifier. The enclosing vault
-receives only the surrounding text. Unresolved overlaps
-between different vaults return `:overlapping_spans` before any writes
-for that string.
+receives only the surrounding text. A partial street address mask also
+respects a custom operator on a separately detected following field.
+Unresolved overlaps between different vaults return `:overlapping_spans`
+before any writes for that string.
 By default, groups using only `:replace` and `:redact` merge into one range.
 See [conflict resolution](recognizers.md#conflict-resolution)
 for explicit policies and the `:overlapping_spans` error.

@@ -41,9 +41,9 @@ each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
 The follow-up fixes for wrapped names, operator precedence and vault
-routing after `7eaebde`, `029f6b0`, `21491de`, `af5e413`, `46ac987` and `9712dbd`
-preserved the coverage category of every annotation and the exact-span
-precision of all four profiles.
+routing after `7eaebde`, `029f6b0`, `21491de`, `af5e413`, `46ac987`, `9712dbd`
+and `81b97c2` preserved the coverage category of every annotation and
+the exact-span precision of all four profiles.
 
 The benchmark uses default placeholders. Separate regression tests check
 wrapped surnames, email boundaries, masks, and the values stored in the
@@ -72,6 +72,12 @@ covered enclosing address tokens and partial masks. Another 96 checked
 callbacks on either the identifier or the address. In 144 checks across
 all four profiles, a separately labeled location stayed out of the
 address vault under default replacement, masking and hashing.
+
+The two live hybrid profiles also passed 336 checks on 14 examples
+with three conflict policies, two address operators and both string
+and structured inputs. SSN, phone and email callbacks received the
+complete identifier exactly once. Wrapped contact names and locations
+in nearby prose stayed out of visible mask suffixes and address tokens.
 
 ## Exact-span precision
 
