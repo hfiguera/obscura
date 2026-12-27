@@ -34,6 +34,52 @@ defmodule Obscura.Anonymizer.CoverageTest do
              Obscura.anonymize("a@foo.com", [inner, outer, outer])
   end
 
+  test "a component domain stays with the email or URL while a standalone domain is masked" do
+    text = "a.ban@example.org https://example.org/ other.org"
+
+    operators = %{
+      default: %{type: :mask},
+      email: %{type: :pseudonymize},
+      url: %{type: :pseudonymize}
+    }
+
+    assert {:ok, spans} = Obscura.analyze(text, profile: :fast, conflict_strategy: :none)
+    assert Enum.count(spans, &(&1.entity == :domain)) == 3
+
+    for input <- [spans, Enum.reverse(spans)] do
+      assert {:ok, vault} = Memory.start_link()
+      opts = [operators: operators, vault: vault, conflict_strategy: :none]
+
+      assert {:ok, %{items: [email, url, domain], text: safe}} =
+               Obscura.anonymize(text, input, opts)
+
+      assert {:ok, %{value: "a.ban@example.org"}} = Vault.lookup_token(vault, email.replacement)
+      assert {:ok, %{value: "https://example.org/"}} = Vault.lookup_token(vault, url.replacement)
+      assert {domain.entity, domain.operator} == {:domain, :mask}
+
+      assert {:ok, "a.ban@example.org https://example.org/ *********"} =
+               Obscura.rehydrate(safe, vault: vault)
+    end
+  end
+
+  test "email pseudonymization respects explicit domain rules and independent identifiers" do
+    email = %{type: :pseudonymize}
+
+    for {address, operators, expected} <- [
+          {"Alice.Smith@example.com", %{email: email, domain: %{type: :mask}},
+           "***********@example.com"},
+          {"Alice.Smith@example.com", %{email: email, default: %{type: :redact}}, "@example.com"},
+          {"123-45-6789@example.com", %{email: email}, "[REDACTED]@example.com"}
+        ] do
+      assert {:ok, vault} = Memory.start_link()
+
+      assert {:ok, result} =
+               Obscura.redact(address, profile: :fast, operators: operators, vault: vault)
+
+      assert {:ok, ^expected} = Obscura.rehydrate(result.text, vault: vault)
+    end
+  end
+
   test "placeholder collections merge unless an explicit conflict policy takes precedence" do
     spans = [span(:email, 0, 5), span(:phone, 3, 6)]
     assert {:ok, %{text: "[REDACTED]!"}} = Obscura.anonymize("abcdef!", spans)

@@ -115,6 +115,45 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "fast protects a single billing name without consuming the following field" do
+    for break <- ["\n", "\r\n"],
+        {field, safe} <- [
+          {"Email: alice@example.com", "Email: [EMAIL]"},
+          {"Phone: 202-555-0188", "Phone: [PHONE]"},
+          {"Address: 123 Oak Street", "Address: [REDACTED]"},
+          {"City: Denver", "City: Denver"}
+        ] do
+      text = "Billing address: Alice" <> break <> field
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert result.text == "Billing address: [REDACTED]" <> break <> safe
+
+      assert {:ok, [%{text: "Alice"}]} =
+               Obscura.analyze(text, profile: :fast, entities: [:person])
+    end
+  end
+
+  test "dotted email usernames stay reversible and distinct under default masks and hashes" do
+    addresses = ["Alice.Smith@example.com", "Bobby.Jones@example.com"]
+
+    for default <- [:mask, :hash, :replace] do
+      assert {:ok, vault} = Memory.start_link()
+      operators = %{default: %{type: default}, email: %{type: :pseudonymize}}
+      opts = [profile: :fast, operators: operators, vault: vault]
+
+      tokens =
+        for address <- addresses do
+          assert {:ok, %{text: token, items: [%{entity: :email}]}} = Obscura.redact(address, opts)
+          assert {:ok, %{value: ^address}} = Vault.lookup_token(vault, token)
+          assert {:ok, ^address} = Obscura.rehydrate(token, vault: vault)
+          assert {:ok, %{data: %{note: ^token}}} = Obscura.redact(%{note: address}, opts)
+          token
+        end
+
+      assert [first, second] = tokens
+      refute first == second
+    end
+  end
+
   test "fast protects line-wrapped names without swallowing a following email or field" do
     for break <- ["\n", "\r\n"] do
       for {text, expected} <- [
@@ -230,6 +269,66 @@ defmodule Obscura.Profile.HybridRulesTest do
       assert {:ok, restored} = Obscura.rehydrate(safe, vault: vault)
       refute restored =~ secret
     end
+  end
+
+  test "the default replacement keeps a nested SSN out of an address token or mask" do
+    address = "123 Oak Street | SSN: "
+    secret = "123-45-6789"
+    text = "Address: " <> address <> secret
+
+    for profile <- [:balanced, :accurate],
+        {defaults, placeholder} <- [
+          {%{}, "[REDACTED]"},
+          {%{default: %{type: :replace, value: "[PRIVATE]"}}, "[PRIVATE]"}
+        ],
+        policy <- [[], [conflict_strategy: :prefer_longer]] do
+      assert {:ok, vault} = Memory.start_link()
+      operators = Map.put(defaults, :street_address, %{type: :pseudonymize})
+      opts = [vault: vault] ++ policy ++ options(profile)
+      assert {:ok, result} = Obscura.redact(text, [operators: operators] ++ opts)
+
+      assert {:error, {:value_not_found, :street_address}} =
+               Vault.lookup_value(vault, :street_address, address <> secret)
+
+      assert [token, %{entity: :us_ssn, replacement: ^placeholder}] = result.items
+      assert {:ok, %{value: ^address}} = Vault.lookup_token(vault, token.replacement)
+      expected = "Address: " <> address <> placeholder
+      assert {:ok, ^expected} = Obscura.rehydrate(result.text, vault: vault)
+
+      masks = Map.put(defaults, :street_address, %{type: :mask, keep_last: 4})
+      masked = "Address: " <> String.duplicate("*", String.length(address)) <> placeholder
+      assert {:ok, %{text: ^masked}} = Obscura.redact(text, [operators: masks] ++ opts)
+
+      assert {:ok, %{data: %{note: ^masked}}} =
+               Obscura.redact(%{note: text}, [operators: masks] ++ opts)
+    end
+  end
+
+  test "address tokens keep the city but exclude independent identifiers after a comma" do
+    assert {:ok, vault} = Memory.start_link()
+    operators = %{street_address: %{type: :pseudonymize}}
+    opts = [profile: :fast, operators: operators, vault: vault]
+
+    for {suffix, expected} <- [
+          {"Denver", "Denver"},
+          {"email: alice@example.com", "email: [REDACTED]"},
+          {"card: 4111 1111 1111 1111", "card: [REDACTED]"}
+        ] do
+      prefix = "Address: 123 Oak Street, "
+      assert {:ok, result} = Obscura.redact(prefix <> suffix, opts)
+      restored = prefix <> expected
+      assert {:ok, ^restored} = Obscura.rehydrate(result.text, vault: vault)
+    end
+
+    explicit = Map.put(operators, :location, %{type: :replace, value: "[CITY]"})
+
+    assert {:ok, result} =
+             Obscura.redact(
+               "Address: 123 Oak Street, Denver",
+               Keyword.put(opts, :operators, explicit)
+             )
+
+    assert {:ok, "Address: 123 Oak Street, [CITY]"} = Obscura.rehydrate(result.text, vault: vault)
   end
 
   test "an address mask cannot reveal the last digits of a deleted SSN" do

@@ -233,7 +233,20 @@ and `us_ssn: %{type: :hash}`, the vault receives only the address text
 outside the SSN. Restoring the address leaves the SSN hash in place.
 A custom callback cannot receive the protected bytes either. When two
 masks overlap, the smaller `keep_last` takes precedence on the overlap.
-The default placeholder alone does not override a configured operator.
+
+The default placeholder protects a separate identifier contained in a
+broader detection. With only `street_address: %{type: :pseudonymize}`,
+restoring the address in `Address: 123 Oak Street | SSN: 123-45-6789`
+produces `Address: 123 Oak Street | SSN: [REDACTED]`. A placeholder that
+only crosses another span still fills the uncovered portion.
+
+A domain match inside a configured email or URL can be part of the same
+identifier. For example, `Alice.Smith` in `Alice.Smith@example.com` looks
+like a domain. A default mask or hash leaves the whole email available
+to its pseudonym operator, so distinct usernames get distinct tokens.
+The default placeholder also keeps a city with its street address.
+An explicit domain or location operator still applies, and deletions
+retain priority.
 
 When the anonymizer splits a span around protected bytes, it handles the
 remaining pieces as follows.

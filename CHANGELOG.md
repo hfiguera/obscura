@@ -13,10 +13,14 @@ All notable changes to Obscura are documented in this file.
   compound surnames and names before contact fields, appointment times
   or professional suffixes.
   Title and billing name rules stop before validated email addresses.
+  A single billing name stays protected before a labeled contact field.
 - Fixed nested deletions so an enclosing mask cannot expose deleted digits
   and restoring a vault token cannot recover deleted identifiers.
 - Protected identifiers marked for hashing, replacement or masking from
   overlapping vault tokens, custom callbacks and less restrictive masks.
+  The default replacement also protects an SSN inside a street address.
+- Fixed email token collisions caused by masking or hashing a dotted
+  username as a separate domain. Restoring the token recovers the full email.
 - Fixed masking when a name overlaps an email or contains a domain.
   Anonymization keeps enclosing spans and protects any remaining bytes
   when crossing detections require separate operators.

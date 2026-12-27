@@ -300,6 +300,8 @@ anonymizer options. Deletions take precedence over masks, pseudonyms,
 hashes and callbacks, including when a conflict policy selects a winner.
 Overlapping pseudonyms, callbacks and less restrictive masks cannot
 override a hash, an entity-specific replacement or a stricter mask.
+The default replacement also protects independent identifiers contained
+in a broader span, such as an SSN inside a street address.
 By default, groups using only `:replace` and `:redact` merge into one range.
 See [conflict resolution](recognizers.md#conflict-resolution)
 for explicit policies and the `:overlapping_spans` error.

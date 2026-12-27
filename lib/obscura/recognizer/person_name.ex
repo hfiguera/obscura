@@ -16,7 +16,8 @@ defmodule Obscura.Recognizer.PersonName do
   # A colon can introduce dialogue after a wrapped surname. Only treat
   # recognized field labels as boundaries.
   @field ~S"(?i:address|buyer|seller|email|phone|mobile|fax|name|date|contact|city|state|zip)\h*:"
-  @wrap "\\h*\\R\\s*(?!#{@field})"
+  @line_break ~S"\h*\R\s*"
+  @wrap "#{@line_break}(?!#{@field})"
   @name_gap "(?:\\h+|#{@wrap})"
   @title_word ~S"[\p{Lu}][\p{L}'-]+"
   @credential ~S"(?i:MD|DO|PhD|MPH|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
@@ -43,6 +44,7 @@ defmodule Obscura.Recognizer.PersonName do
     [a-z][a-z'-]+
     (?: (?:#{@name_gap}[a-z][a-z'-]+){1,3}
       | (?=#{@name_gap}[a-z0-9._%+-]+@)
+      | (?=#{@line_break}#{@field})
     )
   )
   """iux

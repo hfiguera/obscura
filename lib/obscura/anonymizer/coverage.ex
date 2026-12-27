@@ -39,10 +39,41 @@ defmodule Obscura.Anonymizer.Coverage do
     end
   end
 
+  # A dotted username or URL host can match the domain recognizer. A city
+  # can be part of a street address. Keep explicit child policies intact.
+  defp discard_components(spans, operators, parents, child) do
+    parents = Enum.filter(parents, &(exposure(Map.get(operators, &1)) != 0))
+
+    if parents == [] or Map.has_key?(operators, child) do
+      spans
+    else
+      nested = nested_spans(spans, &(&1.entity in parents), &(&1.entity == child))
+      Enum.reject(spans, &MapSet.member?(nested, &1))
+    end
+  end
+
+  # Track the furthest end of any enclosing candidate in source order.
+  defp nested_spans(spans, outer?, inner?) do
+    {nested, _} =
+      spans
+      |> Enum.sort_by(&{&1.byte_start, -&1.byte_end, not outer?.(&1)})
+      |> Enum.reduce({MapSet.new(), 0}, fn span, {found, stop} ->
+        cond do
+          outer?.(span) -> {found, max(stop, span.byte_end)}
+          span.byte_end <= stop and inner?.(span) -> {MapSet.put(found, span), stop}
+          true -> {found, stop}
+        end
+      end)
+
+    nested
+  end
+
   # A vault or custom callback receives the entire source. A partial mask
-  # may reveal only the suffix allowed by the stricter operator. The default
-  # placeholder fills gaps and does not override entity-specific operators.
+  # may reveal only the suffix allowed by the stricter operator.
   defp protection_limits(operators) do
+    # The analyzer sees raw options before the engine adds its fallback.
+    operators = Map.put_new(operators, :default, %{type: :replace})
+
     maximum =
       Enum.reduce_while(operators, 0, fn {_, op}, acc ->
         case exposure(op) do
@@ -52,7 +83,7 @@ defmodule Obscura.Anonymizer.Coverage do
       end)
 
     for {key, %{type: type} = op} <- operators,
-        type in [:mask, :hash] or (type == :replace and key != :default),
+        type in [:mask, :hash, :replace],
         limit = exposure(op),
         maximum == :all or maximum > limit,
         into: %{},
@@ -64,11 +95,14 @@ defmodule Obscura.Anonymizer.Coverage do
   defp exposure(_), do: 0
 
   defp isolate_protections(spans, operators, limits) do
-    protected =
-      for span <- spans,
-          key = if(Map.has_key?(operators, span.entity), do: span.entity, else: :default),
-          limit = Map.get(limits, key),
-          do: {span, limit}
+    spans = discard_components(spans, operators, [:email, :url], :domain)
+
+    spans =
+      if operators.default.type == :replace,
+        do: discard_components(spans, operators, [:street_address], :location),
+        else: spans
+
+    protected = protected_ranges(spans, operators, limits)
 
     spans
     |> Enum.group_by(&exposure(operator_for(&1, operators)))
@@ -76,6 +110,27 @@ defmodule Obscura.Anonymizer.Coverage do
       cuts = for {span, limit} <- protected, exposed == :all or exposed > limit, do: span
       exclude_ranges(group, cuts, operators)
     end)
+  end
+
+  # A default placeholder protects a nested identifier. A crossing
+  # placeholder still fills the uncovered gap after the explicit operator.
+  defp protected_ranges(spans, %{default: %{type: :replace}} = operators, limits) do
+    nested =
+      nested_spans(
+        spans,
+        &(exposure(operator_for(&1, operators)) != 0),
+        &(not Map.has_key?(operators, &1.entity))
+      )
+
+    explicit = for span <- spans, limit = Map.get(limits, span.entity), do: {span, limit}
+    Enum.map(nested, &{&1, 0}) ++ explicit
+  end
+
+  defp protected_ranges(spans, operators, limits) do
+    for span <- spans,
+        key = if(Map.has_key?(operators, span.entity), do: span.entity, else: :default),
+        limit = Map.get(limits, key),
+        do: {span, limit}
   end
 
   # Reserve deleted bytes before a conflict policy can discard the detection

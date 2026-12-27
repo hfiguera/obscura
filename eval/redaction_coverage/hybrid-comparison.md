@@ -41,8 +41,8 @@ each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
 The follow-up fixes for wrapped names and operator precedence after
-`7eaebde`, `029f6b0` and `21491de` preserved the coverage category of every
-annotation and the exact-span precision of all four profiles.
+`7eaebde`, `029f6b0`, `21491de` and `af5e413` preserved the coverage category
+of every annotation and the exact-span precision of all four profiles.
 
 The benchmark uses default placeholders. Separate regression tests check
 wrapped surnames, email boundaries, masks, and the values stored in the
@@ -52,6 +52,12 @@ marked for deletion. We also checked those four identifier types under
 hashing, replacement and masking. Across both hybrids and three conflict
 policies, all 72 checks kept the original identifier out of the address
 token and the restored text.
+
+We repeated the vault check on all four profiles with the built-in
+fallback and a caller-supplied default placeholder. All 96 combinations
+kept the nested identifier out of the vault. We also verified that four
+dotted email addresses round-tripped intact on all four profiles under
+each of three defaults (`mask`, `hash` and `replace`).
 
 ## Exact-span precision
 
