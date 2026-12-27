@@ -21,7 +21,8 @@ defmodule Obscura.Anonymizer.Privacy do
   def plan(spans, text, operators, strategy, vault) do
     spans = Enum.reject(spans, &(Fields.mixed?(&1) and not sealed?(&1, operators)))
 
-    if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) do
+    if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) or
+         (not Map.has_key?(operators, :street_address) and independent?(spans, 0)) do
       {:ok, spans}
     else
       spans
@@ -31,6 +32,17 @@ defmodule Obscura.Anonymizer.Privacy do
       |> sweep()
     end
   end
+
+  # Ordered, disjoint whole detections have one owner at every covered
+  # byte. Explicit street rules are excluded above because they can also
+  # constrain location readers outside the street's classified extent.
+  defp independent?([], _), do: true
+  defp independent?([%{metadata: %{partial_field: true}} | _], _), do: false
+
+  defp independent?([span | tail], stop) when span.byte_start >= stop,
+    do: independent?(tail, span.byte_end)
+
+  defp independent?(_, _), do: false
 
   defp static?(%{type: :replace}, _), do: true
   defp static?(%{type: :redact}, :implicit), do: true

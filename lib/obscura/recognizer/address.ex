@@ -60,8 +60,7 @@ defmodule Obscura.Recognizer.Address do
       lives_on_street_spans(text, opts) ++
       lives_at_address_spans(text, opts) ++
       zip_context_spans(text, opts) ++
-      labeled_spans(text, @labeled_address, :labeled_address, opts) ++
-      labeled_spans(text, @contact_card_address, :contact_card_address, opts) ++
+      labeled_spans(text, opts) ++
       prefixed_contact_block_spans(text, opts) ++
       postal_block_spans(text, opts) ++
       two_address_spans(text, opts) ++
@@ -134,21 +133,21 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, postal] -> result(text, postal, :zip_context, opts) end)
   end
 
-  defp labeled_spans(text, regex, pattern, opts) do
-    regex
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [{pos, size}] ->
-      first = pos + size
+  defp labeled_spans(text, opts) do
+    anchors =
+      for {regex, pattern} <- [
+            {@labeled_address, :labeled_address},
+            {@contact_card_address, :contact_card_address}
+          ],
+          [{pos, size}] <- Regex.scan(regex, text, return: :index),
+          do: {pos + size, pattern}
 
-      case Postal.parse(text, first) do
-        %{} = field ->
-          address = build_result(text, field.span, pattern, opts)
-          [Fields.attach(address, field) |> mark_partial(field[:partial?] == true)]
+    fields = Postal.parse_many(text, Enum.map(anchors, &elem(&1, 0)))
 
-        nil ->
-          []
-      end
-    end)
+    for {first, pattern} <- anchors, field = fields[first] do
+      address = build_result(text, field.span, pattern, opts)
+      Fields.attach(address, field) |> mark_partial(field[:partial?] == true)
+    end
   end
 
   defp mark_partial(address, true), do: put_in(address.metadata[:partial_field], true)

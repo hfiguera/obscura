@@ -38,6 +38,29 @@ defmodule Obscura.Anonymizer.PrivacyTest do
 
   defp probe, do: %{type: :custom, module: Probe, options: %{pid: self()}}
 
+  property "ordered disjoint inputs and the general overlap planner enforce the same operators" do
+    check all(n <- integer(2..8), keep <- integer(0..3), policy <- member_of(@policies)) do
+      spans =
+        for i <- 0..(n - 1),
+            do: span({if(rem(i, 2) == 0, do: :person, else: :phone), i * 3, (i + 1) * 3})
+
+      ops = %{default: %{type: :mask, keep_last: keep}, phone: %{type: :redact}}
+      opts = [operators: ops] ++ policy
+      assert {:ok, result} = Obscura.anonymize(@text, spans, opts)
+      assert {:ok, ^result} = Obscura.anonymize(@text, Enum.reverse(spans), opts)
+    end
+  end
+
+  test "a disjoint partial field cannot disclose a mask suffix or reach a callback" do
+    field = Map.put(span({:person, 0, 3}), :metadata, %{partial_field: true})
+
+    for op <- [probe(), %{type: :mask, keep_last: 2}] do
+      assert {:ok, result} = Obscura.anonymize(@text, [field], operators: %{default: op})
+      refute String.contains?(result.text, Enum.take(@chars, 3))
+      refute_received {:seen, _, _}
+    end
+  end
+
   @winner_policies [:prefer_longer, :prefer_higher_confidence, :aggressive]
 
   test "deleting the title cannot expose the first name when a crossing organization wins" do

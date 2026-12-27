@@ -1,7 +1,32 @@
 defmodule Obscura.ContextTest do
   use ExUnit.Case, async: true
 
+  use ExUnitProperties
+
+  alias Obscura.Context.Window
+  alias Obscura.NLP.Artifacts
   alias Obscura.Recognizer.PatternDefinition
+
+  property "indexed context windows match independent prefix and suffix scans" do
+    check all(
+            tokens <-
+              list_of(member_of(["élève", "1234", "_", "カード", "SSN", "São", "D'Angelo", "😊"]),
+                max_length: 64
+              ),
+            left <- integer(0..10),
+            right <- integer(0..10),
+            text = Enum.join(tokens, " - "),
+            first <- integer(0..byte_size(text)),
+            last <- integer(first..byte_size(text))
+          ) do
+      artifacts = Artifacts.build(text)
+      terms = Enum.zip(artifacts.token_offsets, artifacts.normalized_tokens)
+      before = for {pos, word} <- terms, pos.byte_end <= first, do: word
+      following = for {pos, word} <- terms, pos.byte_start >= last, do: word
+      expected = [Enum.take(before, -left), Enum.take(following, right)]
+      assert Window.groups(Window.index(artifacts), first, last, left, right) == expected
+    end
+  end
 
   test "context boosts scores and records explanation metadata" do
     {:ok, [without_context]} =

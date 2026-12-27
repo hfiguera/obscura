@@ -12,8 +12,9 @@ and have not been promoted into the release manifest.
 ## Results
 
 The [hybrid rule and overlap comparison](hybrid-comparison.md) covers the
-updated profiles and the precision tradeoff. The tables below describe the
-original baseline.
+updated profiles and the precision tradeoff. The [performance comparison](performance.md)
+measures end-to-end latency, throughput and memory against main. The tables
+below describe the original baseline.
 
 ### Original baseline
 

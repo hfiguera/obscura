@@ -47,7 +47,11 @@ defmodule Obscura.Context do
     if context_matching_required?(policy_results, options) do
       artifacts =
         Map.get(options, :nlp_artifacts) ||
-          StageDiagnostics.measure(:nlp_artifacts, fn -> Artifacts.build(text) end)
+          StageDiagnostics.measure(:nlp_artifacts, fn ->
+            # Only the built-in tokenizer guarantees increasing offsets.
+            # Keep caller-provided tokens on the general path.
+            text |> Artifacts.build() |> Window.index()
+          end)
 
       Enum.map(policy_results, &enhance_result(&1, text, artifacts, options))
     else
@@ -104,6 +108,16 @@ defmodule Obscura.Context do
   defp matched_words(_window, artifacts, result, words, options) do
     term_groups = surrounding_term_groups(artifacts, result, options)
     Enum.filter(words, &whole_word_match?(&1, term_groups))
+  end
+
+  defp surrounding_term_groups({_, _} = index, result, options) do
+    Window.groups(
+      index,
+      result.start,
+      result.end,
+      options.context_prefix_count,
+      options.context_suffix_count
+    )
   end
 
   defp surrounding_term_groups(artifacts, result, options) do

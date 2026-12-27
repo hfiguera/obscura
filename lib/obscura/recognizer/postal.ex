@@ -1,6 +1,7 @@
 defmodule Obscura.Recognizer.Postal do
   @moduledoc false
 
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Postal.Street
 
   # All cursors and returned ranges are absolute, half-open source bytes.
@@ -12,7 +13,7 @@ defmodule Obscura.Recognizer.Postal do
   @independent ~S"birthplace|hometown|destination|where|contact|name|patient|passport|email|phone|dob|ssn|card|country"
   # A comma can introduce either a unit or an independent field. Unknown
   # numeric unit labels before a city retain the conservative unit policy.
-  @field_key ~S"(?!(?:apt|suite|ste|unit|fl|bldg|box|city|zip|code)\b)[\p{L}_-]{1,48}\h*[:=](?!\h*#?\d+\h*,)"
+  @field_key ~S"(?!(?:apt|suite|ste|unit|fl|bldg|box|city|zip|code)\b)[\p{L}_-]{1,48}+\h*+[:=](?!\h*#?\d+\h*,)"
   @separators "|;｜；"
 
   # Preserve end-of-input matching for ordinary inline addresses. A
@@ -21,11 +22,11 @@ defmodule Obscura.Recognizer.Postal do
   # A hard boundary ends every field. With weaker punctuation require
   # evidence of another key or identifier before cutting a street.
   @field_start ~S"(?:passport|account|ref|id|patient|contact|phone)\b|postal\h+code\b|[a-z]{1,3}\d{6,}\b"
-  @credential ~S"(?:pin(?=\h*(?:[:=：#]|\d|is\b))|passcode|password|username|otp|lock\h*box|key\h*(?:safe|pad)|(?!(?:zip|postal)\b)[\p{L}-]+\h+code|(?:access|entry|security|delivery|verification|auth|confirmation|one[- ]time)\h+pin)\b"
+  @credential ~S"(?:pin(?=\h*(?:[:=：#]|\d|is\b))|passcode|password|username|otp|lock\h*box|key\h*(?:safe|pad)|(?!(?:zip|postal)\b)[\p{L}-]++\h+code|(?:access|entry|security|delivery|verification|auth|confirmation|one[- ]time)\h+pin)\b"
   @credential_tail ~r/\A[\h,;|\/—–•｜；-]*(?:#{@credential})/iu
   @personal_key ~S"(?:(?:mother['’]s\h+)?(?:full|first|last|middle|maiden|given|family|legal)\h+name|(?:secret|recovery|seed|pass)\h+phrase|(?:booking|confirmation|reference|reservation)\h+(?:number|code|pin)|name)\b"
   @other_field "(?:#{@independent})\\h*[:=：#]|#{@field_key}|#{@field_start}|(?:-\\h+)?(?:#{@credential}|#{@personal_key})"
-  @delimiter ~r/[#{@separators}]|(?:,|(?<=\S)\h|[\/—–•])(?=\h*(?:#{@other_field}))/iu
+  @delimiter ~r/[#{@separators}]|(?:,|(?<=\S)\h|[\/—–•])(?=\h*+(?:#{@other_field}))/iu
   @capture_boundary ~r/#{@delimiter.source}|\R(?=\h*(?:#{@other_field}))/iu
   @location_field ~r/[#{@separators},]\h*(?:birthplace|country|destination)\h*[:=]\h*/iu
   @boundary ~r/[#{@separators},\r\n\t\/—–•]|\h{2,}|\h+(?=[(\[]|-\h|(?:#{@other_field})|unit\b|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
@@ -71,16 +72,33 @@ defmodule Obscura.Recognizer.Postal do
   @wrapped_locality ~r/\G[^,\r\n]{1,180},\s{0,#{@max_gap}}[a-z]{2}\s{1,#{@max_gap}}\d{5}(?:-\d{4})?\b/iu
   @label ~r/\A\h*(?:city|state|province|postal code|zip(?: code)?|#{@independent})\h*[:=]\h*/iu
 
-  # Labeled and contact-card anchors provide the same street start.
-  def parse(text, start) do
+  # Anchors can overlap or be repeated by a contact-card template. This
+  # index lives only for one recognizer call and never reaches a result.
+  def parse_many(_, []), do: %{}
+
+  def parse_many(text, starts) do
+    {fields, _} =
+      Enum.reduce(starts, {%{}, %{}}, fn start, {fields, lines} = acc ->
+        if Map.has_key?(fields, start) do
+          acc
+        else
+          {field, lines} = parse(text, start, lines)
+          {Map.put(fields, start, field), lines}
+        end
+      end)
+
+    fields
+  end
+
+  defp parse(text, start, lines) do
     line = street_line(text, line(text, start))
 
     if Regex.match?(@street_record, line.value) do
-      # Record coverage is independent of the grammar. Even when ownership
-      # stops on the first line, later postal cells retain their protection.
-      required = continuation_coverage(text, line, @max_cells)
-      field = street(text, line)
-      %{field | coverage: field.coverage ++ required}
+      {required, lines} = continuation_coverage(text, line, @max_cells, [], lines)
+      {field, lines} = street(text, line, lines)
+      {Map.put(field, :continuation, required), lines}
+    else
+      {nil, lines}
     end
   end
 
@@ -99,12 +117,19 @@ defmodule Obscura.Recognizer.Postal do
 
   # Collect at most one unit line and one locality line. Only the
   # grammar can grant a reader the entire candidate, including separators.
-  defp street(text, line) do
-    {head, fields} = split(line)
-    {last, extra} = if fields == [], do: candidate_end(text, head), else: {head.stop, []}
+  defp street(text, line, lines) do
+    {boundary, lines} = cached_boundary(line, lines)
+    {head, fields} = split(line, boundary)
+    {last, extra} = if fields == [], do: candidate_end(text, head, lines), else: {head.stop, []}
     value = binary_part(text, line.start, last - line.start)
+    # Street.parse returns relative coordinates only. Always rebase
+    # against this anchor and keep its independent continuation list.
+    {parsed, lines} = cached(lines, {:street, value}, fn -> Street.parse(value) end)
+    {street_result(parsed, text, line, last, fields, extra), lines}
+  end
 
-    case Street.parse(value) do
+  defp street_result(parsed, text, line, last, fields, extra) do
+    case parsed do
       nil ->
         unowned(line.start, line.stop)
 
@@ -124,14 +149,25 @@ defmodule Obscura.Recognizer.Postal do
     %{span: {start, stop - start}, coverage: [{start, stop} | fields], partial?: partial}
   end
 
-  defp candidate_end(text, head) do
-    next = following(text, head)
+  defp candidate_end(text, head, lines) do
+    next = next_line(text, head, lines)
 
     if next && not next.overflow && Street.unit_size(next.value) > 0 do
       {unit, fields} = split(next)
-      if fields == [], do: locality_end(unit, following(text, next)), else: {unit.stop, fields}
+
+      if fields == [],
+        do: locality_end(unit, next_line(text, next, lines)),
+        else: {unit.stop, fields}
     else
       locality_end(head, next)
+    end
+  end
+
+  defp next_line(text, %{stop: stop} = line, lines) do
+    case lines do
+      %{^stop => nil} -> nil
+      %{^stop => entry} -> entry.line
+      _ -> following(text, line)
     end
   end
 
@@ -168,45 +204,126 @@ defmodule Obscura.Recognizer.Postal do
     Regex.match?(@credential_tail, binary_part(text, start, stop - start))
   end
 
-  # Keep unclassified lines pending until a later postal component
-  # confirms the layout. They provide coverage only, never permission to
-  # read a larger street. Discard the pending suffix at the end of a record.
-  defp continuation_coverage(text, prev, left, pending \\ [])
-  defp continuation_coverage(_, _, 0, _), do: []
+  # Cache facts about the next physical line by the offset before its
+  # leading whitespace. Pending lines, remaining depth and the previous
+  # field's grammar belong to the individual scan, never to the cache.
+  defp continuation_coverage(_, _, 0, _, lines), do: {[], lines}
 
-  defp continuation_coverage(text, prev, left, pending) do
-    next = following(text, prev)
+  defp continuation_coverage(text, prev, left, pending, lines) do
+    {entry, lines} = continuation(text, prev.stop, lines)
 
-    cond do
-      is_nil(next) ->
-        []
+    case entry do
+      nil ->
+        {[], lines}
 
-      postal_line?(next.value) or (pending == [] and continues?(prev, next)) ->
-        buffered = Enum.reverse(pending) |> Enum.flat_map(&cells/1)
+      next ->
+        cond do
+          next.postal or (pending == [] and (next.adjacent or open_line?(prev.value))) ->
+            {tail, lines} = continuation_coverage(text, next.line, left - 1, [], lines)
+            ranges = next.cells ++ next.wrapped ++ tail
+            {Enum.reduce(pending, ranges, &Kernel.++/2), lines}
 
-        buffered ++
-          cells(next) ++
-          wrapped_tail(text, next) ++
-          continuation_coverage(text, next, left - 1)
+          next.terminal ->
+            {next.wrapped, lines}
 
-      next.overflow or byte_size(next.value) > @max_gap or Regex.match?(@identifier, next.value) ->
-        wrapped_tail(text, next)
+          true ->
+            {tail, lines} =
+              continuation_coverage(text, next.line, left - 1, [next.cells | pending], lines)
 
-      true ->
-        wrapped_tail(text, next) ++ continuation_coverage(text, next, left - 1, [next | pending])
+            {next.wrapped ++ tail, lines}
+        end
     end
   end
 
+  defp continuation(text, stop, lines) do
+    case lines do
+      %{^stop => entry} ->
+        {entry, lines}
+
+      _ ->
+        next = following(text, %{stop: stop})
+        {entry, lines} = if next, do: classify_line(text, next, lines), else: {nil, lines}
+        {entry, Map.put(lines, stop, entry)}
+    end
+  end
+
+  # The delimiter is relative to the bounded value. Reuse it for repeated
+  # lines without sharing any absolute offset or operator permission.
+  defp cached_boundary(%{value: value}, lines) do
+    cached(lines, {:boundary, value}, fn -> delimiter(value) end)
+  end
+
+  defp cached(lines, key, compute) do
+    case lines do
+      %{^key => result} ->
+        {result, lines}
+
+      _ ->
+        result = compute.()
+        {result, Map.put(lines, key, result)}
+    end
+  end
+
+  # Only shortcut an independent single-token value after ruling out
+  # delimiters. Even a token such as "passport" can start another field.
+  @single_field ~r/\A(?:#{@independent})\h*[:=]\h*([\p{L}\d@._+-]+)\z/iu
+
+  defp classify_line(text, line, lines) do
+    {boundary, lines} = cached_boundary(line, lines)
+    line = Map.put(line, :boundary, boundary)
+    {classify_line(text, line), lines}
+  end
+
+  defp classify_line(text, line) do
+    case not line.overflow and line.boundary == :nomatch and
+           Regex.run(@single_field, line.value, return: :index) do
+      [_, {offset, size}] ->
+        first = line.start + offset
+        range = CoverageSpan.new(first, first + size)
+
+        %{
+          line: line,
+          postal: false,
+          adjacent: true,
+          terminal: true,
+          cells: [range],
+          wrapped: []
+        }
+
+      _ ->
+        classify_composite(text, line)
+    end
+  end
+
+  defp classify_composite(text, line) do
+    value = line.value
+    postal = postal_line?(value)
+    adjacent = not postal and Regex.match?(@adjacent, value)
+
+    terminal =
+      line.overflow or byte_size(value) > @max_gap or
+        (adjacent and Regex.match?(@identifier, value))
+
+    %{
+      line: line,
+      postal: postal,
+      adjacent: adjacent,
+      terminal: terminal,
+      cells: ranges(cells(line, line.boundary)),
+      wrapped: ranges(wrapped_tail(text, line))
+    }
+  end
+
+  defp ranges(cells), do: Enum.map(cells, fn {a, b} -> CoverageSpan.new(a, b) end)
+
   defp postal_line?(value) do
-    Regex.match?(@unit_hint, value) or Regex.match?(@postal_hint, value) or
-      Regex.match?(@state_zip, value) or
+    Regex.match?(@state_zip, value) or Regex.match?(@unit_hint, value) or
+      Regex.match?(@postal_hint, value) or
       Regex.match?(~r/\A[\p{L}.'’ -]+,\h*[A-Z]{2}\h*\z/u, value)
   end
 
-  defp continues?(prev, next) do
-    String.ends_with?(String.trim_trailing(prev.value), ",") or
-      Regex.match?(@pending_unit, prev.value) or
-      Regex.match?(@adjacent, next.value)
+  defp open_line?(value) do
+    String.ends_with?(String.trim_trailing(value), ",") or Regex.match?(@pending_unit, value)
   end
 
   # A wrapped state or ZIP extends protection without extending the
@@ -500,10 +617,14 @@ defmodule Obscura.Recognizer.Postal do
     end
   end
 
-  defp split(%{overflow: true} = line), do: {%{line | stop: line.start, value: ""}, cells(line)}
+  defp split(%{boundary: boundary} = line), do: split(line, boundary)
+  defp split(line), do: split(line, delimiter(line.value))
 
-  defp split(line) do
-    case delimiter(line.value) do
+  defp split(%{overflow: true} = line, _),
+    do: {%{line | stop: line.start, value: ""}, cells(line)}
+
+  defp split(line, boundary) do
+    case boundary do
       :nomatch ->
         {line, []}
 
@@ -513,6 +634,15 @@ defmodule Obscura.Recognizer.Postal do
         fields = scan(line, pos + width, stop, @max_cells, [])
         {%{line | value: head, stop: stop}, fields}
     end
+  end
+
+  defp cells(%{overflow: true} = line, _), do: cells(line)
+  defp cells(line, :nomatch), do: cell(line.value, line.start, line.start, [])
+
+  defp cells(line, {pos, width}) do
+    before = binary_part(line.value, 0, pos)
+    acc = cell(before, line.start, line.start, [])
+    scan(line, pos + width, line.start + pos, @max_cells - 1, acc)
   end
 
   defp cells(%{overflow: true} = line), do: [{line.start, line.stop}]

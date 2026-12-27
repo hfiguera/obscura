@@ -5,7 +5,7 @@ defmodule Obscura.Recognizer.Fields do
 
   def attach(result, field) do
     ranges = Enum.map(field.coverage, fn {a, b} -> CoverageSpan.new(a, b) end)
-    result = %{result | coverage: ranges}
+    result = %{result | coverage: ranges ++ Map.get(field, :continuation, [])}
     if field[:mixed], do: put_in(result.metadata[:mixed_field], true), else: result
   end
 

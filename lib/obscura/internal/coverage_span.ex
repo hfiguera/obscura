@@ -53,15 +53,24 @@ defmodule Obscura.Internal.CoverageSpan do
   defp add(acc, _, []), do: acc
   defp add(acc, owner, ranges), do: Map.update(acc, key(owner), ranges, &(ranges ++ &1))
 
+  def union([]), do: []
+  def union([_] = ranges), do: ranges
+
+  # A range can have multiple independent owners until filtering finishes.
+  # Collapse equal coordinates before walking the sorted union, retaining
+  # both ends so a shorter peer can never truncate a longer obligation.
   def union(ranges) do
     ranges
-    |> Enum.sort_by(& &1.byte_start)
+    |> Enum.map(&{&1.byte_start, &1.byte_end})
+    |> :lists.usort()
     |> Enum.reduce([], &join/2)
     |> Enum.reverse()
   end
 
-  defp join(span, [head | rest]) when span.byte_start <= head.byte_end,
-    do: [new(head.byte_start, max(head.byte_end, span.byte_end)) | rest]
+  defp join({_, last}, [head | _] = ranges) when last <= head.byte_end, do: ranges
 
-  defp join(span, ranges), do: [span | ranges]
+  defp join({first, last}, [head | rest]) when first <= head.byte_end,
+    do: [new(head.byte_start, last) | rest]
+
+  defp join({first, last}, ranges), do: [new(first, last) | ranges]
 end

@@ -2,6 +2,7 @@ defmodule Obscura.Anonymizer.CoverageTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Vault
   alias Obscura.Vault.Memory
 
@@ -421,6 +422,23 @@ defmodule Obscura.Anonymizer.CoverageTest do
             do: i
 
       assert removed == Enum.sort(deleted)
+    end
+  end
+
+  property "duplicate obligations and shorter peers never truncate a coverage interval" do
+    range = tuple({integer(0..64), integer(1..12)})
+
+    check all(ranges <- list_of(range, max_length: 40)) do
+      requests = for {a, n} <- ranges, do: CoverageSpan.new(a, a + n)
+      peers = for {a, _} <- ranges, do: CoverageSpan.new(a, a + 1)
+      expected = for {a, n} <- ranges, i <- a..(a + n - 1), into: MapSet.new(), do: i
+
+      merged = CoverageSpan.union(peers ++ requests ++ Enum.reverse(requests))
+      actual = for span <- merged, i <- span.byte_start..(span.byte_end - 1), do: i
+
+      assert actual == Enum.sort(expected)
+      assert merged == CoverageSpan.union(requests)
+      assert merged == CoverageSpan.union(merged)
     end
   end
 
