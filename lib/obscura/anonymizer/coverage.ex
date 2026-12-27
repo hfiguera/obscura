@@ -13,7 +13,7 @@ defmodule Obscura.Anonymizer.Coverage do
       not is_map(operators) ->
         analyze_opts
 
-      deletes?(operators) ->
+      deletes?(operators) or protection_limits(operators) != %{} ->
         Keyword.put(analyze_opts, :conflict_strategy, :none)
 
       Map.get(operators, :conflict_policy) in [nil, :none, false] ->
@@ -30,9 +30,57 @@ defmodule Obscura.Anonymizer.Coverage do
   def operator_for(%{coverage_operator: operator}, _operators), do: operator
   def operator_for(span, operators), do: Map.get(operators, span.entity, operators.default)
 
+  def protect_spans(spans, operators, strategy) do
+    spans = isolate_deletions(spans, operators, strategy)
+
+    case protection_limits(operators) do
+      limits when map_size(limits) == 0 -> spans
+      limits -> isolate_protections(spans, operators, limits)
+    end
+  end
+
+  # A vault or custom callback receives the entire source. A partial mask
+  # may reveal only the suffix allowed by the stricter operator. The default
+  # placeholder fills gaps and does not override entity-specific operators.
+  defp protection_limits(operators) do
+    maximum =
+      Enum.reduce_while(operators, 0, fn {_, op}, acc ->
+        case exposure(op) do
+          :all -> {:halt, :all}
+          n -> {:cont, max(n, acc)}
+        end
+      end)
+
+    for {key, %{type: type} = op} <- operators,
+        type in [:mask, :hash] or (type == :replace and key != :default),
+        limit = exposure(op),
+        maximum == :all or maximum > limit,
+        into: %{},
+        do: {key, limit}
+  end
+
+  defp exposure(%{type: :mask, keep_last: n}), do: n
+  defp exposure(%{type: type}) when type in [:pseudonymize, :custom], do: :all
+  defp exposure(_), do: 0
+
+  defp isolate_protections(spans, operators, limits) do
+    protected =
+      for span <- spans,
+          key = if(Map.has_key?(operators, span.entity), do: span.entity, else: :default),
+          limit = Map.get(limits, key),
+          do: {span, limit}
+
+    spans
+    |> Enum.group_by(&exposure(operator_for(&1, operators)))
+    |> Enum.flat_map(fn {exposed, group} ->
+      cuts = for {span, limit} <- protected, exposed == :all or exposed > limit, do: span
+      exclude_ranges(group, cuts, operators)
+    end)
+  end
+
   # Reserve deleted bytes before a conflict policy can discard the detection
   # or another operator can store, expose or forward the original value.
-  def isolate_deletions(spans, operators, strategy) do
+  defp isolate_deletions(spans, operators, strategy) do
     if deletes?(operators) do
       {deleted, other} = Enum.split_with(spans, &(operator_for(&1, operators).type == :redact))
 
@@ -42,32 +90,36 @@ defmodule Obscura.Anonymizer.Coverage do
 
         _ ->
           {:ok, ranges} = resolve(deleted, operators, :implicit)
-          ranges ++ exclude_deleted(other, ranges, operators, strategy)
+          # Static replacements already merge safely with deletions by default.
+          {static, rest} =
+            Enum.split_with(
+              other,
+              &(strategy == :implicit and operator_for(&1, operators).type == :replace)
+            )
+
+          ranges ++ static ++ exclude_ranges(rest, ranges, operators)
       end
     else
       spans
     end
   end
 
-  defp exclude_deleted(spans, ranges, operators, strategy) do
+  defp exclude_ranges(spans, [], _operators), do: spans
+
+  defp exclude_ranges(spans, ranges, operators) do
     spans
     |> Enum.sort_by(& &1.byte_start)
-    |> Enum.flat_map_reduce(ranges, fn span, remaining ->
+    |> Enum.flat_map_reduce(Enum.sort_by(ranges, & &1.byte_start), fn span, remaining ->
       remaining = Enum.drop_while(remaining, &(&1.byte_end <= span.byte_start))
       config = operator_for(span, operators)
-      # Static replacements already merge safely with deletions by default.
-      if strategy == :implicit and config.type == :replace do
-        {[span], remaining}
-      else
-        {subtract(span, span.byte_start, remaining, config), remaining}
-      end
+      {subtract(span, span.byte_start, remaining, config), remaining}
     end)
     |> elem(0)
   end
 
   defp subtract(span, start, [cut | rest], config) when cut.byte_start < span.byte_end do
     fragment(span, start, cut.byte_start, config) ++
-      subtract(span, cut.byte_end, rest, config)
+      subtract(span, max(start, cut.byte_end), rest, config)
   end
 
   defp subtract(span, start, _rest, config), do: fragment(span, start, span.byte_end, config)

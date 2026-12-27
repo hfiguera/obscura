@@ -140,7 +140,7 @@ defmodule Obscura.OperatorHardeningTest do
     refute_received {:custom_called, _context}
   end
 
-  test "callbacks and hashes never receive deleted identifiers or enclosing fragments" do
+  test "callbacks never receive protected identifiers and hashes never receive fragments" do
     custom = %{
       type: :custom,
       module: SuccessfulCustom,
@@ -155,6 +155,15 @@ defmodule Obscura.OperatorHardeningTest do
 
       assert {:ok, %{text: "[REDACTED][REDACTED]"}} =
                Obscura.anonymize(text, spans, operators: operators)
+    end
+
+    for op <- [%{type: :mask}, %{type: :hash}, %{type: :replace}] do
+      operators = %{street_address: custom, us_ssn: op}
+
+      assert {:ok, %{items: [prefix, ssn, suffix]}} =
+               Obscura.anonymize(text, spans, operators: operators)
+
+      assert {prefix.operator, ssn.operator, suffix.operator} == {:replace, op.type, :replace}
     end
 
     refute_received {:custom_called, _}

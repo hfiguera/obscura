@@ -146,7 +146,7 @@ defmodule Obscura.Anonymizer.Engine do
     merge? = Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
 
     strategy = conflict_strategy(operators, opts, :implicit)
-    spans = Coverage.isolate_deletions(spans, operators, strategy)
+    spans = Coverage.protect_spans(spans, operators, strategy)
 
     case strategy do
       :implicit ->

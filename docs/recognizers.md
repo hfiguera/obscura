@@ -225,10 +225,20 @@ An explicit `:redact` protects its entire range before the anonymizer
 selects winners, even with an explicit conflict policy. For example, if
 an address contains an SSN marked for deletion, only the remaining address
 text can enter the vault. Restoring the token cannot recover the SSN.
-Overlapping deletions are combined. The following rules apply to the
-remaining pieces of a span that intersects a deletion.
+Overlapping deletions are combined.
 
-- Pseudonymization can produce separate tokens before and after the deletion.
+The anonymizer also protects hashes, entity-specific replacements and
+masks before choosing winners. For example, with a default vault operator
+and `us_ssn: %{type: :hash}`, the vault receives only the address text
+outside the SSN. Restoring the address leaves the SSN hash in place.
+A custom callback cannot receive the protected bytes either. When two
+masks overlap, the smaller `keep_last` takes precedence on the overlap.
+The default placeholder alone does not override a configured operator.
+
+When the anonymizer splits a span around protected bytes, it handles the
+remaining pieces as follows.
+
+- Pseudonymization can produce separate tokens before and after the protected range.
 - A mask ending at a cut hides its entire prefix so `keep_last` cannot
   reveal a new suffix. Only the piece ending at the original boundary
   keeps that setting.
@@ -244,7 +254,7 @@ uses its configured placeholder, then the default placeholder, then
 `[REDACTED]` if neither operator is a replacement. Adjacent spans remain
 separate by default.
 
-After isolating deletions, the default policy for masks, hashes, pseudonyms
+After isolating protected ranges, the default policy for masks, hashes, pseudonyms
 and custom operators keeps an enclosing span intact. A domain inside a name
 cannot shorten the name mask. If no single span covers the group, structured
 identifiers such as emails take priority, then longer spans win. Selected

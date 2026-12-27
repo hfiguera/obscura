@@ -1,6 +1,7 @@
 defmodule Obscura.Profile.HybridRulesTest do
   use ExUnit.Case, async: true
 
+  alias Obscura.Operator.Hash
   alias Obscura.Recognizer.NER.FakeServing
   alias Obscura.Vault
   alias Obscura.Vault.Memory
@@ -153,6 +154,23 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "a wrapped surname stays protected before contact details and credentials" do
+    for break <- ["\n", "\r\n"],
+        {suffix, expected} <- [
+          {"Watson Email: mary@example.com", " Email: [EMAIL]"},
+          {"Watson Phone: 202-555-0188", " Phone: [PHONE]"},
+          {"Watson Mary.Watson@example.com", " [EMAIL]"},
+          {"Watson Company.Info@example.com", " [EMAIL]"},
+          {"Watson MPH", " MPH"},
+          {"García LÓPEZ", ""},
+          {"García López", ""}
+        ] do
+      text = "Dr. Mary Jane" <> break <> suffix
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert result.text == "[REDACTED] [REDACTED]" <> expected
+    end
+  end
+
   test "an enclosing address cannot retain a deleted identifier in the vault" do
     for profile <- [:balanced, :accurate],
         {entity, label, secret} <- [
@@ -176,6 +194,41 @@ defmodule Obscura.Profile.HybridRulesTest do
 
       assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: text}, opts)
       assert {:ok, ^prefix} = Obscura.rehydrate(safe, vault: vault)
+    end
+  end
+
+  test "a reversible address never stores a nested hashed, replaced or masked SSN" do
+    address = "123 Oak Street | SSN: "
+    secret = "123-45-6789"
+    text = "Address: " <> address <> secret
+
+    for profile <- [:balanced, :accurate],
+        op <- [%{type: :hash}, %{type: :replace, value: "[SSN]"}, %{type: :mask}],
+        policy <- [[], [conflict_strategy: :prefer_longer]] do
+      assert {:ok, vault} = Memory.start_link()
+      operators = %{default: %{type: :pseudonymize}, us_ssn: op}
+      opts = [operators: operators, vault: vault] ++ policy ++ options(profile)
+
+      assert {:ok, result} = Obscura.redact(text, opts)
+
+      assert {:error, {:value_not_found, :street_address}} =
+               Vault.lookup_value(vault, :street_address, address <> secret)
+
+      assert [token, ssn] = result.items
+      assert {:ok, %{value: ^address}} = Vault.lookup_token(vault, token.replacement)
+      assert {ssn.entity, ssn.operator} == {:us_ssn, op.type}
+
+      case op.type do
+        :hash -> assert Hash.verify(secret, ssn.replacement)
+        :replace -> assert ssn.replacement == "[SSN]"
+        :mask -> assert ssn.replacement == "***********"
+      end
+
+      expected = "Address: " <> address <> ssn.replacement
+      assert {:ok, ^expected} = Obscura.rehydrate(result.text, vault: vault)
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: text}, opts)
+      assert {:ok, restored} = Obscura.rehydrate(safe, vault: vault)
+      refute restored =~ secret
     end
   end
 

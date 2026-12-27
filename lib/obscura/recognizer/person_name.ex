@@ -19,17 +19,20 @@ defmodule Obscura.Recognizer.PersonName do
   @wrap "\\h*\\R\\s*(?!#{@field})"
   @name_gap "(?:\\h+|#{@wrap})"
   @title_word ~S"[\p{Lu}][\p{L}'-]+"
-  @credential ~S"(?i:MD|DO|PhD|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
-  @separate_line "#{@title_word}\\h+(?!#{@credential})#{@title_word}"
+  @credential ~S"(?i:MD|DO|PhD|MPH|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
+  @company_line ~S"(?i:(?:[\p{L}'-]+\h+){1,6}(?:Industries|Technologies|Corporation|Company|Corp|Inc|Ltd|LLC))\.?\h*(?:\R|\z)"
 
-  # After two words, allow a wrapped surname but don't take just the first
-  # word of a separate capitalized line (e.g. a company name).
+  # A capitalized word following a wrapped surname can be a second
+  # surname or the start of an email. Only skip lines with a company suffix.
   @title_name ~r"""
   \b(?i:mr|mrs|ms|miss|dr)\.#{@name_gap}
   (
     #{@title_word}
     (?: #{@name_gap} #{@title_word}
-      (?: (?:\h+|#{@wrap}(?!#{@separate_line})) #{@title_word} )?
+      (?: \h+ #{@title_word}
+        | #{@wrap} (?!#{@company_line}) #{@title_word}
+          (?: \h+ (?!#{@field}|#{@credential}) #{@title_word} )?
+      )?
     )?
   )
   """ux

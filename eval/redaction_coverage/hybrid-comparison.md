@@ -40,15 +40,18 @@ that word moved two organization spans from partial to exposed in
 each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
-The wrapped-name and masking fixes after `7eaebde` and the deletion and
-name-boundary fixes after `029f6b0` preserved the coverage category of
-every annotation and the exact-span precision of all four profiles.
+The follow-up fixes for wrapped names and operator precedence after
+`7eaebde`, `029f6b0` and `21491de` preserved the coverage category of every
+annotation and the exact-span precision of all four profiles.
 
 The benchmark uses default placeholders. Separate regression tests check
 wrapped surnames, email boundaries, masks, and the values stored in the
 vault. In live checks on both hybrids, restoring an address token recovered
 the address while omitting the SSN, phone number, email or card number
-marked for deletion.
+marked for deletion. We also checked those four identifier types under
+hashing, replacement and masking. Across both hybrids and three conflict
+policies, all 72 checks kept the original identifier out of the address
+token and the restored text.
 
 ## Exact-span precision
 

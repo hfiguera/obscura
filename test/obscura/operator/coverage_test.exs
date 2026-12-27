@@ -160,6 +160,62 @@ defmodule Obscura.Anonymizer.CoverageTest do
     end
   end
 
+  test "a partial mask cannot expose a more strictly protected identifier" do
+    spans = [span(:street_address, 0, 16), span(:us_ssn, 5, 16)]
+
+    for input <- [spans, Enum.reverse(spans)],
+        op <- [
+          %{type: :hash},
+          %{type: :replace, value: "[SSN]"},
+          %{type: :mask},
+          %{type: :mask, keep_last: 2}
+        ],
+        policy <- [
+          [],
+          [conflict_strategy: :none],
+          [conflict_strategy: :prefer_higher_confidence],
+          [conflict_strategy: :aggressive],
+          [conflict_strategy: :presidio_like]
+        ] do
+      operators = %{default: %{type: :mask, keep_last: 4}, us_ssn: op}
+      opts = [operators: operators] ++ policy
+      assert {:ok, result} = Obscura.anonymize("Oak: 123-45-6789", input, opts)
+      assert [%{replacement: "*****"}, ssn] = result.items
+      assert {ssn.entity, ssn.operator} == {:us_ssn, op.type}
+      if op.type != :hash, do: refute(result.text =~ "6789")
+      if op[:keep_last] == 2, do: assert(ssn.replacement == "*********89")
+    end
+  end
+
+  test "nested and crossing protections never put protected fragments back into the vault" do
+    text = "é12345678東京"
+
+    spans = [
+      span(:person, 0, byte_size(text)),
+      span(:phone, 2, 8),
+      span(:us_ssn, 3, 5),
+      span(:email, 6, 10)
+    ]
+
+    operators = %{
+      person: %{type: :pseudonymize},
+      phone: %{type: :mask},
+      us_ssn: %{type: :replace},
+      email: %{type: :hash}
+    }
+
+    assert {:ok, vault} = Memory.start_link()
+    assert {:ok, result} = Obscura.anonymize(text, spans, operators: operators, vault: vault)
+
+    values =
+      for item <- result.items, item.operator == :pseudonymize do
+        assert {:ok, entry} = Vault.lookup_token(vault, item.replacement)
+        entry.value
+      end
+
+    assert values == ["é", "東京"]
+  end
+
   test "an identical deletion beats a higher-scoring mask and a shortened mask reveals no new suffix" do
     mask = Map.put(span(:person, 0, 8), :score, 1.0)
     deletion = Map.put(span(:phone, 0, 8), :score, 0.5)
