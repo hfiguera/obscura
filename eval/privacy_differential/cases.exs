@@ -5,17 +5,66 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
   # recognizers. Draw each dimension separately so cases are reproducible
   # across OTP versions and changing one dimension leaves the others alone.
   def generate(seed, count) do
-    for id <- 0..(count - 1) do
-      pick = fn key, choices ->
-        <<number::32, _::binary>> = :crypto.hash(:sha256, "#{seed}/#{id}/#{key}")
-        Enum.at(choices, rem(number, length(choices)))
+    original =
+      for id <- 0..(count - 1) do
+        pick = picker(seed, id)
+        name = pick.(:city, ["Las Cruces", "Fairfield", "Saint Paul", "Montréal"])
+        {family, parts} = record(id, pick, {:pii, name})
+        build(family, parts, nil, if(family == :mixed, do: name))
       end
 
-      name = pick.(:city, ["Las Cruces", "Fairfield", "Saint Paul", "Montréal"])
-      {family, parts} = record(id, pick, {:pii, name})
-      {text, positions} = Enum.reduce(parts, {"", []}, &append/2)
-      expected = if family == :mixed, do: name
-      {id, family, text, positions, expected}
+    # Append variants without changing the draws or IDs of the v1 corpus.
+    extra = Enum.flat_map(0..(div(count, 8) - 1), &filtered_records(&1, picker(seed, &1)))
+    Enum.with_index(original ++ extra, fn row, id -> Map.put(row, :id, id) end)
+  end
+
+  defp picker(seed, id) do
+    fn key, choices ->
+      <<number::32, _::binary>> = :crypto.hash(:sha256, "#{seed}/#{id}/#{key}")
+      Enum.at(choices, rem(number, length(choices)))
+    end
+  end
+
+  defp build(family, parts, entities, reader) do
+    {text, positions} = Enum.reduce(parts, {"", []}, &append/2)
+    %{family: family, text: text, positions: positions, entities: entities, reader: reader}
+  end
+
+  defp filtered_records(id, pick) do
+    street =
+      "Address: #{id + 42} " <> pick.(:road_name, ["Oak Street", "Pine Lane", "Birch Road"])
+
+    unit = pick.(:compact, ["AptB", "SuiteA", "SteC", "AptNo. 4", "UnitB2"])
+    br = pick.(:unit_break, ["\n", "\r", "\r\n  "])
+    passport = {:pii, "K#{74_200_000 + id}"}
+    country = pick.(:country, ["Canada", "France", "New Zealand"])
+    key = pick.(:credential, [" PIN ", " - Security Code ", " - Verification Code ", " OTP "])
+    marker = pick.(:field, [" | Country: ", "; Destination: ", ", Birthplace: "])
+
+    {city, postcode} =
+      pick.(:post, [
+        {"London", "SW1A 1AA"},
+        {"Toronto", "M5V 2T6"},
+        {"Amsterdam", "1012 AB"},
+        {"Montréal", "H2X 1Y4"}
+      ])
+
+    address_filters = [nil, [:street_address], [:street_address, :location]]
+    location_filters = [nil, [:location], [:location, :email]]
+
+    records = [
+      {:compact, [street, br, {:pii, unit}, br, {:pii, "Denver, CO 80203"}], address_filters,
+       nil},
+      {:carriage_return, [street, "\rPassport: ", passport, "\r", {:pii, "Toronto, ON M5V 2T6"}],
+       address_filters, nil},
+      {:credential, [street, marker, {:pii, country}, key, {:pii, to_string(81_924 + id)}],
+       location_filters, country},
+      {:postcode, [street, ", ", {:pii, city}, " ", {:pii, postcode}], location_filters, city}
+    ]
+
+    for {family, parts, filters, name} <- records, entities <- filters ++ [[:email]] do
+      reader = if entities && :location in entities, do: name
+      build(family, parts, entities, reader)
     end
   end
 

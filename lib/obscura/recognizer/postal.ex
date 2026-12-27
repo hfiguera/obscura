@@ -19,15 +19,23 @@ defmodule Obscura.Recognizer.Postal do
   # A hard boundary ends every field. With weaker punctuation require
   # evidence of another key or identifier before cutting a street.
   @field_start ~S"(?:passport|account|ref|id|patient|contact|phone)\b|(?:postal|gate)\h+code\b|[a-z]{1,3}\d{6,}\b"
-  @other_field "(?:#{@independent})\\h*[:=：#]|#{@field_key}|#{@field_start}"
+  @credential ~S"(?:pin(?=\h*(?:[:=：#]|\d|is\b))|passcode|password|otp|(?:security|verification|access|entry|auth|one[- ]time|confirmation|delivery)\h+(?:code|pin))\b"
+  @other_field "(?:#{@independent})\\h*[:=：#]|#{@field_key}|#{@field_start}|(?:-\\h+)?#{@credential}"
   @delimiter ~r/[#{@separators}]|(?:,|(?<=\S)\h|[\/—–•])(?=\h*(?:#{@other_field}))/iu
   @location_field ~r/[#{@separators},]\h*(?:birthplace|country|destination)\h*[:=]\h*/iu
-  @boundary ~r/[#{@separators},\r\n\t\/—–•]|\h{2,}|\h+(?=(?:#{@other_field})|unit\b|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
-  @location_value ~r/\A[\p{L}][\p{L}\p{M}.'’ -]*(?:\h\d{5}(?:-\d{4})?\.?)?\z/u
+  @boundary ~r/[#{@separators},\r\n\t\/—–•]|\h{2,}|\h+(?=-\h|(?:#{@other_field})|unit\b|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
+  @location_value ~r/\A[\p{L}][\p{L}\p{M}.'’ -]*\z/u
+  @numeric_token ~r/\h+(?=[(\[]?[\p{L}-]*\d)/u
+  @identifier ~r/\A(?:#{@credential}|#{@field_start})/iu
+  @us_zip ~r/\A\h\d{5}(?:-\d{4})?\.?\z/u
   @number ~r/\A\d+\h*\z/u
   @street ~r/\A\d+\s++(?![\p{L}_-]+\h*[:=])[^\r\n,#{@separators}]{1,180}?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b\.?/iu
   @unit_key ~S"(?:apt|suite|ste|unit|fl|bldg|p\.?o\.?\h+box)(?=\b|\d)"
-  @unit_hint ~r/\A(?:#{@unit_key}|#)/iu
+  # Coverage uses the postal layout independently of the strict unit
+  # grammar used to grant a reader access to a unit value.
+  @unit_hint ~r/\A(?:#{@unit_key}|#|(?:apt|suite|ste|unit)(?:no\.?|[a-z]\d*)\b)/iu
+  @adjacent ~r/\A(?:#{@independent}|#{@credential}|ref(?:erence)?|account|id|postal code|zip)\h*[:=：#]/iu
+  @postal_hint ~r/\A[\p{L}.'’ -]+(?:,\h*[a-z]{2})?\h+(?:[a-z]{1,2}\d[\da-z]{0,2}\h+[a-z\d]{3}|\d{4}\h+[a-z]{2}|[a-z]{2}\h+\d{5}(?:-\d{4})?)\b/iu
   @unit ~r/\G(?:(#{@unit_key})\.?\h*(?:no\.?)?\h*[:=]?\h*#?|#)\h*(?:\([\p{L}\d-]+\)|[\p{L}\d-]+)/iu
   @separator ~r/\G(?:\h*,\s*|\h*\R\s*)/u
   @space ~r/\G\h+/u
@@ -44,8 +52,13 @@ defmodule Obscura.Recognizer.Postal do
     line = street_line(text, line(text, start))
 
     case Regex.run(@street, line.value, return: :index) do
-      [{0, size}] -> street(text, line, start + size)
-      nil -> nil
+      [{0, size}] ->
+        required = continuation_coverage(text, line, @max_cells)
+        {stop, fields, partial} = street(text, line, start + size)
+        {stop, fields ++ required, partial}
+
+      nil ->
+        nil
     end
   end
 
@@ -62,8 +75,8 @@ defmodule Obscura.Recognizer.Postal do
     end
   end
 
-  defp street(text, %{overflow: true} = line, stop),
-    do: {stop, [{stop, line.stop} | remaining_lines(text, line)], true}
+  defp street(_text, %{overflow: true} = line, stop),
+    do: {stop, [{stop, line.stop}], true}
 
   defp street(text, line, _stop) do
     case split(line) do
@@ -71,7 +84,7 @@ defmodule Obscura.Recognizer.Postal do
         # Preserve the existing inline prefix (including a known field
         # label) but exclude its value and all following fields.
         {stop, _} = hd(fields)
-        {stop, fields ++ remaining_lines(text, line), true}
+        {stop, fields, true}
 
       {street, []} ->
         next = following(text, line)
@@ -88,33 +101,35 @@ defmodule Obscura.Recognizer.Postal do
       not next.overflow and unit?(next.value) ->
         unit_line(text, next)
 
-      Regex.match?(@unit_hint, next.value) ->
-        # An unfamiliar unit layout implies coverage, never reader access.
-        {street.stop, cells(next) ++ postal_tail(text, following(text, next)), false}
-
       true ->
-        locality_line(text, street, next)
+        locality_line(street, next)
     end
   end
 
-  # Cutting a mixed street line ends ownership, not the postal block.
-  # Preserve an already implied continuation without granting raw access.
-  defp remaining_lines(text, line) do
-    next = following(text, line)
+  # Determine which source ranges must be covered before deciding
+  # whether any operator may read them. A failed unit parse or a cut
+  # street cannot end protection. Stop at the first unrelated line.
+  defp continuation_coverage(_, _, 0), do: []
+
+  defp continuation_coverage(text, prev, left) do
+    next = following(text, prev)
 
     cond do
       is_nil(next) ->
         []
 
-      Regex.match?(@unit_hint, next.value) ->
-        cells(next) ++ postal_tail(text, following(text, next))
-
-      String.ends_with?(String.trim_trailing(line.value), ",") ->
-        cells(next)
+      continues?(prev, next) ->
+        cells(next) ++ wrapped_tail(text, next) ++ continuation_coverage(text, next, left - 1)
 
       true ->
-        postal_tail(text, next)
+        wrapped_tail(text, next)
     end
+  end
+
+  defp continues?(prev, next) do
+    String.ends_with?(String.trim_trailing(prev.value), ",") or
+      Regex.match?(@unit_hint, next.value) or Regex.match?(@adjacent, next.value) or
+      Regex.match?(@postal_hint, next.value) or Regex.match?(@state_zip, next.value)
   end
 
   defp unit_line(text, line) do
@@ -127,59 +142,43 @@ defmodule Obscura.Recognizer.Postal do
     cond do
       rest not in ["", ","] and not inline_city?(rest) ->
         last = unit.start + stop
-        {last, [{last, unit.stop} | fields] ++ postal_tail(text, next), true}
+        {last, [{last, unit.stop} | fields], true}
 
       fields != [] ->
-        {unit.stop, fields ++ postal_tail(text, next), false}
+        {unit.stop, fields, false}
 
       true ->
-        locality_line(text, unit, next)
+        locality_line(unit, next)
     end
   end
 
   defp inline_city?("," <> value), do: complete_locality?(String.trim_leading(value))
   defp inline_city?(_), do: false
 
-  # Wrapped regions and ZIPs imply protection, without extending a
-  # reader across line boundaries. Match on the original byte offsets.
-  defp postal_tail(_, nil), do: []
+  # A wrapped state or ZIP extends protection without extending the
+  # classified locality across lines.
+  defp wrapped_tail(text, line) do
+    case Regex.run(@wrapped_locality, text, offset: line.start, return: :index) do
+      [{start, size}] when start + size > line.stop -> [{start, start + size}]
+      _ -> []
+    end
+  end
 
-  defp postal_tail(text, line) do
-    if Regex.match?(@state_zip, line.value) do
-      [{line.start, line.stop}]
+  defp locality_line(prev, nil), do: {prev.stop, [], false}
+
+  defp locality_line(prev, line) do
+    {city, fields} = split(line)
+
+    expected =
+      String.ends_with?(String.trim_trailing(prev.value), ",") or
+        Regex.match?(@state_zip, line.value)
+
+    if expected and not line.overflow and complete_locality?(city.value) do
+      {city.stop, fields, false}
     else
-      case Regex.run(@wrapped_locality, text, offset: line.start, return: :index) do
-        [{start, size}] -> [{start, start + size}]
-        nil -> []
-      end
+      {prev.stop, [], false}
     end
   end
-
-  defp locality_line(_, prev, nil), do: {prev.stop, [], false}
-
-  defp locality_line(text, prev, line) do
-    tail = postal_tail(text, line)
-
-    cond do
-      match?([{_, stop}] when stop > line.stop, tail) ->
-        {prev.stop, tail, false}
-
-      String.ends_with?(String.trim_trailing(prev.value), ",") or tail != [] ->
-        {city, fields} = split(line)
-
-        if not line.overflow and complete_locality?(city.value) do
-          {city.stop, fields ++ postal_tail_if_split(text, line, fields), false}
-        else
-          {prev.stop, cells(line), false}
-        end
-
-      true ->
-        {prev.stop, [], false}
-    end
-  end
-
-  defp postal_tail_if_split(_, _, []), do: []
-  defp postal_tail_if_split(text, line, _), do: postal_tail(text, following(text, line))
 
   # Both recognizers consume the same record. A match for coverage
   # does not authorize a reader for a guessed city or a subsequent field.
@@ -193,19 +192,38 @@ defmodule Obscura.Recognizer.Postal do
 
   def locations(text) do
     for [{pos, size}] <- Regex.scan(@location_field, text, return: :index),
-        location = location_range(line(text, pos + size), 0),
+        location = location_range(line(text, pos + size), 0, :field),
         do: location
   end
 
   def boundary?(value), do: Regex.match?(@boundary, value)
 
-  defp location_range(%{overflow: true}, _), do: nil
+  # A place name can be confidently read even when its postal suffix
+  # cannot. Keep the field extent on the location itself so filtering out
+  # street addresses never drops protection for the suffix.
+  defp location_range(%{overflow: true}, _, _), do: nil
 
-  defp location_range(line, offset) do
+  defp location_range(line, offset, kind) do
     value = binary_part(line.value, offset, byte_size(line.value) - offset)
-    name = Regex.split(@boundary, value, parts: 2) |> hd() |> String.trim_trailing()
+    field = Regex.split(~r/[#{@separators},]/u, value, parts: 2) |> hd() |> String.trim_trailing()
+    prefix = Regex.split(@boundary, field, parts: 2) |> hd() |> String.trim_trailing()
+    name = location_name(prefix, kind)
+    start = line.start + offset
 
-    if Regex.match?(@location_value, name), do: {line.start + offset, byte_size(name)}
+    if name do
+      stop = start + byte_size(name)
+      last = start + byte_size(field)
+      %{span: {start, byte_size(name)}, coverage: if(stop < last, do: [{stop, last}], else: [])}
+    end
+  end
+
+  defp location_name(value, kind) do
+    name = Regex.split(@numeric_token, value, parts: 2) |> hd()
+    suffix = binary_part(value, byte_size(name), byte_size(value) - byte_size(name))
+
+    if Regex.match?(@location_value, name) and not Regex.match?(@identifier, value) do
+      if kind == :inline and Regex.match?(@us_zip, suffix), do: value, else: name
+    end
   end
 
   defp inline(text, number_end, {start, size} = street, {city, length}) do
@@ -236,13 +254,13 @@ defmodule Obscura.Recognizer.Postal do
     gap = binary_part(text, last, city - last)
 
     offset = advance(tail.value, 0, @city)
-    location = location_range(tail, offset)
+    location = location_range(tail, offset, :inline)
 
     cond do
       String.contains?(gap, ["\r", "\n"]) ->
         {street, cells(tail), false, location}
 
-      location != {city + offset, byte_size(tail.value) - offset} ->
+      is_nil(location) or location.span != {city + offset, byte_size(tail.value) - offset} ->
         {street, [{number_end, start}, {last, city} | cells(tail)], true, location}
 
       true ->

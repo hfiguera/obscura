@@ -124,11 +124,19 @@ use the same expanded checks on the two builds.
 The subsequent fixes to public analysis results, mixed locations and
 wrapped postal fields preserved all 35,732 coverage classifications
 and exact-span precision on each dataset relative to `4e427af`. All
-3,224 operator checks and 1,408 holdout checks still passed. The new
+3,224 operator checks and 1,408 holdout checks still passed. The original
 [differential check](../privacy_differential/README.md) detected lost
 protection in 1,013 of 2,048 records on `4e427af` compared with main
 at `0d32408`. The corrected build lost protection in zero records and
 passed the separate callback checks.
+
+Separating postal coverage from field classification preserved all
+35,732 coverage classifications relative to `cc6b698`. The
+[version 2 differential check](../privacy_differential/README.md#version-2-comparison)
+adds compact units, CR-only fields, credentials and international
+postal codes under different entity selections. Lost coverage fell from
+1,961 cases to zero out of 6,144. All 512 explicit location selections
+on credential records kept the code out of the location callback.
 
 ## Exact-span precision
 

@@ -6,6 +6,15 @@ defmodule Obscura.Recognizer.PostalTest do
   alias Obscura.Recognizer.Postal
   alias Obscura.Vault
 
+  defmodule Probe do
+    @behaviour Obscura.Operator.Custom
+    @impl true
+    def apply(value, _, _) do
+      send(self(), {:location, value})
+      {:ok, "[PLACE]"}
+    end
+  end
+
   setup do
     {:ok, vault} = Vault.Memory.start_link()
     {:ok, vault: vault}
@@ -94,8 +103,144 @@ defmodule Obscura.Recognizer.PostalTest do
     end
   end
 
-  defp assert_workflows(text, protected) do
-    opts = [profile: :fast, include_text: false]
+  test "a wrapped ZIP is protected even after a comma and a street named Pin Oak" do
+    text = "Address: 42 Pin Oak Street,\nDenver, CO\n80203"
+    assert_workflows(text, ["42 Pin Oak Street", "Denver", "CO", "80203"])
+    assert {:ok, spans} = Obscura.analyze(text, profile: :fast)
+    assert Enum.any?(spans, &String.contains?(&1.text, "42 Pin Oak Street"))
+  end
+
+  test "coverage survives compact units and CR-only records", ctx do
+    for {tail, values} <- [
+          {"\nAptB\nDenver, CO 80203", ["AptB", "Denver, CO 80203"]},
+          {"\nSuiteA\nDenver, CO 80203", ["SuiteA", "Denver, CO 80203"]},
+          {"\nAptNo. 4\nDenver, CO 80203", ["AptNo. 4", "Denver, CO 80203"]},
+          {"\rPassport: K74200000", ["K74200000"]},
+          {"\rUnit 9\rToronto, ON M5V 2T6", ["Unit 9", "Toronto, ON M5V 2T6"]},
+          {"\rCountry: Canada\rPassport: K74200000", ["Canada", "K74200000"]}
+        ] do
+      text = "Address: 42 Oak Street" <> tail
+      assert_workflows(text, values)
+      assert_workflows(text, values, entities: [:street_address])
+      assert_protected(text, List.last(values), ctx)
+    end
+  end
+
+  test "location-only results retain postal suffixes without classifying the street", ctx do
+    for {city, suffix} <- [
+          {"London", "SW1A 1AA"},
+          {"Toronto", "M5V 2T6"},
+          {"Amsterdam", "1012 AB"}
+        ] do
+      text = "Address: 42 Oak Street, " <> city <> " " <> suffix
+      opts = [profile: :fast, entities: [:location]]
+      assert_workflows(text, [city, suffix], entities: [:location])
+      assert {:ok, [%{text: ^city, entity: :location}]} = Obscura.analyze(text, opts)
+      assert {:ok, out} = Obscura.redact(text, opts)
+      assert String.starts_with?(out.text, "Address: 42 Oak Street, ")
+      assert {:ok, %{text: ^text}} = Obscura.redact(text, profile: :fast, entities: [:email])
+      assert_location_only(text, city, ctx, entities: [:location])
+    end
+  end
+
+  test "a location operator cannot recover a neighboring PIN or verification code", ctx do
+    for tail <- [" PIN 81924", " - Security Code 81924", " - Verification Code 81924", " 81924"],
+        filter <- [[], [entities: [:location]]] do
+      text = "Address: 42 Oak Street | Country: Canada" <> tail
+      assert_workflows(text, ["Canada", "81924"], filter)
+      assert_location_only(text, "Canada", ctx, filter)
+
+      for config <- [%{type: :mask, keep_last: 5}, %{type: :hash}] do
+        ops = %{street_address: %{type: :replace}, location: config}
+        assert {:ok, result} = Obscura.redact(text, [profile: :fast, operators: ops] ++ filter)
+        assert [item] = Enum.filter(result.items, &(&1.operator == config.type))
+
+        assert binary_part(
+                 text,
+                 item.source_byte_start,
+                 item.source_byte_end - item.source_byte_start
+               ) == "Canada"
+
+        if config.type == :hash, do: assert(Hash.verify("Canada", item.replacement))
+        if config.type == :mask, do: refute(result.text =~ "81924")
+      end
+    end
+  end
+
+  test "a PIN after an inline city is also outside the street reader", ctx do
+    for label <- [" PIN ", " - Security Code ", " - Verification Code "] do
+      for city <- ["London", ""] do
+        text = "Address: 42 Oak Street, " <> city <> label <> "81924"
+        assert_protected(text, "81924", ctx)
+        ops = %{location: %{type: :custom, module: Probe}}
+
+        assert {:ok, _} =
+                 Obscura.redact(text, profile: :fast, entities: [:location], operators: ops)
+
+        if city != "", do: assert_received({:location, ^city})
+        refute_received {:location, _}
+      end
+    end
+  end
+
+  property "coverage of compact units and adjacent identifiers is independent of the street reader",
+           ctx do
+    check all(
+            br <- member_of(["\n", "\r", "\r\n  "]),
+            unit <- member_of(["AptB", "SuiteA", "SteC", "AptNo. 4", "UnitB2"]),
+            spacing <- member_of([br, " | ", "; "]),
+            id <- integer(10_000..99_999)
+          ) do
+      secret = "K74#{id}"
+
+      text =
+        "📪" <>
+          br <>
+          "Address: 42 Oak Street" <>
+          br <>
+          unit <>
+          spacing <>
+          "Passport: " <> secret <> br <> "Denver, CO 80203" <> br <> "End"
+
+      assert_workflows(text, [unit, secret, "Denver, CO 80203"], entities: [:street_address])
+      assert_protected(text, secret, ctx)
+      assert {:ok, out} = Obscura.redact(text, profile: :fast)
+      assert String.ends_with?(out.text, br <> "End")
+    end
+  end
+
+  property "a location retains sensitive suffixes under entity filters without sharing them",
+           ctx do
+    check all(
+            city <- member_of(["São Paulo", "Montréal", "London", "Amsterdam", "New York"]),
+            suffix <-
+              member_of([
+                "M5V 2T6",
+                "SW1A 1AA",
+                "(SW1A 1AA)",
+                "1012 AB",
+                "PIN 81924",
+                "- Security Code 81924"
+              ]),
+            filter <- member_of([[:location], [:email, :location], [:location, :street_address]]),
+            separator <- member_of([", ", " | Destination: ", "; Country: "])
+          ) do
+      text = "Address: 42 Oak Street" <> separator <> city <> " " <> suffix
+      assert_workflows(text, [city, suffix], entities: filter)
+
+      if separator == ", " and :street_address in filter do
+        # An explicit whole-address replacement also seals its city.
+        ops = %{street_address: %{type: :replace}, location: %{type: :custom, module: Probe}}
+        assert {:ok, _} = Obscura.redact(text, profile: :fast, operators: ops, entities: filter)
+        refute_received {:location, _}
+      else
+        assert_location_only(text, city, ctx, entities: filter)
+      end
+    end
+  end
+
+  defp assert_workflows(text, protected, extra \\ []) do
+    opts = [profile: :fast, include_text: false] ++ extra
     assert {:ok, direct} = Obscura.redact(text, opts)
     assert {:ok, %{data: %{note: output}}} = Obscura.redact(%{note: text}, opts)
     assert output == direct.text
@@ -191,30 +336,30 @@ defmodule Obscura.Recognizer.PostalTest do
     end
   end
 
-  defmodule Probe do
-    @behaviour Obscura.Operator.Custom
-    @impl true
-    def apply(value, _, _) do
-      send(self(), {:location, value})
-      {:ok, "[PLACE]"}
-    end
-  end
-
-  defp assert_location_only(text, value, ctx) do
+  defp assert_location_only(text, value, ctx, extra \\ []) do
     ops = %{street_address: %{type: :replace}, location: %{type: :custom, module: Probe}}
-    assert {:ok, spans} = Obscura.analyze(text, profile: :fast)
+    assert {:ok, spans} = Obscura.analyze(text, [profile: :fast] ++ extra)
     assert {:ok, _} = Obscura.anonymize(text, spans, operators: ops)
     assert_received {:location, ^value}
     refute_received {:location, _}
 
     :ok = Vault.clear(ctx.vault)
     ops = %{street_address: %{type: :replace}, location: %{type: :pseudonymize, vault: ctx.vault}}
-    assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
+    assert {:ok, result} = Obscura.redact(text, [profile: :fast, operators: ops] ++ extra)
     assert {:ok, %{size: 1}} = Vault.info(ctx.vault)
     assert {:ok, _} = Vault.lookup_value(ctx.vault, :location, value)
     assert {:ok, restored} = Obscura.rehydrate(result.text, vault: ctx.vault)
     assert String.contains?(restored, value)
-    refute String.contains?(restored, ["A12345678", "Jane Smith", "K74200000"])
+
+    refute String.contains?(restored, [
+             "A12345678",
+             "Jane Smith",
+             "K74200000",
+             "81924",
+             "SW1A",
+             "M5V",
+             "1012"
+           ])
   end
 
   test "adjacent fields on a single line stay out of masks and address tokens", ctx do

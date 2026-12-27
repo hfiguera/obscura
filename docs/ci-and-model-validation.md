@@ -118,8 +118,8 @@ ten- and thirty-minute model runs, and reviewed causal interpretation.
 
 `mix ci.base` runs the [differential redaction check](../eval/privacy_differential/README.md)
 after the test suite. Run `mix run eval/privacy_differential/run.exs`
-independently to compare 2,048 generated records with the pinned main
-reference and verify location callback isolation. The default run works
+independently to compare 6,144 cases with the pinned main reference,
+exercise entity filters and verify location callback isolation. The default run works
 offline without model assets.
 
 ## Security

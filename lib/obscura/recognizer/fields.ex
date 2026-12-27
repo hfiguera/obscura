@@ -30,7 +30,9 @@ defmodule Obscura.Recognizer.Fields do
   # field. A different entity must still honor explicit deletion.
   def mark_mixed(results, text) do
     locations =
-      for %{recognizer: :location, metadata: %{pattern: :location_field}} = r <- results, do: r
+      for %{recognizer: :location, metadata: %{pattern: pattern}} = r <- results,
+          pattern == :location_field or (pattern == :inline_address_city and r.coverage != []),
+          do: r
 
     if locations == [] do
       results
@@ -55,8 +57,12 @@ defmodule Obscura.Recognizer.Fields do
   def mixed?(_), do: false
 
   defp crosses?(model, field, text) do
-    model.byte_start < field.byte_end and model.byte_end > field.byte_start and
-      Postal.boundary?(binary_part(text, model.byte_start, model.byte_end - model.byte_start))
+    # A model can also predict the postal suffix alone as a location.
+    # A coverage request on that suffix grants no location reader access.
+    (model.entity == :location and
+       Enum.any?(field.coverage, &Obscura.Conflict.overlaps?(model, &1))) or
+      (model.byte_start < field.byte_end and model.byte_end > field.byte_start and
+         Postal.boundary?(binary_part(text, model.byte_start, model.byte_end - model.byte_start)))
   end
 
   # A model may label a whole composite range as one of its components.

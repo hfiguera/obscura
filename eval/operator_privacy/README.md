@@ -16,6 +16,12 @@ map describes only its explicit span. The
 [differential release check](../privacy_differential/README.md) compares
 these workflows and verifies location callback inputs.
 
+The postal recognizers determine coverage separately from operator input.
+An unparsed unit such as `AptB` can require replacement without extending
+the street reader. With only `:location` selected, `London SW1A 1AA`
+can give the reader `London` while the postal suffix receives irreversible
+replacement. The same rule keeps a PIN out of a country callback.
+
 The [privacy holdout](../privacy_holdout/README.md) checks a separate set
 of generated records against the same privacy requirements.
 

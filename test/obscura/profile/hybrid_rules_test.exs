@@ -631,7 +631,11 @@ defmodule Obscura.Profile.HybridRulesTest do
         assert {:ok, staged} = Obscura.anonymize(text, spans, operators)
 
         for result <- [direct, staged] do
-          refute result.text =~ "0000"
+          # Hash output can coincidentally contain any four digits.
+          assert Enum.any?(result.items, fn item ->
+                   item.operator == :replace and item.source_byte_end == byte_size(text) and
+                     item.source_byte_start <= byte_size(text) - byte_size("K74200000")
+                 end)
 
           assert [%{source_byte_start: first, source_byte_end: last} = item] =
                    Enum.filter(result.items, &(&1.operator == op.type))
@@ -643,6 +647,26 @@ defmodule Obscura.Profile.HybridRulesTest do
 
         refute_received {:private_field, _, _}
       end
+    end
+  end
+
+  test "location models cannot reclaim the protected suffix of a precise field" do
+    for {prefix, city, suffix} <- [
+          {"Address: 42 Oak Street | Country: ", "Canada", " PIN 81924"},
+          {"Address: 42 Oak Street, ", "London", " SW1A 1AA"}
+        ],
+        profile <- [:balanced, :accurate],
+        first <- [prefix, prefix <> city <> " "] do
+      text = prefix <> city <> suffix
+      predicted = binary_part(text, byte_size(first), byte_size(text) - byte_size(first))
+      opts = [entities: [:location]] ++ model_options(profile, "LOC", first, predicted)
+      custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+      ops = [operators: %{location: custom}]
+      assert {:ok, spans} = Obscura.analyze(text, opts)
+      assert {:ok, result} = Obscura.anonymize(text, spans, ops)
+      assert result.text == prefix <> "[PRIVATE][REDACTED]"
+      assert_received {:private_field, :location, ^city}
+      refute_received {:private_field, _, _}
     end
   end
 

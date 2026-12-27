@@ -9,6 +9,7 @@ defmodule Obscura.Recognizer.Location do
   @behaviour Obscura.Recognizer
 
   alias Obscura.Analyzer.Result
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Postal
@@ -64,10 +65,15 @@ defmodule Obscura.Recognizer.Location do
 
   defp postal_results(text, opts) do
     cities =
-      for %{city: {_, _} = city} <- Postal.inline_records(text),
-          do: result(text, city, :inline_address_city, opts)
+      for %{city: %{} = city} <- Postal.inline_records(text),
+          do: postal_result(text, city, :inline_address_city, opts)
 
-    cities ++ Enum.map(Postal.locations(text), &result(text, &1, :location_field, opts))
+    cities ++ Enum.map(Postal.locations(text), &postal_result(text, &1, :location_field, opts))
+  end
+
+  defp postal_result(text, field, pattern, opts) do
+    location = result(text, field.span, pattern, opts)
+    %{location | coverage: Enum.map(field.coverage, fn {a, b} -> CoverageSpan.new(a, b) end)}
   end
 
   defp prefixed_contact_block_results(text, opts) do

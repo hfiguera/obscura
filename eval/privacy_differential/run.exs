@@ -37,13 +37,17 @@ defmodule Obscura.Eval.PrivacyDifferential do
     cases = Cases.generate(seed, count)
 
     digest =
-      :crypto.hash(:sha256, Jason.encode!(Enum.map(cases, &Tuple.to_list/1))) |> Base.encode16()
+      cases
+      |> Enum.map(&[&1.id, &1.family, &1.text, &1.positions, &1.entities, &1.reader])
+      |> Jason.encode!()
+      |> then(&:crypto.hash(:sha256, &1))
+      |> Base.encode16()
 
     header = %{
-      "protocol" => "privacy_differential_v1",
+      "protocol" => "privacy_differential_v2",
       "profile" => name,
       "seed" => seed,
-      "count" => count,
+      "count" => length(cases),
       "corpus" => digest
     }
 
@@ -62,7 +66,22 @@ defmodule Obscura.Eval.PrivacyDifferential do
     else
       path = opts[:baseline] || Path.join(__DIR__, "main.json")
       compare(rows, header, File.read!(path) |> Jason.decode!())
+      check_filters(cases, rows, count)
       check_readers(cases, options)
+    end
+  end
+
+  defp options(opts, %{entities: nil}), do: opts
+  defp options(opts, row), do: Keyword.put(opts, :entities, row.entities)
+
+  # Do not grandfather missing coverage of new cases from the reference.
+  # The email-only controls contain no email and must stay unchanged.
+  defp check_filters(cases, rows, original_count) do
+    for {row, {id, family, bits}} <- Enum.zip(cases, rows), id >= original_count do
+      expected =
+        if row.entities == [:email], do: 0, else: Integer.pow(2, 3 * length(row.positions)) - 1
+
+      if bits != expected, do: Mix.raise("Unexpected coverage in #{family} case #{id}")
     end
   end
 
@@ -72,11 +91,15 @@ defmodule Obscura.Eval.PrivacyDifferential do
     reader = %{type: :custom, module: Reader, options: %{pid: self()}}
     ops = [operators: %{street_address: %{type: :replace}, location: reader}]
 
-    for {id, :mixed, text, _, city} <- cases do
+    for %{id: id, text: text, reader: city} = row <- cases, city != nil do
+      options = options(options, row)
       {:ok, spans} = Obscura.analyze(text, options)
       {:ok, _} = Obscura.redact(text, ops ++ options)
       assert_reader(id, city)
       {:ok, _} = Obscura.anonymize(text, spans, ops)
+      assert_reader(id, city)
+      {:ok, [batch]} = Obscura.analyze_many([text], options)
+      {:ok, _} = Obscura.anonymize(text, batch, ops)
       assert_reader(id, city)
     end
 
@@ -97,15 +120,21 @@ defmodule Obscura.Eval.PrivacyDifferential do
     end
   end
 
-  defp measure({id, family, text, positions, _}, opts) do
+  defp measure(%{id: id, family: family, text: text, positions: positions} = row, opts) do
+    opts = options(opts, row)
     {:ok, direct} = Obscura.redact(text, opts)
     {:ok, spans} = Obscura.analyze(text, opts)
     {:ok, staged} = Obscura.anonymize(text, spans)
     {:ok, [batch]} = Obscura.analyze_many([text], opts)
     {:ok, batched} = Obscura.anonymize(text, batch)
 
+    results = [direct, staged, batched]
+
+    if row.entities == [:email] and Enum.any?(results, &(&1.text != text)),
+      do: Mix.raise("Excluded field changed in case #{id}")
+
     bits =
-      for result <- [direct, staged, batched], i <- positions, reduce: 0 do
+      for result <- results, i <- positions, reduce: 0 do
         acc ->
           covered =
             Enum.any?(result.items, &(&1.source_byte_start <= i and i < &1.source_byte_end))
