@@ -25,41 +25,33 @@ defmodule Obscura.Internal.CoverageSpan do
   defp boundary?(text, pos),
     do: pos == byte_size(text) or :binary.at(text, pos) not in 128..191
 
-  # Keep requests on their own result whenever possible. A conflict may
-  # discard the parent, in which case the overlapping winner carries its
-  # coverage. These ranges never affect confidence, labels or ownership.
+  # A policy selects the labels to return, never the bytes to protect.
+  # Carry a dropped detection's intervals on a surviving result. Only
+  # source coordinates cross this boundary, never text or permissions.
   def retain([], _), do: []
+  def retain(winners, accepted) when length(winners) == length(accepted), do: winners
 
   def retain(winners, accepted) do
-    requests = Enum.reject(accepted, &(&1.coverage == []))
+    keys = MapSet.new(winners, &key/1)
 
-    if requests == [] or length(winners) == length(accepted) do
-      winners
-    else
-      keys = MapSet.new(winners, &key/1)
-      by_winner = Enum.group_by(requests, &carrier(&1, keys, winners), & &1.coverage)
-      Enum.map(winners, &attach(&1, by_winner))
-    end
+    requests =
+      Enum.reduce(accepted, %{}, fn span, acc ->
+        if MapSet.member?(keys, key(span)) do
+          add(acc, span, span.coverage)
+        else
+          owner = Enum.find(winners, hd(winners), &Obscura.Conflict.overlaps?(span, &1))
+          add(acc, owner, [new(span.byte_start, span.byte_end) | span.coverage])
+        end
+      end)
+
+    Enum.map(winners, fn span ->
+      %{span | coverage: union(Map.get(requests, key(span), []))}
+    end)
   end
 
   defp key(result), do: {result.byte_start, result.byte_end, result.entity}
-
-  defp carrier(parent, keys, winners) do
-    if MapSet.member?(keys, key(parent)) do
-      key(parent)
-    else
-      # A second conflict may have removed the overlapping winner as
-      # well. Keep the offset-only request on a surviving result.
-      winners |> Enum.find(hd(winners), &Obscura.Conflict.overlaps?(parent, &1)) |> key()
-    end
-  end
-
-  defp attach(result, by_winner) do
-    case Map.fetch(by_winner, key(result)) do
-      {:ok, lists} -> %{result | coverage: union(Enum.concat(lists))}
-      :error -> result
-    end
-  end
+  defp add(acc, _, []), do: acc
+  defp add(acc, owner, ranges), do: Map.update(acc, key(owner), ranges, &(ranges ++ &1))
 
   def union(ranges) do
     ranges

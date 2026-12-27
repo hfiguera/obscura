@@ -30,16 +30,10 @@ defmodule Obscura.Anonymizer.Coverage do
 
   # Independent detections keep their operators. Only otherwise unowned
   # bytes get a hard-coded irreversible replacement, even under a raw default.
-  def protect(resolved, []), do: resolved
-
-  def protect(resolved, coverage) do
-    preserve(Enum.sort_by(resolved, & &1.byte_start), CoverageSpan.union(coverage))
+  def protect(resolved, required) do
+    winners = Enum.sort_by(resolved, & &1.byte_start)
+    winners ++ missing(CoverageSpan.union(required), winners, [])
   end
-
-  # A privacy cut can change the winner of a length comparison. Keep the
-  # original winners' coverage without running their operators on fragments.
-  # Both selections are sorted and internally disjoint.
-  def preserve(winners, original), do: winners ++ missing(original, winners, [])
 
   defp missing([], _, acc), do: acc
 

@@ -71,7 +71,6 @@ defmodule Obscura.Anonymizer.Engine do
       with :ok <- Input.validate_text(text),
            {:ok, operators} <- validate_options(opts),
            {:ok, normalized, coverage} <- normalize_spans(text, spans),
-           {normalized, coverage} = Privacy.isolate_readers(normalized, coverage, operators),
            {:ok, resolved} <- resolve_spans(normalized, text, operators, opts, coverage) do
         apply_replacements(Coverage.protect(resolved, coverage), text, operators, opts)
       end
@@ -169,11 +168,11 @@ defmodule Obscura.Anonymizer.Engine do
 
     with {:ok, planned} <-
            Privacy.plan(spans, text, operators, strategy, Keyword.get(opts, :vault)) do
-      select_spans(planned, spans, text, operators, strategy, merge)
+      select_spans(planned, text, operators, strategy, merge)
     end
   end
 
-  defp select_spans(spans, original, text, operators, strategy, merge) do
+  defp select_spans(spans, text, operators, strategy, merge) do
     case strategy do
       :implicit ->
         with {:ok, resolved} <- Coverage.resolve(spans, operators, :implicit) do
@@ -187,26 +186,19 @@ defmodule Obscura.Anonymizer.Engine do
         |> Coverage.resolve(operators, strategy)
 
       strategy ->
-        select = fn candidates ->
-          candidates |> maybe_merge_whitespace(text, merge) |> Conflict.resolve(strategy)
-        end
-
-        winners = select.(spans)
-
-        if spans == original do
-          {:ok, winners}
-        else
-          {:ok, Coverage.preserve(winners, select.(original))}
-        end
+        {:ok, spans |> maybe_merge_whitespace(text, merge) |> Conflict.resolve(strategy)}
     end
   end
 
+  # Freeze the coverage obligation before any reader, overlap or merge
+  # decision. The final pass fills gaps once, under every policy.
   defp normalize_spans(text, spans) do
     Enum.reduce_while(spans, {:ok, [], []}, fn span, {:ok, acc, coverage} ->
       with {:ok, normalized} <- normalize_span(span),
            {:ok, ranges} <- coverage_ranges(span, text),
            :ok <- Offset.validate_span(text, offset_validation_span(normalized)) do
-        {:cont, {:ok, [normalized | acc], ranges ++ coverage}}
+        required = CoverageSpan.new(normalized.byte_start, normalized.byte_end)
+        {:cont, {:ok, [normalized | acc], [required | ranges ++ coverage]}}
       else
         {:error, reason} ->
           {:halt, {:error, {:invalid_span, sanitize_span_error(reason)}}}

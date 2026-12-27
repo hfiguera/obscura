@@ -209,7 +209,19 @@ Context-required results are emitted as candidates but dropped after context enh
 ## Conflict Resolution
 
 Postal templates determine coverage separately from the bytes an operator
-may read. For example, a split house number and street can require
+may read. The scanner can require protection across up to 24 continuation
+lines. It considers at most 2,048 bytes of each line and 256 bytes of
+intervening whitespace for field ownership. Excess text on a recognized
+line receives coverage only.
+
+A street reader can receive one numbered street, an optional unit and
+one locality. The same grammar checks inline and wrapped candidates and
+determines which components belong to a street during overlap resolution.
+After a comma, the grammar accepts a two-letter uppercase region code,
+a US state name or District of Columbia. Unrecognized regions can still
+be protected without becoming part of a reversible street token.
+
+For example, a split house number and street can require
 redaction even when the street parser cannot verify a single field.
 In this case a custom operator receives no raw value and a reversible
 vault cannot restore the ambiguous text. Selecting only `:location`
@@ -246,7 +258,7 @@ Analyzer conflict resolution is now closer to Presidio's duplicate/contained-spa
 - exact duplicate spans are removed
 - contained lower-score same-entity spans are removed
 - nested different-entity spans are preserved by default
-- `:aggressive` or `:prefer_longer` keeps the earlier behavior of dropping any overlap
+- `:aggressive` or `:prefer_longer` selects the longest non-overlapping candidates
 - `:prefer_higher_confidence` keeps the highest-confidence non-overlapping candidates
 
 By default, `redact/2` keeps accepted candidates until it can check the
@@ -368,13 +380,13 @@ includes a deletion. If all spans share one pseudonymization configuration,
 the remaining bytes get their own vault tokens so the text can be restored.
 The `keep_last` setting still applies to the original mask range.
 
-Explicit `:prefer_longer`, `:aggressive` and `:prefer_higher_confidence` policies
-select winners before replacement. If a privacy rule shortens a span
-and changes the winner, the anonymizer compares the resulting coverage
-with the same policy applied to the original spans. It fills newly
-uncovered portions of the original winners with `[REDACTED]`. This
-does not send fragments to callbacks or vaults. A tail the policy
-already discarded can still remain visible.
+Conflict policies select which detections receive operators. Every span
+accepted after entity, score and allow-list filtering contributes its
+source range to coverage. The anonymizer fills any gaps left after
+selection with irreversible `[REDACTED]` replacements. For example,
+if the higher-confidence domain wins over a URL in `https://example.com`,
+the URL prefix is replaced separately. Earlier versions left that prefix
+visible under `:prefer_higher_confidence`.
 
 If `:none`, `false` or `:presidio_like`
 leaves overlapping spans, the anonymizer merges full replacements and
@@ -382,8 +394,9 @@ deletions as above. For unresolved groups involving other operators, it
 returns an `Obscura.Anonymizer.Error` with reason `:overlapping_spans`
 before applying any operators to that string.
 
-`anonymize/3` applies the same merging to the spans it receives. It cannot
-recover a candidate already discarded by a separate `analyze/2` call.
+Pass complete `analyze/2` or `analyze_many/2` results to `anonymize/3`.
+Surviving results carry the coverage ranges of discarded candidates.
+Plain input maps protect only the supplied spans.
 
 ## Deny Lists
 

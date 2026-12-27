@@ -162,6 +162,24 @@ the four workflows. The paired comparison with `5ae4c51` found identical
 coverage classifications for all 35,732 profile and span combinations,
 with unchanged exact-span precision.
 
+### Simplified overlap resolution
+
+Compared with `c7061ec`, collecting required bytes before conflict
+resolution preserved all 35,732 coverage classifications. The four
+profiles retained their strict precision on the eight-label request.
+The operator matrix passed 3,224 checks and the generated holdout
+passed 1,408. The differential run found zero coverage losses in
+24,576 cases and passed all 11,008 callback checks.
+
+In a separate replay with the default entity scope, one generated
+address with a spelled-out country stayed fully covered but lost its
+exact street match. The stricter grammar limits the text a street
+operator can read. For `:accurate`, exact matches went from 4,520/5,980
+to 4,519/5,981 (75.59% to 75.56%). For `:balanced`, they went from
+4,501/5,946 to 4,500/5,947 (75.70% to 75.67%). The
+[independent evaluation](../independent_privacy/README.md) uses a
+separate sample and a byte-level release criterion.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested
@@ -193,7 +211,7 @@ The shared request excludes organizations. Review this rule on independent
 data with both people and organizations before tuning it.
 
 As a secondary check, replaying each hybrid's default analyzer scope gave
-strict precision of 71.00% → 75.59% for `:accurate` and 70.96% → 75.70%
+strict precision of 71.00% → 75.56% for `:accurate` and 70.96% → 75.67%
 for `:balanced`. Those requests added three entity types, so the prediction
 mix changed. The fixed eight-label comparison isolates the shared scope.
 

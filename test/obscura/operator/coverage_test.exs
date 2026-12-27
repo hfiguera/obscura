@@ -84,7 +84,7 @@ defmodule Obscura.Anonymizer.CoverageTest do
     spans = [span(:email, 0, 5), span(:phone, 3, 6)]
     assert {:ok, %{text: "[REDACTED]!"}} = Obscura.anonymize("abcdef!", spans)
 
-    assert {:ok, %{text: "[EMAIL]f!"}} =
+    assert {:ok, %{text: "[EMAIL][REDACTED]!"}} =
              Obscura.anonymize("abcdef!", spans, conflict_strategy: :prefer_longer)
 
     operators = %{
@@ -99,7 +99,7 @@ defmodule Obscura.Anonymizer.CoverageTest do
                operators: Map.put(operators, :redacted, %{type: :replace, value: "mixed"})
              )
 
-    assert {:ok, %{text: "emailf!"}} =
+    assert {:ok, %{text: "email[REDACTED]!"}} =
              Obscura.anonymize("abcdef!", spans,
                operators: Map.put(operators, :conflict_policy, :prefer_longer)
              )
@@ -396,7 +396,7 @@ defmodule Obscura.Anonymizer.CoverageTest do
     assert {mask.source_byte_start, mask.source_byte_end} == {0, 5}
     assert {tail.source_byte_start, tail.source_byte_end} == {5, 6}
 
-    assert {:ok, %{text: "****ef!"}} =
+    assert {:ok, %{text: "****e[REDACTED]!"}} =
              Obscura.anonymize("abcdef!", spans,
                conflict_strategy: :prefer_longer,
                operators: %{email: %{type: :mask, keep_last: 1}}

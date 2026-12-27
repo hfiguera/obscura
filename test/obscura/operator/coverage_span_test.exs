@@ -122,6 +122,68 @@ defmodule Obscura.Anonymizer.CoverageSpanTest do
     end
   end
 
+  property "adding a detection cannot uncover an accepted byte under any conflict policy" do
+    range =
+      gen all(
+            a <- integer(0..19),
+            b <- integer((a + 1)..20),
+            entity <- member_of([:field, :peer])
+          ) do
+        detection(a, b, [], entity)
+      end
+
+    check all(
+            selected <- list_of(range, min_length: 1, max_length: 8),
+            extra <- range,
+            policy <-
+              member_of([
+                :prefer_longer,
+                :aggressive,
+                :prefer_higher_confidence,
+                :presidio_like,
+                :none
+              ])
+          ) do
+      text = "abcdefghijklmnopqrst"
+      accepted = [%{extra | score: 0.98} | selected]
+      options = [conflict_strategy: policy] ++ opts(accepted)
+      assert {:ok, direct} = Obscura.redact(text, options)
+      assert {:ok, spans} = Obscura.analyze(text, options)
+      assert {:ok, [batch]} = Obscura.analyze_many([text], options)
+      assert {:ok, staged} = Obscura.anonymize(text, spans)
+      assert {:ok, batched} = Obscura.anonymize(text, batch)
+      assert {:ok, supplied} = Obscura.anonymize(text, accepted, conflict_strategy: policy)
+
+      expected =
+        for span <- accepted, i <- span.byte_start..(span.byte_end - 1), into: MapSet.new(), do: i
+
+      for result <- [direct, staged, batched, supplied] do
+        actual =
+          for item <- result.items, i <- item.source_byte_start..(item.source_byte_end - 1), do: i
+
+        assert actual == Enum.sort(expected)
+      end
+    end
+  end
+
+  property "an explicit winner never gives its reader the discarded tail" do
+    check all(
+            start <- integer(1..6),
+            tail <- integer(1..4),
+            policy <- member_of([:prefer_longer, :prefer_higher_confidence, :aggressive])
+          ) do
+      text = "abcdefghijkl"
+      winner = %{detection(0, 8, []) | score: 0.99}
+      loser = detection(max(start, tail + 1), 8 + tail, [], :peer)
+      options = [conflict_strategy: policy] ++ opts([loser, winner])
+      assert {:ok, [span]} = Obscura.analyze(text, options)
+      assert {:ok, result} = Obscura.anonymize(text, [span], operators: %{default: probe()})
+      assert_received {:read, :field, "abcdefgh"}
+      refute_received {:read, _, _}
+      assert result.text == "[READ][REDACTED]" <> binary_part(text, 8 + tail, 4 - tail)
+    end
+  end
+
   property "overlapping, duplicate and unsorted requests fill exactly the unowned bytes once" do
     text = "abcdefghijklmnopqrstuv"
     range = gen(all(a <- integer(0..21), b <- integer((a + 1)..22)), do: CoverageSpan.new(a, b))

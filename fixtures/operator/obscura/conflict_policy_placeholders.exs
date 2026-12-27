@@ -45,21 +45,31 @@ domain_end = domain_start + byte_size(domain)
       default: %{type: :replace, value: "[PII]"},
       conflict_policy: :prefer_higher_confidence
     },
-    expected_text: "Token https://[PII]",
+    expected_text: "Token [REDACTED][PII]",
     expected_items: [
+      %{
+        entity: :redacted,
+        operator: :replace,
+        source_byte_start: url_start,
+        source_byte_end: domain_start,
+        replacement_byte_start: 6,
+        replacement_byte_end: 16,
+        replacement: "[REDACTED]",
+        metadata: %{conflict_policy: :union, replacement_order: :right_to_left}
+      },
       %{
         entity: :domain,
         operator: :replace,
         source_byte_start: domain_start,
         source_byte_end: domain_end,
-        replacement_byte_start: 14,
-        replacement_byte_end: 19,
+        replacement_byte_start: 16,
+        replacement_byte_end: 21,
         replacement: "[PII]",
-        metadata: %{conflict_policy: :prefer_higher_confidence}
+        metadata: %{conflict_policy: :prefer_higher_confidence, replacement_order: :right_to_left}
       }
     ],
     tags: [:obscura, :operator, :conflict_policy, :overlap],
-    notes: "Documents a future conflict policy; Phase 0 only validates fixture shape.",
+    notes: "The higher-confidence domain wins and the URL prefix stays protected.",
     metadata: %{}
   }
 ]

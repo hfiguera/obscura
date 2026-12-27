@@ -20,6 +20,32 @@ defmodule Obscura.Recognizer.PostalTest do
     {:ok, vault: vault}
   end
 
+  property "a second name after a city never becomes a region in the street reader", ctx do
+    check all(
+            join <- member_of([", ", ",\n", ",\r\n  "]),
+            city <- member_of(["Denver", "São Paulo", "St. Louis"]),
+            name <- member_of(["Jane Stone", "Alex Flores", "María Díaz"]),
+            ending <- member_of(["", " 12345", " 80203-1234"])
+          ) do
+      input = "Address: 42 Oak Street" <> join <> city <> ", " <> name <> ending
+      assert_workflows(input, [name], entities: [:street_address])
+      assert_protected(input, name, ctx)
+    end
+  end
+
+  property "a malformed street retains coverage without granting a raw operator access", ctx do
+    check all(
+            separator <- member_of([" / ", " | ", " ; ", " @ ", " — "]),
+            value <- integer(1000..9999),
+            policy <- member_of([:prefer_longer, :prefer_higher_confidence, :presidio_like])
+          ) do
+      street = "42 Oak" <> separator <> Integer.to_string(value) <> " Street"
+      input = "Address: " <> street
+      assert_workflows(input, [street], entities: [:street_address], conflict_strategy: policy)
+      assert_protected(input, street, ctx)
+    end
+  end
+
   test "ambiguous inline locality labels retain protection with only location selected" do
     for {tail, value} <- [
           {"Boise, ID 83702", "ID 83702"},

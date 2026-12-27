@@ -11,7 +11,7 @@ defmodule Obscura.Eval.RedactionCoverageTest do
     assert {:ok, [_, _]} = Obscura.analyze(text, profile: runtime)
     assert {:ok, %{text: "[REDACTED]i"}} = Obscura.redact(text, profile: runtime)
 
-    assert {:ok, %{text: "[REDACTED]ghi"}} =
+    assert {:ok, %{text: "[REDACTED][REDACTED]i"}} =
              Obscura.redact(text, profile: runtime, conflict_strategy: :prefer_longer)
 
     sample = %{text: text, spans: [span(:location, 4, 8), span(:person, 6, 8)]}

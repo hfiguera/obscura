@@ -2,22 +2,10 @@ defmodule Obscura.Anonymizer.Privacy do
   @moduledoc false
 
   alias Obscura.Anonymizer.Error
-  alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Fields
 
-  # A broad prediction can join a labeled location to a neighbouring
-  # identifier. Keep its bytes covered without widening reader access.
-  # Explicit deletion and sealed operators must still participate in
-  # privacy planning, even if the corresponding model span is mixed.
-  def isolate_readers(spans, coverage, operators) do
-    {ambiguous, independent} =
-      Enum.split_with(spans, &(Fields.mixed?(&1) and not sealed?(&1, operators)))
-
-    # Reassert the whole range even if the caller edited the result.
-    ranges = Enum.map(ambiguous, &CoverageSpan.new(&1.byte_start, &1.byte_end))
-    {independent, ranges ++ coverage}
-  end
-
+  # Mixed fields already contribute their entire extent to coverage.
+  # They may enforce deletion or a sealed policy, never authorize reads.
   defp sealed?(span, operators) do
     case Map.get(operators, span.entity, operators[:default]) do
       %{type: :replace} -> Map.has_key?(operators, span.entity)
@@ -31,6 +19,8 @@ defmodule Obscura.Anonymizer.Privacy do
   # the active set is constant. Always compare the ORIGINAL detections, never
   # a fragment made by an earlier decision.
   def plan(spans, text, operators, strategy, vault) do
+    spans = Enum.reject(spans, &(Fields.mixed?(&1) and not sealed?(&1, operators)))
+
     if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) do
       {:ok, spans}
     else
