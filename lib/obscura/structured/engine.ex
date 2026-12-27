@@ -241,7 +241,10 @@ defmodule Obscura.Structured.Engine do
     }
 
     with {:ok, result} <-
-           Anonymizer.anonymize(value, [span], operators: %{default: operator_config}) do
+           Anonymizer.anonymize(value, [span],
+             operators: %{default: operator_config},
+             telemetry: Keyword.get(opts, :telemetry, true)
+           ) do
       items = Enum.map(result.items, &structured_item(path, &1))
       {:ok, maybe_replace(value, result.text, opts), items}
     end
@@ -424,6 +427,7 @@ defmodule Obscura.Structured.Engine do
       :operators,
       :conflict_strategy,
       :merge_whitespace,
+      :telemetry,
       :vault,
       :token_prefix,
       :token_suffix,

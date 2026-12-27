@@ -88,9 +88,9 @@ Run the full dependency-light gate for ordinary pull requests:
 mix ci.base
 ```
 
-This includes formatting, compilation with warnings as errors, tests, fixture
-validation, static analysis, authoritative-report integrity, documentation
-verification, and ExDoc generation.
+This includes `mix hex.audit`, formatting, compilation with warnings as errors,
+tests, fixture validation, static analysis, authoritative-report integrity,
+documentation verification, and ExDoc generation.
 
 For faster iteration, run focused commands first:
 

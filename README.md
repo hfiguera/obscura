@@ -105,9 +105,8 @@ result.text
 #=> "Call [PHONE]"
 ```
 
-Nested maps, lists, tuples, and supported structs can be processed without
-flattening them into text. Structured inputs return
-`%Obscura.Structured.Result{}`:
+Obscura traverses nested maps, lists, keyword lists, and supported structs.
+Structured inputs return `%Obscura.Structured.Result{}`.
 
 ```elixir
 input = %{email: "jane@example.com", password: "secret"}
@@ -120,6 +119,19 @@ input = %{email: "jane@example.com", password: "secret"}
 
 result.data
 #=> %{email: "[EMAIL]"}
+```
+
+**Obscura does not scan inside tuples.** Convert a tuple to a list or map
+before redaction if its elements may contain sensitive data.
+
+```elixir
+iex> contact = {"jane@example.com", "office"}
+iex> {:ok, original} = Obscura.redact(%{contact: contact}, entities: [:email])
+iex> original.data.contact == contact
+true
+iex> {:ok, result} = Obscura.redact(%{contact: Tuple.to_list(contact)}, entities: [:email])
+iex> result.data
+%{contact: ["[EMAIL]", "office"]}
 ```
 
 See [structured redaction](docs/structured-redaction.md) for traversal,

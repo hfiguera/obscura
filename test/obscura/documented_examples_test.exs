@@ -1,6 +1,8 @@
 defmodule Obscura.DocumentedExamplesTest do
   use ExUnit.Case, async: false
 
+  doctest_file("README.md")
+
   alias Obscura.Analyzer.Result
   alias Obscura.Anonymizer.Operator
   alias Obscura.Operator.Hash

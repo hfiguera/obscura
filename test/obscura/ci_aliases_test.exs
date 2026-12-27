@@ -1,6 +1,11 @@
 defmodule Obscura.CIAliasesTest do
   use ExUnit.Case, async: true
 
+  test "base CI audits the lockfile before resolving conditional dependencies" do
+    aliases = Obscura.MixProject.project() |> Keyword.fetch!(:aliases)
+    assert ["hex.audit", "deps.check_unused" | _] = Keyword.fetch!(aliases, :"ci.base")
+  end
+
   test "real-model smoke runs stable and experimental model aliases in isolated processes" do
     aliases = Obscura.MixProject.project() |> Keyword.fetch!(:aliases)
     commands = Keyword.fetch!(aliases, :"ci.real_model_smoke")

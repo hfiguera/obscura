@@ -49,8 +49,6 @@ defmodule Obscura.MixProject do
       {:jason, "~> 1.4"},
       {:telemetry, "~> 1.3"},
       {:plug, "~> 1.16"},
-      # The Hex constraint lags makeup_syntect's upstream rustler_precompiled 0.9 support.
-      {:rustler_precompiled, "~> 0.9", only: [:dev, :test], runtime: false, override: true},
       {:stream_data, "~> 1.4", only: :test},
       {:phoenix, "~> 1.8", only: :test, runtime: false},
       {:nx, "~> 0.12", optional: true},
@@ -72,7 +70,7 @@ defmodule Obscura.MixProject do
         {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
         {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
         {:ex_doc, "~> 0.35", only: [:dev, :test], runtime: false},
-        {:makeup_syntect, "~> 0.1.4", only: [:dev, :test], runtime: false},
+        {:makeup_syntect, "~> 0.2.0", only: [:dev, :test], runtime: false},
         {:ex_dna, "~> 1.5", only: [:dev, :test], runtime: false},
         {:ex_slop, "~> 0.4", only: [:dev, :test], runtime: false},
         {:credence, "~> 0.6", only: [:dev, :test], runtime: false}
@@ -205,6 +203,7 @@ defmodule Obscura.MixProject do
         "obscura.docs.verify"
       ],
       "ci.base": [
+        "hex.audit",
         "deps.check_unused",
         "format --check-formatted",
         "cmd mix compile --warnings-as-errors",
