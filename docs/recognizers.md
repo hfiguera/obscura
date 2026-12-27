@@ -244,9 +244,21 @@ A domain match inside a configured email or URL can be part of the same
 identifier. For example, `Alice.Smith` in `Alice.Smith@example.com` looks
 like a domain. A default mask or hash leaves the whole email available
 to its pseudonym operator, so distinct usernames get distinct tokens.
-The default placeholder also keeps a city with its street address.
+When a street address is pseudonymized, a default placeholder, mask or
+hash also keeps the city with the street address.
 An explicit domain or location operator still applies, and deletions
 retain priority.
+
+An entity-specific pseudonym uses its assigned vault. If a street address
+contains a separately tokenized SSN, the address vault receives only the
+surrounding text. An enclosing partial mask cannot reveal the SSN's last
+digits. When a mask crosses a token boundary and neither span contains
+the other, the mask hides its full range and the token covers the rest.
+
+If two different vaults still claim the same bytes after nested tokens
+and protected ranges are separated, the anonymizer returns
+`:overlapping_spans` before writing any tokens for that string. This can
+happen with identical ranges or two crossing ranges.
 
 When the anonymizer splits a span around protected bytes, it handles the
 remaining pieces as follows.

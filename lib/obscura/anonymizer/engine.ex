@@ -148,6 +148,12 @@ defmodule Obscura.Anonymizer.Engine do
     strategy = conflict_strategy(operators, opts, :implicit)
     spans = Coverage.protect_spans(spans, operators, strategy)
 
+    with :ok <- Coverage.validate_vaults(spans, operators, Keyword.get(opts, :vault)) do
+      select_spans(spans, text, operators, strategy, merge?)
+    end
+  end
+
+  defp select_spans(spans, text, operators, strategy, merge?) do
     case strategy do
       :implicit ->
         with {:ok, resolved} <- Coverage.resolve(spans, operators, :implicit) do

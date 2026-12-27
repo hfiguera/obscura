@@ -331,6 +331,85 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert {:ok, "Address: 123 Oak Street, [CITY]"} = Obscura.rehydrate(result.text, vault: vault)
   end
 
+  test "nested identifiers go only to their assigned vault" do
+    for profile <- [:balanced, :accurate],
+        outer <- [:default, :street_address],
+        {entity, label, secret} <- [
+          {:us_ssn, "SSN", "123-45-6789"},
+          {:phone, "Phone", "202-555-0188"}
+        ],
+        policy <- [[], [conflict_strategy: :prefer_longer]] do
+      assert {:ok, addresses} = Memory.start_link()
+      assert {:ok, restricted} = Memory.start_link()
+      prefix = "123 Oak Street | #{label}: "
+      text = "Address: " <> prefix <> secret
+
+      operators = %{
+        outer => %{type: :pseudonymize, vault: addresses},
+        entity => %{type: :pseudonymize, vault: restricted}
+      }
+
+      opts = [operators: operators] ++ options(profile) ++ policy
+      assert {:ok, result} = Obscura.redact(text, opts)
+
+      assert {:error, {:value_not_found, :street_address}} =
+               Vault.lookup_value(addresses, :street_address, prefix <> secret)
+
+      assert [address, identifier] = result.items
+      assert {:ok, %{value: ^prefix}} = Vault.lookup_token(addresses, address.replacement)
+
+      assert {:ok, %{entity: ^entity, value: ^secret}} =
+               Vault.lookup_token(restricted, identifier.replacement)
+
+      assert {:ok, partial} = Obscura.rehydrate(result.text, vault: addresses)
+      assert partial == "Address: " <> prefix <> identifier.replacement
+      assert {:ok, ^text} = Obscura.rehydrate(partial, vault: restricted)
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: text}, opts)
+      assert safe == result.text
+    end
+  end
+
+  test "an enclosing mask cannot reveal a pseudonymized identifier's suffix" do
+    for profile <- [:balanced, :accurate],
+        outer <- [:default, :street_address],
+        {entity, label, secret} <- [
+          {:us_ssn, "SSN", "123-45-6789"},
+          {:phone, "Phone", "202-555-0188"}
+        ] do
+      assert {:ok, vault} = Memory.start_link()
+      prefix = "123 Oak Street | #{label}: "
+      operators = %{outer => %{type: :mask, keep_last: 4}, entity => %{type: :pseudonymize}}
+      opts = [operators: operators, vault: vault] ++ options(profile)
+      assert {:ok, result} = Obscura.redact("Address: " <> prefix <> secret, opts)
+      refute result.text =~ String.slice(secret, -4, 4)
+      assert [%{operator: :mask}, %{operator: :pseudonymize, replacement: token}] = result.items
+      assert result.text == "Address: " <> String.duplicate("*", String.length(prefix)) <> token
+      assert {:ok, %{value: ^secret}} = Vault.lookup_token(vault, token)
+    end
+  end
+
+  test "a fallback mask or hash cannot collapse address tokens that differ only by city" do
+    for default <- [:mask, :hash, :replace] do
+      assert {:ok, vault} = Memory.start_link()
+      operators = %{default: %{type: default}, street_address: %{type: :pseudonymize}}
+      opts = [profile: :fast, vault: vault, operators: operators]
+
+      tokens =
+        for city <- ["Denver", "London"] do
+          address = "123 Oak Street, " <> city
+          text = "Address: " <> address
+          assert {:ok, result} = Obscura.redact(text, opts)
+          assert {:ok, ^text} = Obscura.rehydrate(result.text, vault: vault)
+          assert [%{entity: :street_address, replacement: token}] = result.items
+          assert {:ok, %{value: ^address}} = Vault.lookup_token(vault, token)
+          token
+        end
+
+      assert [first, second] = tokens
+      refute first == second
+    end
+  end
+
   test "an address mask cannot reveal the last digits of a deleted SSN" do
     text = "Address: 123 Oak Street | SSN: 123-45-6789"
     operators = %{default: %{type: :mask, keep_last: 4}, us_ssn: %{type: :redact}}

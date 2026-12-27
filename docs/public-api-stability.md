@@ -302,6 +302,9 @@ Overlapping pseudonyms, callbacks and less restrictive masks cannot
 override a hash, an entity-specific replacement or a stricter mask.
 The default replacement also protects independent identifiers contained
 in a broader span, such as an SSN inside a street address.
+Nested pseudonyms use their configured vaults. Unresolved overlaps
+between different vaults return `:overlapping_spans` before any writes
+for that string.
 By default, groups using only `:replace` and `:redact` merge into one range.
 See [conflict resolution](recognizers.md#conflict-resolution)
 for explicit policies and the `:overlapping_spans` error.

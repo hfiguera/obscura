@@ -40,9 +40,10 @@ that word moved two organization spans from partial to exposed in
 each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
-The follow-up fixes for wrapped names and operator precedence after
-`7eaebde`, `029f6b0`, `21491de` and `af5e413` preserved the coverage category
-of every annotation and the exact-span precision of all four profiles.
+The follow-up fixes for wrapped names, operator precedence and vault
+routing after `7eaebde`, `029f6b0`, `21491de`, `af5e413` and `46ac987`
+preserved the coverage category of every annotation and the exact-span
+precision of all four profiles.
 
 The benchmark uses default placeholders. Separate regression tests check
 wrapped surnames, email boundaries, masks, and the values stored in the
@@ -58,6 +59,13 @@ fallback and a caller-supplied default placeholder. All 96 combinations
 kept the nested identifier out of the vault. We also verified that four
 dotted email addresses round-tripped intact on all four profiles under
 each of three defaults (`mask`, `hash` and `replace`).
+
+We then assigned each identifier its own vault and used a second vault
+or a partial mask for the enclosing address. All 192 combinations across
+four profiles, four identifiers, two address operators, two ways to
+configure them and three conflict policies kept the identifier in its
+assigned vault and hid its suffix. In 24 address checks, Denver and
+London yielded distinct tokens that restored the complete address.
 
 ## Exact-span precision
 

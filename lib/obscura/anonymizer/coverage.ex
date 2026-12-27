@@ -13,7 +13,7 @@ defmodule Obscura.Anonymizer.Coverage do
       not is_map(operators) ->
         analyze_opts
 
-      deletes?(operators) or protection_limits(operators) != %{} ->
+      deletes?(operators) or explicit_tokens?(operators) or protection_limits(operators) != %{} ->
         Keyword.put(analyze_opts, :conflict_strategy, :none)
 
       Map.get(operators, :conflict_policy) in [nil, :none, false] ->
@@ -27,22 +27,42 @@ defmodule Obscura.Anonymizer.Coverage do
   defp deletes?(operators),
     do: Enum.any?(operators, fn {_, op} -> match?(%{type: :redact}, op) end)
 
+  defp explicit_tokens?(operators),
+    do:
+      Enum.any?(operators, fn {key, op} ->
+        key != :default and match?(%{type: :pseudonymize}, op)
+      end)
+
   def operator_for(%{coverage_operator: operator}, _operators), do: operator
   def operator_for(span, operators), do: Map.get(operators, span.entity, operators.default)
 
   def protect_spans(spans, operators, strategy) do
     spans = isolate_deletions(spans, operators, strategy)
 
-    case protection_limits(operators) do
-      limits when map_size(limits) == 0 -> spans
-      limits -> isolate_protections(spans, operators, limits)
+    limits = protection_limits(operators)
+
+    if explicit_tokens?(operators) or map_size(limits) > 0 do
+      spans
+      |> discard_components(operators, [:email, :url], :domain)
+      |> discard_components(operators, [:street_address], :location)
+      |> isolate_tokens(operators)
+      |> isolate_protections(operators, limits)
+    else
+      spans
     end
   end
 
   # A dotted username or URL host can match the domain recognizer. A city
   # can be part of a street address. Keep explicit child policies intact.
   defp discard_components(spans, operators, parents, child) do
-    parents = Enum.filter(parents, &(exposure(Map.get(operators, &1)) != 0))
+    parents =
+      Enum.filter(parents, fn entity ->
+        op = Map.get(operators, entity)
+
+        if child == :location and operators.default.type != :replace,
+          do: match?(%{type: :pseudonymize}, op),
+          else: source_access(op) != 0
+      end)
 
     if parents == [] or Map.has_key?(operators, child) do
       spans
@@ -68,6 +88,68 @@ defmodule Obscura.Anonymizer.Coverage do
     nested
   end
 
+  # Route nested tokens before comparing source access. A vault needs the
+  # whole input but its output reveals no suffix, and another entity's
+  # vault or callback must never receive that identifier.
+  defp isolate_tokens(spans, operators) do
+    tokens = Enum.filter(spans, &match?(%{type: :pseudonymize}, Map.get(operators, &1.entity)))
+
+    exclude_ranges(spans, tokens, operators, fn span, overlaps ->
+      cuts = Enum.filter(overlaps, &yields_to_token?(span, &1, operators))
+      config = operator_for(span, operators)
+
+      # Neither policy can own a crossing mask's shared bytes. Keep them
+      # masked, without a visible suffix, and out of the vault.
+      if config.type == :mask and Enum.any?(overlaps, &crosses?(span, &1)) do
+        {Map.put(span, :coverage_operator, Map.put(config, :keep_last, 0)), cuts}
+      else
+        {span, cuts}
+      end
+    end)
+  end
+
+  defp contains?(a, b), do: a.byte_start <= b.byte_start and a.byte_end >= b.byte_end
+  defp crosses?(a, b), do: not contains?(a, b) and not contains?(b, a)
+
+  defp yields_to_token?(span, token, operators) do
+    case Map.get(operators, span.entity) do
+      nil ->
+        contains?(span, token) or operators.default.type in [:pseudonymize, :custom]
+
+      %{type: :custom} ->
+        true
+
+      %{type: :pseudonymize} ->
+        span.entity != token.entity and contains?(span, token) and not contains?(token, span)
+
+      op ->
+        source_access(op) != 0 and contains?(span, token)
+    end
+  end
+
+  # Any remaining overlap between different vaults has no unique owner.
+  # Validate before conflict selection and before the first vault write.
+  def validate_vaults(spans, operators, default_vault) do
+    if explicit_tokens?(operators) do
+      routes =
+        for span <- spans,
+            %{type: :pseudonymize} = op <- [operator_for(span, operators)],
+            do: {span.byte_start, span.byte_end, Map.get(op, :vault) || default_vault}
+
+      routes |> Enum.sort() |> check_routes(0, nil)
+    else
+      :ok
+    end
+  end
+
+  defp check_routes([], _, _), do: :ok
+
+  defp check_routes([{first, _, vault} | _], stop, previous)
+       when first < stop and vault != previous, do: overlap_error()
+
+  defp check_routes([{_, last, vault} | rest], stop, _),
+    do: check_routes(rest, max(stop, last), vault)
+
   # A vault or custom callback receives the entire source. A partial mask
   # may reveal only the suffix allowed by the stricter operator.
   defp protection_limits(operators) do
@@ -76,7 +158,7 @@ defmodule Obscura.Anonymizer.Coverage do
 
     maximum =
       Enum.reduce_while(operators, 0, fn {_, op}, acc ->
-        case exposure(op) do
+        case source_access(op) do
           :all -> {:halt, :all}
           n -> {:cont, max(n, acc)}
         end
@@ -84,28 +166,23 @@ defmodule Obscura.Anonymizer.Coverage do
 
     for {key, %{type: type} = op} <- operators,
         type in [:mask, :hash, :replace],
-        limit = exposure(op),
+        limit = source_access(op),
         maximum == :all or maximum > limit,
         into: %{},
         do: {key, limit}
   end
 
-  defp exposure(%{type: :mask, keep_last: n}), do: n
-  defp exposure(%{type: type}) when type in [:pseudonymize, :custom], do: :all
-  defp exposure(_), do: 0
+  defp source_access(%{type: :mask, keep_last: n}), do: n
+  defp source_access(%{type: type}) when type in [:pseudonymize, :custom], do: :all
+  defp source_access(_), do: 0
+
+  defp isolate_protections(spans, _operators, limits) when map_size(limits) == 0, do: spans
 
   defp isolate_protections(spans, operators, limits) do
-    spans = discard_components(spans, operators, [:email, :url], :domain)
-
-    spans =
-      if operators.default.type == :replace,
-        do: discard_components(spans, operators, [:street_address], :location),
-        else: spans
-
     protected = protected_ranges(spans, operators, limits)
 
     spans
-    |> Enum.group_by(&exposure(operator_for(&1, operators)))
+    |> Enum.group_by(&source_access(operator_for(&1, operators)))
     |> Enum.flat_map(fn {exposed, group} ->
       cuts = for {span, limit} <- protected, exposed == :all or exposed > limit, do: span
       exclude_ranges(group, cuts, operators)
@@ -118,7 +195,7 @@ defmodule Obscura.Anonymizer.Coverage do
     nested =
       nested_spans(
         spans,
-        &(exposure(operator_for(&1, operators)) != 0),
+        &(source_access(operator_for(&1, operators)) != 0),
         &(not Map.has_key?(operators, &1.entity))
       )
 
@@ -159,15 +236,28 @@ defmodule Obscura.Anonymizer.Coverage do
     end
   end
 
-  defp exclude_ranges(spans, [], _operators), do: spans
+  defp exclude_ranges(spans, ranges, operators, select_cuts \\ nil)
+  defp exclude_ranges(spans, [], _operators, _select_cuts), do: spans
 
-  defp exclude_ranges(spans, ranges, operators) do
+  defp exclude_ranges(spans, ranges, operators, select_cuts) do
     spans
     |> Enum.sort_by(& &1.byte_start)
     |> Enum.flat_map_reduce(Enum.sort_by(ranges, & &1.byte_start), fn span, remaining ->
       remaining = Enum.drop_while(remaining, &(&1.byte_end <= span.byte_start))
-      config = operator_for(span, operators)
-      {subtract(span, span.byte_start, remaining, config), remaining}
+
+      {span, cuts} =
+        if select_cuts do
+          overlaps =
+            remaining
+            |> Enum.take_while(&(&1.byte_start < span.byte_end))
+            |> Enum.filter(&(&1.byte_end > span.byte_start))
+
+          select_cuts.(span, overlaps)
+        else
+          {span, remaining}
+        end
+
+      {subtract(span, span.byte_start, cuts, operator_for(span, operators)), remaining}
     end)
     |> elem(0)
   end
@@ -240,11 +330,7 @@ defmodule Obscura.Anonymizer.Coverage do
 
     cond do
       strategy != :implicit and not full? ->
-        {:error,
-         Error.new(:invalid_operator_option,
-           field: :conflict_strategy,
-           reason: :overlapping_spans
-         )}
+        overlap_error()
 
       # Never reapply analyzer filtering to caller-supplied results. A nested
       # domain, for example, must not discard the name that encloses it.
@@ -258,6 +344,11 @@ defmodule Obscura.Anonymizer.Coverage do
       true ->
         {:ok, cover_crossings(group, first.byte_start, stop, fallback(configs, operators))}
     end
+  end
+
+  defp overlap_error do
+    {:error,
+     Error.new(:invalid_operator_option, field: :conflict_strategy, reason: :overlapping_spans)}
   end
 
   # Keep operators on their original spans. Cover the remaining bytes of
@@ -282,6 +373,7 @@ defmodule Obscura.Anonymizer.Coverage do
       end: last,
       byte_start: first,
       byte_end: last,
+      value: nil,
       coverage_operator: operator,
       metadata: %{conflict_policy: :union}
     }

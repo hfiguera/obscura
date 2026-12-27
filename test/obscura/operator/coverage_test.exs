@@ -283,6 +283,64 @@ defmodule Obscura.Anonymizer.CoverageTest do
     assert {last.replacement_byte_start, last.replacement_byte_end} == {3, 4}
   end
 
+  test "whitespace merging combines gaps between crossing detections" do
+    text = "alice@example.com Jane Bob bob@example.org"
+
+    opts = [
+      profile: :fast,
+      entities: [:email, :person],
+      deny_lists: [%{entity: :person, values: ["example.com Jane", "Bob bob"]}],
+      merge_whitespace: true,
+      operators: %{default: %{type: :mask}}
+    ]
+
+    assert {:ok, %{text: safe, items: [first, gap, last]}} = Obscura.redact(text, opts)
+    assert safe == String.duplicate("*", 17) <> "[REDACTED]" <> String.duplicate("*", 15)
+    assert {first.entity, gap.entity, last.entity} == {:email, :redacted, :email}
+    assert {gap.source_byte_start, gap.source_byte_end} == {17, 27}
+    assert gap.metadata.merged
+  end
+
+  test "merging adjacent vault gaps preserves their full source including whitespace" do
+    spans = for {a, b} <- [{0, 6}, {4, 8}, {9, 13}, {11, 17}], do: span(:person, a, b)
+    text = "abcdefgh ijklmnop"
+    assert {:ok, vault} = Memory.start_link()
+    opts = [operators: %{default: %{type: :pseudonymize}}, merge_whitespace: true, vault: vault]
+
+    assert {:ok, %{items: [_, gap, _], text: safe}} = Obscura.anonymize(text, spans, opts)
+    assert {:ok, %{value: "gh ij"}} = Vault.lookup_token(vault, gap.replacement)
+    assert {:ok, ^text} = Obscura.rehydrate(safe, vault: vault)
+  end
+
+  test "ambiguous assignments to different vaults fail before any token is stored" do
+    assert {:ok, first} = Memory.start_link()
+    assert {:ok, second} = Memory.start_link()
+    operators = %{person: %{type: :pseudonymize}, phone: %{type: :pseudonymize, vault: second}}
+
+    for phone <- [span(:phone, 4, 10), span(:phone, 6, 12)] do
+      spans = [span(:person, 0, 3), span(:person, 4, 10), phone]
+
+      assert {:error, %Obscura.Anonymizer.Error{reason: :overlapping_spans}} =
+               Obscura.anonymize("abc defghijk", spans,
+                 operators: operators,
+                 vault: first,
+                 conflict_strategy: :prefer_longer
+               )
+
+      assert {:error, {:value_not_found, :person}} = Vault.lookup_value(first, :person, "abc")
+    end
+  end
+
+  test "a crossing mask hides the shared bytes and keeps them out of the token" do
+    assert {:ok, vault} = Memory.start_link()
+    operators = %{street_address: %{type: :mask, keep_last: 4}, us_ssn: %{type: :pseudonymize}}
+    spans = [span(:street_address, 0, 8), span(:us_ssn, 4, 15)]
+    opts = [vault: vault, operators: operators]
+    assert {:ok, %{items: [mask, token]}} = Obscura.anonymize("abc 123-45-6789", spans, opts)
+    assert mask.replacement == "********"
+    assert {:ok, %{value: "45-6789"}} = Vault.lookup_token(vault, token.replacement)
+  end
+
   test "crossing pseudonyms protect the entire source and can be rehydrated" do
     text = "Alice alice@example.com"
     spans = [span(:person, 0, 11), span(:email, 6, 23)]
