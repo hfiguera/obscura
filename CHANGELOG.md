@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Resolve operator permissions using original span boundaries. Conflicting
+  callback configurations now fail with `:overlapping_spans` before any
+  callback or vault write for that string.
+- Keep the location operator scoped to a separately detected field when
+  a model labels the entire address line as a location.
 - Enabled the extended deterministic date, street address, title, person,
   location and phone rules in `:balanced` and `:accurate`. Explicit entity
   lists still control the scope.

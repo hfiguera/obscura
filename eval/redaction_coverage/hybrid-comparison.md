@@ -79,6 +79,12 @@ and structured inputs. SSN, phone and email callbacks received the
 complete identifier exactly once. Wrapped contact names and locations
 in nearby prose stayed out of visible mask suffixes and address tokens.
 
+The new overlap resolver preserved every annotation's coverage category
+and all four profiles' exact-span precision compared with `5d19cea`.
+The [operator privacy benchmark](../operator_privacy/README.md) improved
+from 921 to 960 passing cases out of 960 across the four profiles, and
+from 81 to 96 out of 96 with supplied spans.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

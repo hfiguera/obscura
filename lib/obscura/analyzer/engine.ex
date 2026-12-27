@@ -16,6 +16,7 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.NLP.Engine, as: NLPEngine
   alias Obscura.Profile
   alias Obscura.Recognizer.DenyList
+  alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.PatternDefinition
   alias Obscura.Recognizer.Registry
   alias Obscura.Telemetry
@@ -513,7 +514,7 @@ defmodule Obscura.Analyzer.Engine do
 
     resolved =
       StageDiagnostics.measure(:conflict_resolution, fn ->
-        Conflict.resolve(filtered, options.conflict_strategy)
+        filtered |> Fields.normalize(text) |> Conflict.resolve(options.conflict_strategy)
       end)
 
     StageDiagnostics.measure(:final_assembly, fn ->

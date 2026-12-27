@@ -46,6 +46,13 @@ covered and exposed annotations after overlap resolution, including entities
 outside each profile's default scope. A local run on one committed dataset is
 available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset synth_dataset_v2_all`.
 
+## Operator privacy
+
+The [operator privacy benchmark](operator_privacy/README.md) checks the
+visible output, callback inputs, vault contents and what each vault can
+restore. Run `mix run eval/operator_privacy/run.exs --profile fast` for a
+local check with synthetic inputs.
+
 ## Optional Real Models
 
 Real runs require explicit dependencies, assets, backend, and fallback policy.

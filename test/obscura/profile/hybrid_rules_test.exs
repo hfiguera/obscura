@@ -541,6 +541,27 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert {:ok, %{value: "123-45-6789"}} = Vault.lookup_token(vault, token)
   end
 
+  test "a model label covering two fields cannot redirect the address to the location callback" do
+    text = "Address: 123 Oak Street | Where: Denver"
+    opts = model_options(:balanced, "LOC", "Address: ", "123 Oak Street | Where: Denver")
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+    assert {:ok, vault} = Memory.start_link()
+    ops = %{street_address: %{type: :pseudonymize}, location: custom}
+
+    assert {:ok, result} = Obscura.redact(text, [operators: ops, vault: vault] ++ opts)
+    assert_received {:private_field, :location, "Denver"}
+    refute_received {:private_field, _, _}
+
+    assert {:ok, "Address: 123 Oak Street | Where: [PRIVATE]"} =
+             Obscura.rehydrate(result.text, vault: vault)
+
+    # A model-only location still applies if the component rule didn't fire.
+    plain = "Address: 123 Oak Street"
+    model = model_options(:balanced, "LOC", "Address: ", "123 Oak Street")
+    assert {:ok, spans} = Obscura.analyze(plain, [conflict_strategy: :none] ++ model)
+    assert Enum.any?(spans, &(&1.entity == :location))
+  end
+
   test "a separately labeled location stays out of the street address vault" do
     for {separator, label, city} <- [
           {" | ", "Birthplace", "Toronto"},

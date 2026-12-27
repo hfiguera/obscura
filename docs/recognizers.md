@@ -208,6 +208,13 @@ Context-required results are emitted as candidates but dropped after context enh
 
 ## Conflict Resolution
 
+Before applying a conflict policy, the analyzer checks for a model that
+labels an entire address line as a location. It drops that model match
+only when the address rule covers the identical range and the location
+rule finds a separate location after the postal address within the line.
+For `Address: 123 Oak Street | Where: Denver`, the location operator then
+receives just `Denver`. This normalization also applies to `:none`.
+
 Analyzer conflict resolution is now closer to Presidio's duplicate/contained-span behavior:
 
 - exact duplicate spans are removed
@@ -220,6 +227,13 @@ By default, `redact/2` keeps accepted candidates until it can check the
 operators for each group of overlapping spans. A mask on a separate phone
 number has no effect on a person and an email that overlap. The same rules
 apply to string leaves in structured data.
+
+For mixed operators, the anonymizer considers all the original detections
+covering each interval between consecutive span boundaries. It decides
+which operators can access that interval before applying a conflict policy
+to the remaining candidates. It rejoins adjacent intervals assigned to the
+same detection before checking whether a callback or hash has a whole value.
+Splitting a span cannot create a new suffix that a mask may reveal.
 
 An explicit `:redact` protects its entire range before the anonymizer
 selects winners, even with an explicit conflict policy. For example, if
@@ -273,10 +287,11 @@ the suffix as well.
 When a mask crosses a token boundary and neither span contains the other,
 the mask hides its full range and the token covers the rest.
 
-If two different vaults still claim the same bytes after nested tokens
-and protected ranges are separated, the anonymizer returns
-`:overlapping_spans` before writing any tokens for that string. This can
-happen with identical ranges or two crossing ranges.
+If two different vaults or two different callback configurations still
+claim the same bytes after nested fields and protected ranges are separated,
+the anonymizer returns `:overlapping_spans` before writing any tokens or
+invoking any callbacks for that string. This can happen with identical
+ranges or two crossing ranges, even with an explicit winner policy.
 
 When the anonymizer splits a span around protected bytes, it handles the
 remaining pieces as follows.
