@@ -11,11 +11,13 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Context
   alias Obscura.Eval.Offset
   alias Obscura.Input
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine
   alias Obscura.Profile
   alias Obscura.Recognizer.DenyList
+  alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.PatternDefinition
   alias Obscura.Recognizer.Registry
   alias Obscura.Telemetry
@@ -61,19 +63,17 @@ defmodule Obscura.Analyzer.Engine do
         telemetry_metadata(options, :start, 0)
       )
 
-      raw_results
-      |> post_process(text, options)
-      |> tap(fn results ->
-        StageDiagnostics.metadata(:result_count, length(results))
+      results = post_process(raw_results, text, options)
+      StageDiagnostics.metadata(:result_count, length(results))
 
-        Telemetry.execute(
-          options.telemetry,
-          [:obscura, :analyze, :stop],
-          %{duration: elapsed_native(start)},
-          telemetry_metadata(options, :ok, length(results))
-        )
-      end)
-      |> then(&{:ok, &1})
+      Telemetry.execute(
+        options.telemetry,
+        [:obscura, :analyze, :stop],
+        %{duration: elapsed_native(start)},
+        telemetry_metadata(options, :ok, length(results))
+      )
+
+      {:ok, results}
     end
   end
 
@@ -365,8 +365,8 @@ defmodule Obscura.Analyzer.Engine do
   defp callback_backed_builtin?(_module, _opts), do: false
 
   defp valid_builtin_result?(%Result{} = result, text) do
-    is_atom(result.entity) and not is_nil(result.entity) and
-      is_number(result.score) and
+    CoverageSpan.valid?(result.coverage, text) and
+      valid_result_identity?(result) and
       result.start == result.byte_start and result.end == result.byte_end and
       (is_nil(result.text) or is_binary(result.text)) and is_map(result.metadata) and
       Offset.validate_span(text, %{
@@ -509,15 +509,16 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp post_process(results, text, options) do
-    filtered = filter_and_enhance(results, text, options)
+    filtered = results |> filter_and_enhance(text, options) |> Fields.mark_mixed(text)
 
     resolved =
       StageDiagnostics.measure(:conflict_resolution, fn ->
-        Conflict.resolve(filtered, options.conflict_strategy)
+        filtered |> Fields.normalize(text) |> Conflict.resolve(options.conflict_strategy)
       end)
 
     StageDiagnostics.measure(:final_assembly, fn ->
       resolved
+      |> CoverageSpan.retain(filtered)
       |> Enum.sort_by(&{&1.start, &1.end, &1.entity})
       |> ResultText.finalize(text, options.include_text)
     end)
@@ -661,7 +662,8 @@ defmodule Obscura.Analyzer.Engine do
     do: callback_result_error(module)
 
   defp valid_result?(%Result{} = result, text) do
-    valid_result_identity?(result) and
+    CoverageSpan.valid?(result.coverage, text) and
+      valid_result_identity?(result) and
       valid_result_offsets?(result, text) and
       valid_result_payload?(result) and
       valid_explanation?(result.explanation, text) and

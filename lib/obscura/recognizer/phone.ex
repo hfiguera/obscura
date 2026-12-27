@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.Phone do
   @behaviour Obscura.Recognizer
 
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
   alias Obscura.Recognizer.SpanHelpers
 
@@ -122,7 +123,7 @@ defmodule Obscura.Recognizer.Phone do
               :generated_local_2_2_2_2,
               :generated_spaced_3_2_2_2
             ] do
-    if Keyword.get(opts, :profile) == :deterministic_plus do
+    if Deterministic.enabled?(opts, :phone) do
       Enum.filter(results, &generated_phone_context?(text, &1))
     else
       []

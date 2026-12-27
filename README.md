@@ -73,6 +73,12 @@ result.text
 #=> "Contact [EMAIL]"
 ```
 
+Pass complete results from `analyze/2` or `analyze_many/2` to `anonymize/3`
+with the original text. A result can carry extra byte ranges in `coverage`
+for adjacent sensitive text. Gaps in those ranges receive irreversible
+replacement without exposing them to an operator. Converting results to
+plain maps or removing detections can discard that protection.
+
 Supported operators are:
 
 - `:replace` - `%{type: :replace, value: "[REDACTED]"}`

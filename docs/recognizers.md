@@ -20,12 +20,15 @@ The registry supports:
 Built-ins remain regex and validator based. Optional NER uses explicit
 recognizer configuration and is not enabled by default.
 
-The `:deterministic_plus` evaluation profile adds conservative recognizers for generated-template quality coverage:
+The stable profiles share these conservative recognizers.
 
 - Presidio-style date formats, including ISO timestamps, timezone timestamps, slash/dash/dot dates, and abbreviated month dates.
 - Explicit address contexts such as contact blocks, return-address requests, restaurant-address sentences, and moved/lived-at address prompts.
 - High-confidence person and location contexts where the surrounding words make boundaries clear.
-- URL/domain duplicate handling for generated "posted photo" text, while still preserving explicit URL detection when callers request `entities: [:url]`.
+- Honorifics and local phone formats near contact terms.
+
+The `:deterministic_plus` implementation also suppresses duplicate URL/domain
+matches in generated "posted photo" text when both entities are requested.
 
 These additions are intentionally narrow. They improve supported Presidio-Research compatibility without making broad arbitrary name, organization, location, or free-form address regexes the default strategy.
 
@@ -205,15 +208,195 @@ Context-required results are emitted as candidates but dropped after context enh
 
 ## Conflict Resolution
 
+Postal templates determine coverage separately from the bytes an operator
+may read. The scanner can require protection across up to 24 continuation
+lines. It considers at most 2,048 bytes of each line and 256 bytes of
+intervening whitespace for field ownership. Excess text on a recognized
+line receives coverage only.
+
+A street reader can receive one numbered street, an optional unit and
+one locality. The same grammar checks inline and wrapped candidates and
+determines which components belong to a street during overlap resolution.
+After a comma, the grammar accepts a two-letter uppercase region code,
+a US state name or District of Columbia. Unrecognized regions can still
+be protected without becoming part of a reversible street token.
+
+For example, a split house number and street can require
+redaction even when the street parser cannot verify a single field.
+In this case a custom operator receives no raw value and a reversible
+vault cannot restore the ambiguous text. Selecting only `:location`
+still protects the city in `Address: 42 Oak Street; Apt 4B, Denver`.
+
+In a postal contact block, a person callback can receive the name at the
+start of the first line. A passport number in another column stays out of
+that callback. Likewise, a street callback receives only `42 Oak Street`
+from `Postal address: 42 Oak Street - Door code 81726`. Other recognized
+fields keep their configured operators. Any remaining protected bytes
+receive an irreversible replacement.
+
+A standalone postcode anchors the city from the end of an address.
+In `42 Oak Street, Unit 12345, Denver, 80203`, a location reader receives
+only `Denver`. Ambiguous locality cells such as `ID 83702` remain protected
+under a location-only filter. A postal line after an unfamiliar building
+or wing can confirm coverage of the intervening lines without extending
+the street reader.
+
+A titled or billing name uses the same field boundaries as a postal
+contact. A separate passcode stays out of the name token. If two complete
+lines could be either a compound name or adjacent fields, the recognizer
+protects the capture without sending it to a raw reader.
+
+Before applying a conflict policy, the analyzer checks for a model that
+labels an entire address line as a location. It drops that model match
+only when the address rule covers the identical range and the location
+rule finds a separate location after the postal address within the line.
+For `Address: 123 Oak Street | Where: Denver`, the location operator then
+receives just `Denver`. This normalization also applies to `:none`.
+
 Analyzer conflict resolution is now closer to Presidio's duplicate/contained-span behavior:
 
 - exact duplicate spans are removed
 - contained lower-score same-entity spans are removed
 - nested different-entity spans are preserved by default
-- `:aggressive` or `:prefer_longer` keeps the earlier behavior of dropping any overlap
+- `:aggressive` or `:prefer_longer` selects the longest non-overlapping candidates
 - `:prefer_higher_confidence` keeps the highest-confidence non-overlapping candidates
 
-The anonymizer still defaults to aggressive overlap removal because replacement operations cannot safely apply overlapping spans without corrupting output offsets.
+By default, `redact/2` keeps accepted candidates until it can check the
+operators for each group of overlapping spans. A mask on a separate phone
+number has no effect on a person and an email that overlap. The same rules
+apply to string leaves in structured data.
+
+For mixed operators, the anonymizer considers all the original detections
+covering each interval between consecutive span boundaries. It decides
+which operators can access that interval before applying a conflict policy
+to the remaining candidates. It rejoins adjacent intervals assigned to the
+same detection before checking whether a callback or hash has a whole value.
+Splitting a span cannot create a new suffix that a mask may reveal.
+
+An explicit `:redact` protects its entire range before the anonymizer
+selects winners, even with an explicit conflict policy. For example, if
+an address contains an SSN marked for deletion, only the remaining address
+text can enter the vault. Restoring the token cannot recover the SSN.
+Overlapping deletions are combined.
+
+The anonymizer also protects hashes, entity-specific replacements and
+masks before choosing winners. For example, with a default vault operator
+and `us_ssn: %{type: :hash}`, the vault receives only the address text
+outside the SSN. Restoring the address leaves the SSN hash in place.
+A custom callback cannot receive the protected bytes either. When two
+masks overlap, the smaller `keep_last` takes precedence on the overlap.
+
+The default placeholder protects a separate identifier contained in a
+broader detection. With only `street_address: %{type: :pseudonymize}`,
+restoring the address in `Address: 123 Oak Street | SSN: 123-45-6789`
+produces `Address: 123 Oak Street | SSN: [REDACTED]`. If a contact name
+starts on an address line and continues on the next line, the placeholder
+covers the entire detected name. An address token or partial mask cannot
+retain the first name. For other crossing spans, the default placeholder
+fills the uncovered portion.
+
+A domain match inside a configured email or URL can be part of the same
+identifier. For example, `Alice.Smith` in `Alice.Smith@example.com` looks
+like a domain. A default mask or hash leaves the whole email available
+to its pseudonym operator, so distinct usernames get distinct tokens.
+When a street address is pseudonymized, a default placeholder, mask or
+hash keeps the city with the street address. For example, restoring the
+address in `Address: 123 Oak Street, Denver | Birthplace: Toronto` with
+the default placeholder recovers Denver and leaves Toronto redacted.
+The street address can include a unit such as `Apt #4` or `Suite #405`,
+a city wrapped after a comma, a state and a five-digit ZIP or ZIP+4.
+Blank lines, `City:` or `City=` labels and annotations such as
+`Denver (ZIP: 80202)` can continue an address. A person detection that
+exactly matches the unit label, such as `P.O. Box`, stays under the
+configured address operator unless the caller specifies a person
+operator or the match is marked for deletion.
+For example, a street address token for `123 Oak Street, Denver, CO 80202`
+restores the state and ZIP even if a location rule also matched `CO 80202`.
+The default vault and default callback receive no part of that address.
+The same separation applies to detected locations in nearby prose,
+including a sentence that begins on the address line.
+The location rule recognizes `Birthplace`, `Country` and `Destination`
+fields after a pipe, semicolon or comma.
+An explicit domain or location operator still applies, and deletions
+retain priority.
+
+If a location inside a configured address extends past the recognized
+postal components, the anonymizer looks for a label or phrase immediately
+before the location, such as `Birthplace:` or `grew up in`. Punctuation
+in a unit such as `Fl. 2` or `Unit: 1` carries no such permission.
+When the fallback would expose a
+suffix or send the location to a callback or vault, the anonymizer uses
+`[REDACTED]` for the uncertain location. That part cannot be restored.
+
+If a street address contains a separately tokenized SSN, the address
+vault receives only the surrounding text. This also applies when the SSN
+inherits its vault from the default operator. A custom operator on the SSN
+receives the whole SSN and its output stays in place when the address is
+restored. In the reverse case, an address callback never receives a nested
+SSN assigned to a vault.
+
+An enclosing partial mask cannot reveal a tokenized SSN's last digits.
+When an SSN after the postal address has its own custom operator, the
+callback receives the complete SSN and the partial address mask stops
+before it. If a mask blocks a callback on overlapping bytes, it hides
+the suffix as well.
+When a mask crosses a token boundary and neither span contains the other,
+the mask hides its full range and the token covers the rest.
+
+If two different vaults or two different callback configurations still
+claim the same bytes after nested fields and protected ranges are separated,
+the anonymizer returns `:overlapping_spans` before writing any tokens or
+invoking any callbacks for that string. This can happen with identical
+ranges or two crossing ranges, even with an explicit winner policy.
+
+When the anonymizer splits a span around protected bytes, it handles the
+remaining pieces as follows.
+
+- Pseudonymization can produce separate tokens before and after the protected range.
+- A mask ending at a cut hides its entire prefix so `keep_last` cannot
+  reveal a new suffix. Only the piece ending at the original boundary
+  keeps that setting.
+- Hashes and custom callbacks require the original value. The anonymizer
+  replaces their cut pieces with `[REDACTED]` without invoking the operator.
+
+When a group uses only `:replace` and `:redact`, the anonymizer covers the
+union of its byte ranges. Detections covering `[0, 6)` and `[4, 8)` produce
+one replacement covering `[0, 8)`. An enclosing span keeps its operator.
+Crossing spans that include a deletion are deleted together. Crossing
+replacements of different types use the entity `:redacted`. The anonymizer
+uses its configured placeholder, then the default placeholder, then
+`[REDACTED]` if neither operator is a replacement. Adjacent spans remain
+separate by default.
+
+After isolating protected ranges, the default policy for masks, hashes, pseudonyms
+and custom operators keeps an enclosing span intact. A domain inside a name
+cannot shorten the name mask. If no single span covers the group, structured
+identifiers such as emails take priority, then longer spans win. Selected
+operators receive their original spans.
+
+The anonymizer covers any remaining bytes in that group separately, using
+the default placeholder or `[REDACTED]`. It deletes those bytes if the group
+includes a deletion. If all spans share one pseudonymization configuration,
+the remaining bytes get their own vault tokens so the text can be restored.
+The `keep_last` setting still applies to the original mask range.
+
+Conflict policies select which detections receive operators. Every span
+accepted after entity, score and allow-list filtering contributes its
+source range to coverage. The anonymizer fills any gaps left after
+selection with irreversible `[REDACTED]` replacements. For example,
+if the higher-confidence domain wins over a URL in `https://example.com`,
+the URL prefix is replaced separately. Earlier versions left that prefix
+visible under `:prefer_higher_confidence`.
+
+If `:none`, `false` or `:presidio_like`
+leaves overlapping spans, the anonymizer merges full replacements and
+deletions as above. For unresolved groups involving other operators, it
+returns an `Obscura.Anonymizer.Error` with reason `:overlapping_spans`
+before applying any operators to that string.
+
+Pass complete `analyze/2` or `analyze_many/2` results to `anonymize/3`.
+Surviving results carry the coverage ranges of discarded candidates.
+Plain input maps protect only the supplied spans.
 
 ## Deny Lists
 

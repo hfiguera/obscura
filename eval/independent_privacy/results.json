@@ -1,0 +1,59 @@
+{
+  "source": "78680af45ca6b1175c502db2eec441933de7383f440fc0f0bae46a72be13c0c7",
+  "main": "0d324087a621bebbc9bfbee163bdcf0222695e37",
+  "profiles": {
+    "fast": {
+      "total": 4619,
+      "bytes": 299272,
+      "probe_failures": 0,
+      "lost_vs_main": 0,
+      "lost_vs_prior": 0,
+      "outside": 347,
+      "previous_outside": 347,
+      "exposed": 4422,
+      "partially_covered": 79,
+      "fully_covered": 118
+    },
+    "efficient": {
+      "total": 4619,
+      "bytes": 299272,
+      "probe_failures": 0,
+      "lost_vs_main": 0,
+      "lost_vs_prior": 0,
+      "outside": 32319,
+      "previous_outside": 32319,
+      "exposed": 2743,
+      "partially_covered": 737,
+      "fully_covered": 1139
+    },
+    "balanced": {
+      "total": 4619,
+      "bytes": 299272,
+      "probe_failures": 0,
+      "lost_vs_main": 0,
+      "lost_vs_prior": 0,
+      "outside": 5627,
+      "previous_outside": 5627,
+      "exposed": 3281,
+      "partially_covered": 448,
+      "fully_covered": 890
+    },
+    "accurate": {
+      "total": 4619,
+      "bytes": 299272,
+      "probe_failures": 0,
+      "lost_vs_main": 0,
+      "lost_vs_prior": 0,
+      "outside": 5627,
+      "previous_outside": 5627,
+      "exposed": 3281,
+      "partially_covered": 448,
+      "fully_covered": 890
+    }
+  },
+  "prior": "c7061ec11150c92d2c8feb06eee727f2076198c9",
+  "corpus": "5191c1765337c894c629cf2922f60b4f51d76f8f5d442d15b03285ab838a3e66",
+  "documents": 512,
+  "probes_per_profile": 64,
+  "independent_checks_passed": true
+}

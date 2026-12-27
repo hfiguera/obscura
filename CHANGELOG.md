@@ -4,6 +4,54 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Preserve the original conflict policy's coverage when a deletion or
+  another privacy rule splits a winning span.
+- Protect cities across blank lines, city labels and ZIP annotations.
+  Unit punctuation no longer routes a city to a weaker fallback mask,
+  a callback or another vault.
+- Protect cities wrapped after an address comma. Keep apartment and suite
+  numbers, cities, states and ZIP codes under the configured street address
+  mask or vault when a location match uses the fallback operator.
+- Resolve operator permissions using original span boundaries. Conflicting
+  callback configurations now fail with `:overlapping_spans` before any
+  callback or vault write for that string.
+- Keep the location operator scoped to a separately detected field when
+  a model labels the entire address line as a location.
+- Enabled the extended deterministic date, street address, title, person,
+  location and phone rules in `:balanced` and `:accurate`. Explicit entity
+  lists still control the scope.
+- Fixed partial exposure from overlapping detections. Redaction merges
+  overlapping replacements and deletions even when other fields use masks.
+- Restored detection of line-wrapped names after a title, including
+  compound surnames and names before contact fields, appointment times
+  or professional suffixes.
+  Title and billing name rules stop before validated email addresses.
+  A single billing name stays protected before a labeled contact field.
+- Fixed nested deletions so an enclosing mask cannot expose deleted digits
+  and restoring a vault token cannot recover deleted identifiers.
+- Protected identifiers marked for hashing, replacement or masking from
+  overlapping vault tokens, custom callbacks and less restrictive masks.
+  The default replacement also protects an SSN inside a street address.
+- Fixed email token collisions caused by masking or hashing a dotted
+  username as a separate domain. Restoring the token recovers the full email.
+- Routed nested identifiers to their assigned vaults, including the default
+  vault. An enclosing partial mask can no longer expose a tokenized
+  identifier's suffix.
+- Preserved custom callbacks on separate identifiers after a street address
+  when the address uses a vault or a partial mask.
+- Kept wrapped contact names and locations in nearby sentences out of
+  address tokens and visible mask suffixes.
+- Preserved distinct address tokens when a default mask or hash also
+  matches the city inside the address. Separately labeled locations such
+  as a birthplace or destination keep their own operator.
+- Fixed a crash when `merge_whitespace: true` joins the remaining pieces
+  of two groups of overlapping detections.
+- Fixed masking when a name overlaps an email or contains a domain.
+  Anonymization keeps enclosing spans and protects any remaining bytes
+  when crossing detections require separate operators.
+- Fixed a crash when `:none`, `false` or `:presidio_like` leaves overlapping
+  detections. Incompatible operators now return an `:overlapping_spans` error.
+
 - Fixed whole-word context matching to exclude substring-only matches, respect
   token limits, and prevent phrases from crossing a detected span.
 - Fixed batch language detection to detect each input's language and pass it

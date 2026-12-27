@@ -46,6 +46,25 @@ covered and exposed annotations after overlap resolution, including entities
 outside each profile's default scope. A local run on one committed dataset is
 available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset synth_dataset_v2_all`.
 
+## Operator privacy
+
+The [operator privacy benchmark](operator_privacy/README.md) checks the
+visible output, callback inputs, vault contents and what each vault can
+restore. It covers generated postal formats, unit punctuation, wrapped
+localities, independent fields after a city and changes in conflict winners
+after a deletion.
+Run `mix run eval/operator_privacy/run.exs --profile fast` for a
+local check with synthetic inputs.
+
+The [adversarial privacy holdout](privacy_holdout/README.md) compares
+independently generated multilingual records across revisions. Use
+`mix run eval/privacy_holdout/run.exs --profile fast --seed 119` for a
+development run without model assets.
+
+The [differential release check](privacy_differential/README.md) runs in
+`mix ci.base`. Use `mix run eval/privacy_differential/run.exs` to compare
+protected bytes in three workflows against the pinned main reference.
+
 ## Optional Real Models
 
 Real runs require explicit dependencies, assets, backend, and fallback policy.

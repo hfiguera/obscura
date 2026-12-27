@@ -10,15 +10,17 @@ defmodule Obscura.Recognizer.Address do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Postal
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*(\d+)\s+(.+? road)\s+(suite \d+)\n\s*([^\n]+)\n\s*(nan)\n\s*(\d{5})/iu
   @billing_address_with ~r/billing address with\s+(.+?)\s+for this card:/isu
-  @inline_address ~r/address:\s*(\d+)\s+(.+?)\s*,\s*([^\n,]+)\s*$/iu
   @lives_on_street ~r/\blives on\s+(.+?)\s+street\b/iu
   @lives_at_address ~r/\blives at\s+(\d+)\s+([^,\n]+),\s*([^\n,]+)/iu
   @zip_context ~r/\bZIP:\s*(\d{5})\b/u
-  @labeled_address ~r/(?:^|\n)\s*(?:address|shipping address|billing address|mailing address):\s*((?:\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b[^\n]*)(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?)/iu
-  @contact_card_address ~r/(?:^|\n)\s*(?:name|full name):\s*[^\n]+\n\s*(?:email|phone|mobile|tel):\s*[^\n]+\n\s*address:\s*((?:\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b[^\n]*)(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?)/iu
+  @labeled_address ~r/(?:\A|[\r\n])\h*(?:address|shipping address|billing address|mailing address|postal address):\s*(?=\d)/iu
+  @contact_card_address ~r/(?:\A|[\r\n])\h*(?:name|full name):\h*[^\r\n]+\R\h*(?:email|phone|mobile|tel):\h*[^\r\n]+\R\h*address:\s*(?=\d)/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+(\d+)\s+(.+?)\n\?\?\?\s+((?:Apt\.|Suite)\s+\d+)\n\?\?\?\s+[^\n]+\n\?\?\?\s+[^\s]+\s+(\d{5})\s*\z/isu
   @postal_block ~r/\A[^\n]+\n\n\s*(\d+)\s+(.+?)\n\s*((?:apt\.|suite)\s+\d+)\n\s*[^\n]+\n\s+[^\s]+\s+(\d{5})/iu
   @two_addresses ~r/\baddresses,\s+here they are:\s*(.+?),\s+and\s+(.+)\z/isu
@@ -44,12 +46,7 @@ defmodule Obscura.Recognizer.Address do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) in [
-         :deterministic_plus,
-         :hybrid_gliner_ortex,
-         :hybrid_gliner_urchade,
-         :hybrid_gliner_urchade_native
-       ] do
+    if Deterministic.enabled?(opts, :street_address) do
       do_analyze(text, opts)
     else
       []
@@ -63,8 +60,7 @@ defmodule Obscura.Recognizer.Address do
       lives_on_street_spans(text, opts) ++
       lives_at_address_spans(text, opts) ++
       zip_context_spans(text, opts) ++
-      labeled_address_spans(text, opts) ++
-      contact_card_address_spans(text, opts) ++
+      labeled_spans(text, opts) ++
       prefixed_contact_block_spans(text, opts) ++
       postal_block_spans(text, opts) ++
       two_address_spans(text, opts) ++
@@ -96,11 +92,22 @@ defmodule Obscura.Recognizer.Address do
   end
 
   defp inline_spans(text, opts) do
-    @inline_address
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, building, street, _city] ->
-      [result(text, building, :inline_address, opts), result(text, street, :inline_address, opts)]
+    text
+    |> Postal.inline_records()
+    |> Enum.flat_map(fn record ->
+      number = inline_result(text, record.building, record.partial?, opts)
+
+      if record.street do
+        name = inline_result(text, record.street, record.partial?, opts)
+        [number, Fields.attach(name, record)]
+      else
+        [Fields.attach(number, record)]
+      end
     end)
+  end
+
+  defp inline_result(text, span, partial?, opts) do
+    text |> build_result(span, :inline_address, opts) |> mark_partial(partial?)
   end
 
   defp lives_on_street_spans(text, opts) do
@@ -126,17 +133,25 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, postal] -> result(text, postal, :zip_context, opts) end)
   end
 
-  defp labeled_address_spans(text, opts) do
-    @labeled_address
-    |> Regex.scan(text, return: :index)
-    |> Enum.map(fn [_full, address] -> result(text, address, :labeled_address, opts) end)
+  defp labeled_spans(text, opts) do
+    anchors =
+      for {regex, pattern} <- [
+            {@labeled_address, :labeled_address},
+            {@contact_card_address, :contact_card_address}
+          ],
+          [{pos, size}] <- Regex.scan(regex, text, return: :index),
+          do: {pos + size, pattern}
+
+    fields = Postal.parse_many(text, Enum.map(anchors, &elem(&1, 0)))
+
+    for {first, pattern} <- anchors, field = fields[first] do
+      address = build_result(text, field.span, pattern, opts)
+      Fields.attach(address, field) |> mark_partial(field[:partial?] == true)
+    end
   end
 
-  defp contact_card_address_spans(text, opts) do
-    @contact_card_address
-    |> Regex.scan(text, return: :index)
-    |> Enum.map(fn [_full, address] -> result(text, address, :contact_card_address, opts) end)
-  end
+  defp mark_partial(address, true), do: put_in(address.metadata[:partial_field], true)
+  defp mark_partial(address, false), do: address
 
   defp prefixed_contact_block_spans(text, opts) do
     @prefixed_contact_block
@@ -204,7 +219,12 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  defp result(text, {start, byte_length}, pattern, opts) do
+  defp result(text, span, pattern, opts) do
+    field = Postal.capture(text, span, :street_address)
+    text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
+  end
+
+  defp build_result(text, {start, byte_length}, pattern, opts) do
     %Result{
       entity: :street_address,
       start: start,

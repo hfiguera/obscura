@@ -5,6 +5,9 @@ defmodule Obscura.Analyzer.Result do
   `start` and `end` are byte offsets. `byte_start` and `byte_end` are retained
   for fixture and benchmark interoperability. Documented fields are stable in
   `0.1.x`; metadata keys are additive unless documented separately.
+  `coverage` contains extra half-open byte ranges for irreversible
+  replacement. Pass complete results to `Obscura.anonymize/3` to retain
+  these protections. Ranges grant no additional access to operators.
   """
 
   alias Obscura.Analyzer.Explanation
@@ -21,6 +24,7 @@ defmodule Obscura.Analyzer.Result do
     :source_entity,
     :recognizer,
     :explanation,
+    coverage: [],
     metadata: %{}
   ]
 
@@ -35,6 +39,7 @@ defmodule Obscura.Analyzer.Result do
           source_entity: String.t() | nil,
           recognizer: atom() | nil,
           explanation: Explanation.t() | nil,
+          coverage: [Obscura.Internal.CoverageSpan.t()],
           metadata: map()
         }
 end

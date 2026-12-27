@@ -209,6 +209,8 @@ defmodule Obscura.MixProject do
         "format --check-formatted",
         "cmd mix compile --warnings-as-errors",
         "cmd mix test",
+        "cmd mix run eval/privacy_differential/run.exs",
+        "cmd mix run eval/redaction_coverage/performance.exs check",
         "obscura.fixtures",
         "obscura.fixtures --suite accuracy",
         "obscura.eval --compatibility --dataset generated_small --profile fast --limit 5 --run-suffix ci_base",

@@ -176,6 +176,14 @@ defmodule Obscura.Eval.EntityMapping do
   end
 
   @doc """
+  Returns the extended deterministic entities and the NER organization label.
+  """
+  @spec hybrid_ner_plus_supported_entities() :: [atom()]
+  def hybrid_ner_plus_supported_entities do
+    Enum.sort([:organization | deterministic_plus_supported_entities()])
+  end
+
+  @doc """
   Returns hybrid deterministic plus GLiNER Ortex entities.
 
   Structured PII remains deterministic/parser-backed. GLiNER contributes only

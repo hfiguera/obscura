@@ -8,6 +8,7 @@ defmodule Obscura.Eval.RedactionCoverage do
   """
 
   alias Obscura.Anonymizer.Result
+  alias Obscura.Eval.Metrics
   alias Obscura.Profile.Runtime
 
   @counts %{total: 0, fully_covered: 0, partially_covered: 0, exposed: 0}
@@ -37,6 +38,58 @@ defmodule Obscura.Eval.RedactionCoverage do
     end)
   end
 
+  @doc """
+  Runs a separate analyzer pass restricted to a fixed entity list.
+
+  Strict precision counts every prediction in the denominator. The compatibility
+  metric tracks wrong labels and offset mismatches in separate buckets.
+  """
+  @spec precision([map()], Runtime.t(), [atom()]) :: {:ok, map()} | {:error, :analysis_failed}
+  def precision(samples, %Runtime{} = runtime, entities) do
+    opts = [profile: runtime, entities: entities, include_text: false, telemetry: false]
+
+    counts = %{
+      true_positives: 0,
+      false_positives: 0,
+      wrong_entity_type: 0,
+      offset_mismatches: 0,
+      total_predicted_spans: 0
+    }
+
+    samples
+    |> Enum.reduce_while({:ok, counts}, fn sample, {:ok, acc} ->
+      case Obscura.analyze(sample.text, opts) do
+        {:ok, predictions} ->
+          score =
+            Metrics.score(sample.spans, predictions, runtime.profile,
+              supported_entities: entities,
+              sample_text: sample.text
+            )
+
+          totals = Map.merge(acc, Map.take(score, Map.keys(counts)), &sum/3)
+          {:cont, {:ok, totals}}
+
+        {:error, _reason} ->
+          {:halt, {:error, :analysis_failed}}
+      end
+    end)
+    |> precision_ratios()
+  end
+
+  defp precision_ratios({:error, _} = error), do: error
+
+  defp precision_ratios({:ok, counts}) do
+    strict =
+      if counts.total_predicted_spans > 0,
+        do: counts.true_positives / counts.total_predicted_spans
+
+    {:ok,
+     Map.merge(counts, %{
+       strict_precision: strict,
+       compatibility_precision: Metrics.ratios(counts).precision
+     })}
+  end
+
   @doc false
   def score(spans, items), do: add_document(@empty, spans, items)
 
@@ -47,9 +100,11 @@ defmodule Obscura.Eval.RedactionCoverage do
     report.per_entity
     |> Map.take(entities)
     |> Enum.reduce(@counts, fn {_entity, counts}, acc ->
-      Map.merge(acc, counts, fn _key, a, b -> a + b end)
+      Map.merge(acc, counts, &sum/3)
     end)
   end
+
+  defp sum(_key, a, b), do: a + b
 
   defp add_document(acc, spans, items) do
     ranges = union(items, &replacement_range/1)

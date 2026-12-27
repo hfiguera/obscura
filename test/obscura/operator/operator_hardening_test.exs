@@ -5,6 +5,7 @@ defmodule Obscura.OperatorHardeningTest do
   alias Obscura.Anonymizer.Error
   alias Obscura.Anonymizer.Operator
   alias Obscura.Operator.Hash
+  alias Obscura.Vault.Memory
 
   defmodule SuccessfulCustom do
     @behaviour Obscura.Operator.Custom
@@ -120,6 +121,100 @@ defmodule Obscura.OperatorHardeningTest do
              )
 
     refute_receive {:custom_called, _context}
+  end
+
+  test "an unresolved overlap fails before an earlier custom operator can run" do
+    spans = [span(:email, 0, 16), span(:phone, 17, 29), span(:person, 17, 20)]
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "email", test_pid: self()}
+    }
+
+    assert {:error, %Error{code: :invalid_operator_option, reason: :overlapping_spans}} =
+             Obscura.anonymize("jane@example.com 202-555-0188", spans,
+               conflict_strategy: :none,
+               operators: %{email: custom, phone: %{type: :mask}}
+             )
+
+    refute_received {:custom_called, _context}
+  end
+
+  test "callbacks never receive protected identifiers and hashes never receive fragments" do
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "full", test_pid: self()}
+    }
+
+    text = "abc123-45-6789xyz"
+    spans = [span(:street_address, 0, byte_size(text)), span(:us_ssn, 3, 14)]
+
+    for operator <- [custom, %{type: :hash}] do
+      operators = %{default: operator, us_ssn: %{type: :redact}}
+
+      assert {:ok, %{text: "[REDACTED][REDACTED]"}} =
+               Obscura.anonymize(text, spans, operators: operators)
+    end
+
+    for op <- [%{type: :mask}, %{type: :hash}, %{type: :replace}] do
+      operators = %{street_address: custom, us_ssn: op}
+
+      assert {:ok, %{items: [prefix, ssn, suffix]}} =
+               Obscura.anonymize(text, spans, operators: operators)
+
+      assert {prefix.operator, ssn.operator, suffix.operator} == {:replace, op.type, :replace}
+    end
+
+    for op <- [%{type: :mask, keep_last: 4}, %{type: :hash}] do
+      operators = %{default: op, us_ssn: custom}
+      assert {:ok, %{items: [item]}} = Obscura.anonymize(text, spans, operators: operators)
+      assert item.operator == op.type
+      if op.type == :mask, do: assert(item.replacement == String.duplicate("*", byte_size(text)))
+    end
+
+    refute_received {:custom_called, _}
+  end
+
+  test "crossing or coincident callbacks cannot consume or expose default token bytes" do
+    assert {:ok, vault} = Memory.start_link()
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "full", test_pid: self()}
+    }
+
+    opts = [operators: %{default: %{type: :pseudonymize}, person: custom}, vault: vault]
+
+    for {person, text, start, expected} <- [
+          {span(:person, 0, 11), "123-45-6789", 0, "123-45-6789"},
+          {span(:person, 0, 7), "abc123-45-6789", 3, "[REDACTED]123-45-6789"}
+        ] do
+      spans = [person, span(:us_ssn, start, byte_size(text))]
+      assert {:ok, result} = Obscura.anonymize(text, spans, opts)
+      refute result.text =~ "123-45-6789"
+      assert List.last(result.items).operator == :pseudonymize
+      refute_received {:custom_called, _}
+      assert {:ok, ^expected} = Obscura.rehydrate(result.text, vault: vault)
+    end
+  end
+
+  test "crossing detections never send fragments to a custom callback" do
+    spans = [span(:person, 0, 9), span(:email, 6, 22)]
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "full", test_pid: self()}
+    }
+
+    assert {:ok, %{text: "[REDACTED]<full:16>"}} =
+             Obscura.anonymize("Alice jane@example.com", spans, operators: %{default: custom})
+
+    assert_received {:custom_called, %{entity: :email}}
+    refute_received {:custom_called, _}
   end
 
   test "replace and redact validate options and preserve valid behavior" do

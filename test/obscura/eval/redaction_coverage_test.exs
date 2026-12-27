@@ -5,20 +5,22 @@ defmodule Obscura.Eval.RedactionCoverageTest do
   alias Obscura.Eval.RedactionCoverage
   alias Obscura.Recognizer.PatternDefinition
 
-  test "scores only replacements that survive anonymizer conflict resolution" do
-    # The longer candidate wins. The shorter candidate would have hidden the last two bytes.
+  test "default redaction covers both tails of crossing detections" do
     text = "abcdefghi"
     runtime = pattern_runtime([{:person, ~r/abcdef/}, {:location, ~r/efgh/}])
     assert {:ok, [_, _]} = Obscura.analyze(text, profile: runtime)
-    assert {:ok, %{text: "[REDACTED]ghi"}} = Obscura.redact(text, profile: runtime)
+    assert {:ok, %{text: "[REDACTED]i"}} = Obscura.redact(text, profile: runtime)
+
+    assert {:ok, %{text: "[REDACTED][REDACTED]i"}} =
+             Obscura.redact(text, profile: runtime, conflict_strategy: :prefer_longer)
 
     sample = %{text: text, spans: [span(:location, 4, 8), span(:person, 6, 8)]}
     assert {:ok, result} = RedactionCoverage.run([sample], runtime)
-    assert result.total == %{total: 2, fully_covered: 0, partially_covered: 1, exposed: 1}
-    assert result.per_entity.location.partially_covered == 1
-    assert result.per_entity.person.exposed == 1
-    assert result.documents_with_uncovered_pii == 1
-    assert result.replaced_bytes == 6
+    assert result.total == %{total: 2, fully_covered: 2, partially_covered: 0, exposed: 0}
+    assert result.per_entity.location.fully_covered == 1
+    assert result.per_entity.person.fully_covered == 1
+    assert result.documents_with_uncovered_pii == 0
+    assert result.replaced_bytes == 8
     assert result.replaced_bytes_outside_annotations == 4
   end
 
@@ -79,6 +81,35 @@ defmodule Obscura.Eval.RedactionCoverageTest do
     assert_raise ArgumentError, fn ->
       RedactionCoverage.score([span(:phone, 0, 4)], [%{item(0, 4) | operator: :mask}])
     end
+  end
+
+  test "strict precision counts offset and label errors even when the bytes are covered" do
+    runtime = pattern_runtime([{:person, ~r/Anna|Jo|Lee/}, {:location, ~r/Tokyo/}])
+
+    sample = %{
+      text: "Anna Jo Lee",
+      spans: [span(:person, 0, 4), span(:person, 5, 6), span(:location, 8, 11)]
+    }
+
+    assert {:ok, metrics} = RedactionCoverage.precision([sample], runtime, [:person, :location])
+    assert metrics.true_positives == 1
+    assert metrics.offset_mismatches == 1
+    assert metrics.wrong_entity_type == 1
+    assert metrics.total_predicted_spans == 3
+    assert metrics.strict_precision == 1 / 3
+    assert metrics.compatibility_precision == 1.0
+    refute Jason.encode!(metrics) =~ "Anna"
+  end
+
+  test "precision leaves empty denominators undefined and fails on invalid inputs" do
+    {:ok, runtime} = Obscura.Profile.prepare(:fast)
+    samples = [%{text: "Call 202-555-0188", spans: []}]
+
+    assert {:ok, %{strict_precision: nil, total_predicted_spans: 0}} =
+             RedactionCoverage.precision(samples, runtime, [:email])
+
+    assert {:error, :analysis_failed} =
+             RedactionCoverage.precision([%{text: <<255>>, spans: []}], runtime, [:email])
   end
 
   property "interval coverage agrees with the set of replaced bytes, including duplicates" do

@@ -11,6 +11,13 @@ and have not been promoted into the release manifest.
 
 ## Results
 
+The [hybrid rule and overlap comparison](hybrid-comparison.md) covers the
+updated profiles and the precision tradeoff. The [performance comparison](performance.md)
+measures end-to-end latency, throughput and memory against main. The tables
+below describe the original baseline.
+
+### Original baseline
+
 Across 2,648 documents, `:efficient` fully covered the most annotations and
 left the fewest completely exposed. Even with that profile, 1,444 documents
 contained at least one partially covered or exposed annotation. The pooled
@@ -104,6 +111,15 @@ is harmless. Only full placeholder replacement is scored. Masking with
 retained characters and arbitrary custom operators require different scoring.
 
 ## Reproduce
+
+Pass `--with-precision` to also call `Obscura.analyze/2` with the eight
+shared labels explicitly requested. This adds a second pass over the same
+documents. The `common_precision` field reports exact type and byte matches
+divided by **all predictions** as `strict_precision`. The repository's
+`compatibility_precision` divides those matches by matches plus false
+positives, accounting for wrong labels and offset mismatches separately.
+An empty denominator yields `null`. Pool counts before dividing across
+datasets. Coverage continues to use the default redaction scope.
 
 From the repository root, a dependency-light run on the two committed
 snapshots needs no models or network access.

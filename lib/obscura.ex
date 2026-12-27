@@ -137,9 +137,7 @@ defmodule Obscura do
         :telemetry
       ])
 
-    with {:ok, results} <- analyze(input, analyze_opts) do
-      anonymize(input, results, anonymize_opts)
-    end
+    Anonymizer.Engine.redact(input, analyze_opts, anonymize_opts)
   end
 
   def redact(input, opts) when is_list(opts) do

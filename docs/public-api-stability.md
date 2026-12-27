@@ -293,11 +293,32 @@ minor release may return a structured configuration error after deprecation.
 
 ### Anonymize And Redact
 
-`anonymize/3` accepts `:operators` (default built-ins), `:conflict_strategy`
-(default `:aggressive`), `:merge_whitespace` (default `false`), `:vault`, token
+`anonymize/3` accepts `:operators` (default built-ins), `:conflict_strategy`,
+`:merge_whitespace` (default `false`), `:vault`, token
 formatting options, and `:telemetry`. `redact/2` combines analyzer and
-anonymizer options. Operator collections and operator-specific options are
-strict; unknown keys are errors.
+anonymizer options. Deletions take precedence over masks, pseudonyms,
+hashes and callbacks, including when a conflict policy selects a winner.
+If splitting a span changes the winner, `[REDACTED]` covers any gaps
+in the original winner's range.
+Overlapping pseudonyms, callbacks and less restrictive masks cannot
+override a hash, an entity-specific replacement or a stricter mask.
+The default replacement also protects independent identifiers contained
+in a broader span, such as an SSN inside a street address.
+Nested pseudonyms use their configured vaults, including a vault inherited
+from the default operator. A custom operator on an identifier inside a
+pseudonymized span receives the complete identifier. The enclosing vault
+receives only the surrounding text. A partial street address mask also
+respects a custom operator on a separately detected following field.
+When a nested location is ambiguous, a configured street address can
+cause a fallback partial mask, callback or vault to be replaced with
+a non-reversible placeholder for that location.
+Unresolved overlaps between different vaults or different callback
+configurations return `:overlapping_spans` before any writes or callbacks
+for that string.
+By default, groups using only `:replace` and `:redact` merge into one range.
+See [conflict resolution](recognizers.md#conflict-resolution)
+for explicit policies and the `:overlapping_spans` error.
+Unknown operator keys are errors.
 
 ### Structured Data
 

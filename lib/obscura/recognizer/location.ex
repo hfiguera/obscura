@@ -10,9 +10,11 @@ defmodule Obscura.Recognizer.Location do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Postal
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
-  @inline_address ~r/address:\s*\d+\s+.+?\s*,\s*([^\n,]+)\s*$/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
   @lives_at_city ~r/\blives at\s+\d+\s+[^,\n]+,\s*([^\n,]+)/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+\d+\s+.+?\n\?\?\?\s+(?:Apt\.|Suite)\s+\d+\n\?\?\?\s+([^\n]+)\n\?\?\?\s+([^\s]+)\s+\d{5}\s*\z/isu
@@ -39,9 +41,9 @@ defmodule Obscura.Recognizer.Location do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) == :deterministic_plus do
+    if Deterministic.enabled?(opts, :location) do
       capture_results(text, @billing_address, :address_city, opts) ++
-        capture_results(text, @inline_address, :inline_address_city, opts) ++
+        postal_results(text, opts) ++
         capture_results(text, @travel_destination, :travel_destination, opts) ++
         capture_results(text, @lives_at_city, :lives_at_city, opts) ++
         prefixed_contact_block_results(text, opts) ++
@@ -59,6 +61,18 @@ defmodule Obscura.Recognizer.Location do
     else
       []
     end
+  end
+
+  defp postal_results(text, opts) do
+    cities =
+      for %{city: %{} = city} <- Postal.inline_records(text),
+          do: postal_result(text, city, :inline_address_city, opts)
+
+    cities ++ Enum.map(Postal.locations(text), &postal_result(text, &1, :location_field, opts))
+  end
+
+  defp postal_result(text, field, pattern, opts) do
+    text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
   end
 
   defp prefixed_contact_block_results(text, opts) do
@@ -111,7 +125,11 @@ defmodule Obscura.Recognizer.Location do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  defp result(text, {start, byte_length}, pattern, opts) do
+  defp result(text, span, pattern, opts) do
+    postal_result(text, Postal.capture(text, span, :location), pattern, opts)
+  end
+
+  defp build_result(text, {start, byte_length}, pattern, opts) do
     %Result{
       entity: :location,
       start: start,

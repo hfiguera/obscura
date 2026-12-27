@@ -7,11 +7,15 @@ defmodule RedactionCoverageBenchmark do
 
   def main(args) do
     {opts, []} =
-      OptionParser.parse!(args, strict: [profile: :keep, dataset: :keep, output: :string])
+      OptionParser.parse!(args,
+        strict: [profile: :keep, dataset: :keep, output: :string, with_precision: :boolean]
+      )
 
     profiles = select(opts, :profile, Profile.names())
     datasets = select(opts, :dataset, Dataset.names()) |> Enum.map(&load!/1)
     output = Keyword.get(opts, :output, "eval/reports/redaction-coverage.json")
+
+    precision? = Keyword.get(opts, :with_precision, false)
 
     report = %{
       schema_version: 1,
@@ -21,7 +25,7 @@ defmodule RedactionCoverageBenchmark do
       otp: System.otp_release(),
       architecture: to_string(:erlang.system_info(:system_architecture)),
       datasets: Map.new(datasets, &{&1.name, dataset_metadata(&1)}),
-      profiles: Map.new(profiles, &{&1, measure(&1, datasets)})
+      profiles: Map.new(profiles, &{&1, measure(&1, datasets, precision?)})
     }
 
     File.mkdir_p!(Path.dirname(output))
@@ -62,7 +66,7 @@ defmodule RedactionCoverageBenchmark do
     |> Map.put("common_entities", data.selection["entity_policy"]["entities"])
   end
 
-  defp measure(profile, datasets) do
+  defp measure(profile, datasets, precision?) do
     IO.puts("Preparing #{profile} offline")
 
     case Profile.prepare(profile, offline: true, emily_fallback: :raise) do
@@ -72,7 +76,7 @@ defmodule RedactionCoverageBenchmark do
             implementation: runtime.implementation_profile,
             requested_entities: Keyword.fetch!(runtime.analyzer_options, :entities),
             runtime: runtime_metadata(runtime),
-            results: Map.new(datasets, &{&1.name, measure_dataset(runtime, &1)})
+            results: Map.new(datasets, &{&1.name, measure_dataset(runtime, &1, precision?)})
           }
         after
           if runtime.resources[:spacy], do: Obscura.Spacy.Serving.stop(runtime.resources.spacy)
@@ -83,14 +87,26 @@ defmodule RedactionCoverageBenchmark do
     end
   end
 
-  defp measure_dataset(runtime, data) do
+  defp measure_dataset(runtime, data, precision?) do
     IO.puts("Redacting #{length(data.samples)} documents in #{data.name} with #{runtime.profile}")
 
     case RedactionCoverage.run(data.samples, runtime) do
       {:ok, result} ->
         common = Enum.map(data.selection["entity_policy"]["entities"], &String.to_existing_atom/1)
         IO.inspect(result.total, label: "#{runtime.profile} #{data.name}")
-        Map.put(result, :common_entities, RedactionCoverage.subset(result, common))
+        coverage = Map.put(result, :common_entities, RedactionCoverage.subset(result, common))
+
+        if precision? do
+          case RedactionCoverage.precision(data.samples, runtime, common) do
+            {:ok, metrics} ->
+              Map.put(coverage, :common_precision, metrics)
+
+            {:error, _reason} ->
+              Mix.raise("Analysis failed for #{runtime.profile} on #{data.name}")
+          end
+        else
+          coverage
+        end
 
       {:error, _reason} ->
         Mix.raise("Redaction failed for #{runtime.profile} on #{data.name}")

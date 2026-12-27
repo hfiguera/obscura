@@ -8,6 +8,7 @@ defmodule Obscura.Recognizer.DateTime do
 
   @behaviour Obscura.Recognizer
 
+  alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
   alias Obscura.Recognizer.SpanHelpers
 
@@ -36,12 +37,7 @@ defmodule Obscura.Recognizer.DateTime do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) in [
-         :deterministic_plus,
-         :hybrid_gliner_ortex,
-         :hybrid_gliner_urchade,
-         :hybrid_gliner_urchade_native
-       ] do
+    if Deterministic.enabled?(opts, :date_time) do
       Enum.flat_map(@patterns, fn {pattern, regex} ->
         Pattern.scan(text, regex,
           entity: :date_time,
