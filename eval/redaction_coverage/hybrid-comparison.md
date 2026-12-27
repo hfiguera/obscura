@@ -41,7 +41,7 @@ each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
 The follow-up fixes for wrapped names, operator precedence and vault
-routing after `7eaebde`, `029f6b0`, `21491de`, `af5e413` and `46ac987`
+routing after `7eaebde`, `029f6b0`, `21491de`, `af5e413`, `46ac987` and `9712dbd`
 preserved the coverage category of every annotation and the exact-span
 precision of all four profiles.
 
@@ -66,6 +66,12 @@ four profiles, four identifiers, two address operators, two ways to
 configure them and three conflict policies kept the identifier in its
 assigned vault and hid its suffix. In 24 address checks, Denver and
 London yielded distinct tokens that restored the complete address.
+
+With the identifier vault configured as the default, 96 more checks
+covered enclosing address tokens and partial masks. Another 96 checked
+callbacks on either the identifier or the address. In 144 checks across
+all four profiles, a separately labeled location stayed out of the
+address vault under default replacement, masking and hashing.
 
 ## Exact-span precision
 

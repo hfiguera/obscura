@@ -21,10 +21,14 @@ All notable changes to Obscura are documented in this file.
   The default replacement also protects an SSN inside a street address.
 - Fixed email token collisions caused by masking or hashing a dotted
   username as a separate domain. Restoring the token recovers the full email.
-- Routed nested identifiers to their assigned vaults. An enclosing partial
-  mask can no longer expose a tokenized identifier's suffix.
+- Routed nested identifiers to their assigned vaults, including the default
+  vault. An enclosing partial mask can no longer expose a tokenized
+  identifier's suffix.
+- Preserved custom callbacks on identifiers inside pseudonymized addresses.
+  Only the callback receives the original identifier.
 - Preserved distinct address tokens when a default mask or hash also
-  matches the city inside the address.
+  matches the city inside the address. Separately labeled locations such
+  as a birthplace or destination keep their own operator.
 - Fixed a crash when `merge_whitespace: true` joins the remaining pieces
   of two groups of overlapping detections.
 - Fixed masking when a name overlaps an email or contains a domain.

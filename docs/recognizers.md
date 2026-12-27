@@ -245,15 +245,24 @@ identifier. For example, `Alice.Smith` in `Alice.Smith@example.com` looks
 like a domain. A default mask or hash leaves the whole email available
 to its pseudonym operator, so distinct usernames get distinct tokens.
 When a street address is pseudonymized, a default placeholder, mask or
-hash also keeps the city with the street address.
+hash keeps the city with the street address. For example, restoring the
+address in `Address: 123 Oak Street, Denver | Birthplace: Toronto` with
+the default placeholder recovers Denver and leaves Toronto redacted.
+The location rule recognizes `Birthplace`, `Country` and `Destination`
+fields after a pipe, semicolon or comma.
 An explicit domain or location operator still applies, and deletions
 retain priority.
 
-An entity-specific pseudonym uses its assigned vault. If a street address
-contains a separately tokenized SSN, the address vault receives only the
-surrounding text. An enclosing partial mask cannot reveal the SSN's last
-digits. When a mask crosses a token boundary and neither span contains
-the other, the mask hides its full range and the token covers the rest.
+If a street address contains a separately tokenized SSN, the address
+vault receives only the surrounding text. This also applies when the SSN
+inherits its vault from the default operator. A custom operator on the SSN
+receives the whole SSN and its output stays in place when the address is
+restored. In the reverse case, an address callback never receives a nested
+SSN assigned to a vault.
+
+An enclosing partial mask cannot reveal a tokenized SSN's last digits.
+When a mask crosses a token boundary and neither span contains the other,
+the mask hides its full range and the token covers the rest.
 
 If two different vaults still claim the same bytes after nested tokens
 and protected ranges are separated, the anonymizer returns

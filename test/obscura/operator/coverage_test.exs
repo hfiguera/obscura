@@ -331,6 +331,32 @@ defmodule Obscura.Anonymizer.CoverageTest do
     end
   end
 
+  test "an inherited token splits an enclosing vault span in either input order" do
+    text = "é123-45-6789東京"
+    spans = [span(:street_address, 0, byte_size(text)), span(:us_ssn, 2, 13)]
+    assert {:ok, addresses} = Memory.start_link()
+    assert {:ok, restricted} = Memory.start_link()
+
+    operators = %{
+      default: %{type: :pseudonymize, vault: restricted},
+      street_address: %{type: :pseudonymize, vault: addresses}
+    }
+
+    for input <- [spans, Enum.reverse(spans)], policy <- [:none, :prefer_longer, :aggressive] do
+      opts = [operators: operators, conflict_strategy: policy]
+
+      assert {:ok, %{items: [left, ssn, right], text: safe}} =
+               Obscura.anonymize(text, input, opts)
+
+      assert {:ok, %{value: "é"}} = Vault.lookup_token(addresses, left.replacement)
+      assert {:ok, %{value: "東京"}} = Vault.lookup_token(addresses, right.replacement)
+      assert {:ok, %{value: "123-45-6789"}} = Vault.lookup_token(restricted, ssn.replacement)
+      assert {:ok, partial} = Obscura.rehydrate(safe, vault: addresses)
+      assert partial == "é" <> ssn.replacement <> "東京"
+      assert {:ok, ^text} = Obscura.rehydrate(partial, vault: restricted)
+    end
+  end
+
   test "a crossing mask hides the shared bytes and keeps them out of the token" do
     assert {:ok, vault} = Memory.start_link()
     operators = %{street_address: %{type: :mask, keep_last: 4}, us_ssn: %{type: :pseudonymize}}

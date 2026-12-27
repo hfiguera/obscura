@@ -6,6 +6,17 @@ defmodule Obscura.Profile.HybridRulesTest do
   alias Obscura.Vault
   alias Obscura.Vault.Memory
 
+  defmodule PrivateField do
+    @behaviour Obscura.Operator.Custom
+
+    @impl true
+    def apply(value, context, options) do
+      send(options.pid, {:private_field, context.entity, value})
+      {:ok, "[PRIVATE]"}
+    end
+  end
+
+  defp options(:fast), do: [profile: :fast]
   defp options(:balanced), do: [profile: :balanced, serving: FakeServing.new([])]
 
   defp options(:accurate) do
@@ -331,13 +342,19 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert {:ok, "Address: 123 Oak Street, [CITY]"} = Obscura.rehydrate(result.text, vault: vault)
   end
 
+  defp address_routes(entity) do
+    [{:default, entity}, {:street_address, entity}, {:street_address, :default}]
+  end
+
   test "nested identifiers go only to their assigned vault" do
     for profile <- [:balanced, :accurate],
-        outer <- [:default, :street_address],
         {entity, label, secret} <- [
           {:us_ssn, "SSN", "123-45-6789"},
-          {:phone, "Phone", "202-555-0188"}
+          {:phone, "Phone", "202-555-0188"},
+          {:credit_card, "Card", "4111 1111 1111 1111"},
+          {:email, "Email", "alice@example.com"}
         ],
+        {outer, inner} <- address_routes(entity),
         policy <- [[], [conflict_strategy: :prefer_longer]] do
       assert {:ok, addresses} = Memory.start_link()
       assert {:ok, restricted} = Memory.start_link()
@@ -346,7 +363,7 @@ defmodule Obscura.Profile.HybridRulesTest do
 
       operators = %{
         outer => %{type: :pseudonymize, vault: addresses},
-        entity => %{type: :pseudonymize, vault: restricted}
+        inner => %{type: :pseudonymize, vault: restricted}
       }
 
       opts = [operators: operators] ++ options(profile) ++ policy
@@ -369,16 +386,108 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
-  test "an enclosing mask cannot reveal a pseudonymized identifier's suffix" do
+  test "the callback receives the whole nested identifier and the vault receives only the prefix" do
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+
     for profile <- [:balanced, :accurate],
-        outer <- [:default, :street_address],
+        outer <- [:street_address, :default],
         {entity, label, secret} <- [
           {:us_ssn, "SSN", "123-45-6789"},
           {:phone, "Phone", "202-555-0188"}
-        ] do
+        ],
+        policy <- [[], [conflict_strategy: :prefer_longer]] do
       assert {:ok, vault} = Memory.start_link()
       prefix = "123 Oak Street | #{label}: "
-      operators = %{outer => %{type: :mask, keep_last: 4}, entity => %{type: :pseudonymize}}
+      operators = %{outer => %{type: :pseudonymize}, entity => custom}
+      opts = [operators: operators, vault: vault] ++ policy ++ options(profile)
+      assert {:ok, result} = Obscura.redact("Address: " <> prefix <> secret, opts)
+      assert_received {:private_field, ^entity, ^secret}
+      refute_received {:private_field, _, _}
+      assert [address, %{operator: :custom, replacement: "[PRIVATE]"}] = result.items
+      assert {:ok, %{value: ^prefix}} = Vault.lookup_token(vault, address.replacement)
+      assert {:ok, restored} = Obscura.rehydrate(result.text, vault: vault)
+      assert restored == "Address: " <> prefix <> "[PRIVATE]"
+    end
+  end
+
+  test "an address callback cannot read an identifier using the default vault" do
+    assert {:ok, vault} = Memory.start_link()
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+    operators = %{default: %{type: :pseudonymize}, street_address: custom}
+    text = "Address: 123 Oak Street | SSN: 123-45-6789"
+    opts = [operators: operators, vault: vault] ++ options(:accurate)
+    assert {:ok, result} = Obscura.redact(text, opts)
+    refute_received {:private_field, _, _}
+    assert [%{operator: :replace}, %{entity: :us_ssn, replacement: token}] = result.items
+    assert {:ok, %{value: "123-45-6789"}} = Vault.lookup_token(vault, token)
+  end
+
+  test "a separately labeled location stays out of the street address vault" do
+    for {separator, label, city} <- [
+          {" | ", "Birthplace", "Toronto"},
+          {" | ", "Where", "Denver"},
+          {"; ", "Destination", "London"},
+          {", ", "Country", "France"}
+        ],
+        default <- [:replace, :mask, :hash],
+        profile <- [:balanced, :accurate, :fast] do
+      assert {:ok, vault} = Memory.start_link()
+      prefix = "123 Oak Street" <> separator <> label <> ": "
+      text = "Address: " <> prefix <> city
+
+      operators = %{default: %{type: default}, street_address: %{type: :pseudonymize}}
+      opts = [operators: operators, vault: vault, include_text: false] ++ options(profile)
+
+      assert {:ok, result} = Obscura.redact(text, opts)
+      assert [address, %{entity: :location, operator: ^default}] = result.items
+      assert {:ok, %{value: ^prefix}} = Vault.lookup_token(vault, address.replacement)
+      assert {:ok, restored} = Obscura.rehydrate(result.text, vault: vault)
+      refute restored =~ city
+    end
+  end
+
+  test "a model location after a field label is independent of the preceding address city" do
+    assert {:ok, vault} = Memory.start_link()
+    prefix = "123 Oak Street, Denver | Hometown: "
+    text = "Address: " <> prefix <> "Toronto"
+
+    serving =
+      FakeServing.new([
+        %{label: "LOC", start: 25, end: 31, score: 0.99},
+        %{label: "LOC", start: byte_size(text) - 7, end: byte_size(text), score: 0.99}
+      ])
+
+    opts = [
+      profile: :balanced,
+      serving: serving,
+      vault: vault,
+      include_text: false,
+      operators: %{street_address: %{type: :pseudonymize}}
+    ]
+
+    assert {:ok, result} = Obscura.redact(text, opts)
+    assert [address, %{entity: :location, replacement: "[REDACTED]"}] = result.items
+    assert {:ok, %{value: ^prefix}} = Vault.lookup_token(vault, address.replacement)
+
+    assert {:ok, "Address: 123 Oak Street, Denver | Hometown: [REDACTED]"} =
+             Obscura.rehydrate(result.text, vault: vault)
+  end
+
+  test "an enclosing mask cannot reveal a pseudonymized identifier's suffix" do
+    for profile <- [:balanced, :accurate],
+        {entity, label, secret} <- [
+          {:us_ssn, "SSN", "123-45-6789"},
+          {:phone, "Phone", "202-555-0188"}
+        ],
+        {outer, inner} <- address_routes(entity) do
+      assert {:ok, vault} = Memory.start_link()
+      prefix = "123 Oak Street | #{label}: "
+
+      operators = %{
+        outer => %{type: :mask, keep_last: 4},
+        inner => %{type: :pseudonymize}
+      }
+
       opts = [operators: operators, vault: vault] ++ options(profile)
       assert {:ok, result} = Obscura.redact("Address: " <> prefix <> secret, opts)
       refute result.text =~ String.slice(secret, -4, 4)

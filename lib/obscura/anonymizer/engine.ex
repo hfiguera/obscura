@@ -146,7 +146,7 @@ defmodule Obscura.Anonymizer.Engine do
     merge? = Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
 
     strategy = conflict_strategy(operators, opts, :implicit)
-    spans = Coverage.protect_spans(spans, operators, strategy)
+    spans = Coverage.protect_spans(spans, text, operators, strategy)
 
     with :ok <- Coverage.validate_vaults(spans, operators, Keyword.get(opts, :vault)) do
       select_spans(spans, text, operators, strategy, merge?)

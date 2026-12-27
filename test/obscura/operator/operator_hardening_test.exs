@@ -5,6 +5,7 @@ defmodule Obscura.OperatorHardeningTest do
   alias Obscura.Anonymizer.Error
   alias Obscura.Anonymizer.Operator
   alias Obscura.Operator.Hash
+  alias Obscura.Vault.Memory
 
   defmodule SuccessfulCustom do
     @behaviour Obscura.Operator.Custom
@@ -166,7 +167,37 @@ defmodule Obscura.OperatorHardeningTest do
       assert {prefix.operator, ssn.operator, suffix.operator} == {:replace, op.type, :replace}
     end
 
+    for op <- [%{type: :mask, keep_last: 4}, %{type: :hash}] do
+      operators = %{default: op, us_ssn: custom}
+      assert {:ok, %{items: [item]}} = Obscura.anonymize(text, spans, operators: operators)
+      assert item.operator == op.type
+    end
+
     refute_received {:custom_called, _}
+  end
+
+  test "crossing or coincident callbacks cannot consume or expose default token bytes" do
+    assert {:ok, vault} = Memory.start_link()
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "full", test_pid: self()}
+    }
+
+    opts = [operators: %{default: %{type: :pseudonymize}, person: custom}, vault: vault]
+
+    for {person, text, start, expected} <- [
+          {span(:person, 0, 11), "123-45-6789", 0, "123-45-6789"},
+          {span(:person, 0, 7), "abc123-45-6789", 3, "[REDACTED]123-45-6789"}
+        ] do
+      spans = [person, span(:us_ssn, start, byte_size(text))]
+      assert {:ok, result} = Obscura.anonymize(text, spans, opts)
+      refute result.text =~ "123-45-6789"
+      assert List.last(result.items).operator == :pseudonymize
+      refute_received {:custom_called, _}
+      assert {:ok, ^expected} = Obscura.rehydrate(result.text, vault: vault)
+    end
   end
 
   test "crossing detections never send fragments to a custom callback" do
