@@ -14,6 +14,26 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     end
   end
 
+  defmodule InlineText do
+    def token_classification(:model_info, :tokenizer, opts) do
+      owner = self()
+      key = {:sequence_length, opts[:compile][:sequence_length]}
+
+      Nx.Serving.new(
+        fn batch_key, options ->
+          send(owner, {:compiled, batch_key, options})
+          Nx.Defn.jit(&Function.identity/1, compiler: Nx.Defn.Evaluator)
+        end,
+        opts[:defn_options]
+      )
+      |> Nx.Serving.process_options(batch_keys: [key])
+      |> Nx.Serving.client_preprocessing(fn value ->
+        batch = [Nx.tensor(value)] |> Nx.Batch.stack() |> Nx.Batch.key(key)
+        {batch, :input}
+      end)
+    end
+  end
+
   defmodule OfflineMissBumblebee do
     def load_model(_repository, _opts) do
       {:error, "could not find file in local cache and outgoing traffic is disabled"}
@@ -43,6 +63,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:error, {:missing_optional_dependency, :nx}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                dependency_checker: fn _module -> false end,
                telemetry: false
              )
@@ -52,6 +73,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:error, {:missing_optional_dependency, :bumblebee}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                dependency_checker: fn
                  Nx.Serving -> true
                  _module -> false
@@ -101,6 +123,61 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert serving.backend == :emily
     assert {:fake_serving, opts} = serving.serving
     assert opts[:defn_options] == [compiler: Emily.Compiler]
+  end
+
+  test "fixed-shape Emily compilation belongs to the serving and is shared across callers" do
+    serving = inline_serving(Emily.Compiler)
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: Emily.Compiler]}
+
+    tasks = for i <- 1..4, do: Task.async(fn -> Nx.Serving.run(serving, i) end)
+    assert Enum.map(Task.await_many(tasks), &Nx.to_flat_list/1) == [[1], [2], [3], [4]]
+    refute_received {:compiled, _, _}
+
+    inline_serving(Emily.Compiler)
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: Emily.Compiler]}
+  end
+
+  test "changing compiler options bypasses the prepared Emily function" do
+    serving = inline_serving(Emily.Compiler)
+    assert_received {:compiled, _, _}
+    changed = Nx.Serving.defn_options(serving, compiler: Nx.Defn.Evaluator)
+    assert Nx.to_flat_list(Nx.Serving.run(changed, 7)) == [7]
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: Nx.Defn.Evaluator]}
+  end
+
+  test "an unexpected sequence length uses the original initializer" do
+    serving = inline_serving(Emily.Compiler)
+    assert_received {:compiled, {:sequence_length, 128}, _}
+
+    changed =
+      Nx.Serving.client_preprocessing(serving, fn value ->
+        batch = [Nx.tensor(value)] |> Nx.Batch.stack() |> Nx.Batch.key({:sequence_length, 32})
+        {batch, :input}
+      end)
+
+    assert Nx.to_flat_list(Nx.Serving.run(changed, 9)) == [9]
+    assert_received {:compiled, {:sequence_length, 32}, [compiler: Emily.Compiler]}
+  end
+
+  test "other compilers keep their normal inline initialization" do
+    serving = inline_serving(Nx.Defn.Evaluator)
+    refute_received {:compiled, _, _}
+    assert Nx.to_flat_list(Nx.Serving.run(serving, 5)) == [5]
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: Nx.Defn.Evaluator]}
+  end
+
+  defp inline_serving(compiler) do
+    {:ok, model} =
+      Serving.build(
+        real_model_backend: :default,
+        dependency_checker: fn _ -> true end,
+        bumblebee_module: FakeBumblebee,
+        bumblebee_text_module: InlineText,
+        defn_options: [compiler: compiler],
+        telemetry: false
+      )
+
+    model.serving
   end
 
   test "explicit Emily backend fails safely when Emily is unavailable" do

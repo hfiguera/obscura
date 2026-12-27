@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Compile fixed-shape NER models once during profile preparation with the
+  default Emily compiler options. This avoids recompiling the model on
+  each `:balanced` and `:accurate` request.
 - Migrate the optional model stack to Nx 1.1, Bumblebee 0.8 and Safetensors
   0.2. Hosts using model profiles must update their Nx dependencies together.
   The tested accelerators are EXLA 1.1 and Emily 1.4. GLiNER users need the
