@@ -53,8 +53,9 @@ formatting, warnings, unit/fixture behavior, authoritative manifest integrity,
 static analysis, and documentation. Each compatibility lane compiles with
 warnings as errors, runs the ordinary test suite, and verifies documentation
 links. The minimum lane also compiles and smoke-tests the unpacked Hex package.
-The unused dependency check fetches all conditional dependencies so Mix can
-inspect their transitive dependencies. This workflow skips model downloads
+The unused dependency check resolves all conditional dependencies with
+`--check-locked` so enabling the accelerators cannot silently change the
+audited Nx version. This workflow skips model downloads
 and does not compile or run EXLA, Emily, or Ortex.
 
 Local equivalent:

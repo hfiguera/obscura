@@ -18,7 +18,7 @@ defmodule Obscura.CIAliasesTest do
     end
   end
 
-  test "unused dependency check fetches the conditional dependency union first" do
+  test "unused dependency check fetches the conditional graph without changing the lockfile" do
     aliases = Obscura.MixProject.project() |> Keyword.fetch!(:aliases)
 
     assert [fetch, check] = Keyword.fetch!(aliases, :"deps.check_unused")
@@ -30,7 +30,7 @@ defmodule Obscura.CIAliasesTest do
       assert String.contains?(command, "OBSCURA_GLINER_ORTEX=1")
     end
 
-    assert String.ends_with?(fetch, "mix deps.get --only test")
+    assert String.ends_with?(fetch, "mix deps.get --only test --check-locked")
     assert String.ends_with?(check, "mix deps.unlock --check-unused")
   end
 end

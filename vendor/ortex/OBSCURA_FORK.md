@@ -16,6 +16,9 @@ The fork preserves the original API and adds:
 - CoreML `ModelFormat`, `MLComputeUnits`, `RequireStaticInputShapes`, and
   `EnableOnSubgraphs` options
 - `Ortex.end_profiling/1`
+- Nx 1.1 backend support for bounded reads, copying and resource lifetime.
+  Tensor types outside the native implementation are rejected before the
+  call into Rust.
 
 Keep changes limited to those capabilities so a future upstream Ortex release
 can replace this fork without changing Obscura's recognizer API.

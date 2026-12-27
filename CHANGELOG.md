@@ -4,6 +4,14 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Migrate the optional model stack to Nx 1.1, Bumblebee 0.8 and Safetensors
+  0.2. Hosts using model profiles must update their Nx dependencies together.
+  The tested accelerators are EXLA 1.1 and Emily 1.4. GLiNER users need the
+  Nx 1.x compatible Ortex fork described in the
+  [optional dependency guide](docs/optional-dependencies-and-assets.md).
+- Honor element limits when reading Ortex tensors, support copying and
+  deallocation, and reject unsupported element types before native conversion.
+  Check the complete optional dependency graph against the lockfile in CI.
 - Update the optional `ex_phone_number` parser to 0.4.12. Skip numeric
   timestamps before phone validation so a nearby phone label cannot turn
   a date and hour into a phone match.
