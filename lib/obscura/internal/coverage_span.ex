@@ -25,6 +25,42 @@ defmodule Obscura.Internal.CoverageSpan do
   defp boundary?(text, pos),
     do: pos == byte_size(text) or :binary.at(text, pos) not in 128..191
 
+  # Keep requests on their own result whenever possible. A conflict may
+  # discard the parent, in which case the overlapping winner carries its
+  # coverage. These ranges never affect confidence, labels or ownership.
+  def retain([], _), do: []
+
+  def retain(winners, accepted) do
+    requests = Enum.reject(accepted, &(&1.coverage == []))
+
+    if requests == [] or length(winners) == length(accepted) do
+      winners
+    else
+      keys = MapSet.new(winners, &key/1)
+      by_winner = Enum.group_by(requests, &carrier(&1, keys, winners), & &1.coverage)
+      Enum.map(winners, &attach(&1, by_winner))
+    end
+  end
+
+  defp key(result), do: {result.byte_start, result.byte_end, result.entity}
+
+  defp carrier(parent, keys, winners) do
+    if MapSet.member?(keys, key(parent)) do
+      key(parent)
+    else
+      # A second conflict may have removed the overlapping winner as
+      # well. Keep the offset-only request on a surviving result.
+      winners |> Enum.find(hd(winners), &Obscura.Conflict.overlaps?(parent, &1)) |> key()
+    end
+  end
+
+  defp attach(result, by_winner) do
+    case Map.fetch(by_winner, key(result)) do
+      {:ok, lists} -> %{result | coverage: union(Enum.concat(lists))}
+      :error -> result
+    end
+  end
+
   def union(ranges) do
     ranges
     |> Enum.sort_by(& &1.byte_start)

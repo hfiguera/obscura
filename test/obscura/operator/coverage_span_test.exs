@@ -54,7 +54,7 @@ defmodule Obscura.Anonymizer.CoverageSpanTest do
     assert {:ok, %{data: %{note: "[REDACTED]-[REDACTED]"}}} = Obscura.redact(%{note: text}, opts)
     assert {:ok, [detected]} = Obscura.analyze(text, opts)
     assert detected.entity == :peer
-    assert {:ok, %{text: "[REDACTED]-secret"}} = Obscura.anonymize(text, [detected])
+    assert {:ok, %{text: "[REDACTED]-[REDACTED]"}} = Obscura.anonymize(text, [detected])
 
     assert {:ok, v} = Vault.Memory.start_link()
 
@@ -69,13 +69,15 @@ defmodule Obscura.Anonymizer.CoverageSpanTest do
     end
   end
 
-  test "coverage follows acceptance but is absent from public detections and supplied spans" do
+  test "accepted requests survive single and batch analysis and plain maps remain literal" do
     parent = %{detection(0, 1, [CoverageSpan.new(2, 4)]) | text: "x"}
     text = "x ç"
     options = opts([parent])
-    assert {:ok, [%{coverage: []}]} = Obscura.analyze(text, options)
-    assert {:ok, [[%{coverage: []}]]} = Obscura.analyze_many([text], options)
-    assert {:ok, %{text: "[REDACTED] ç"}} = Obscura.anonymize(text, [parent])
+    assert {:ok, [result]} = Obscura.analyze(text, options)
+    assert result.coverage == parent.coverage
+    assert {:ok, [[^result]]} = Obscura.analyze_many([text], options)
+    assert {:ok, %{text: "[REDACTED] [REDACTED]"}} = Obscura.anonymize(text, [result])
+    assert {:ok, %{text: "[REDACTED] ç"}} = Obscura.anonymize(text, [Map.from_struct(parent)])
 
     for filter <- [[allow_list: [%{values: ["x"]}]], [score_threshold: 0.9], [entities: [:peer]]] do
       assert {:ok, %{text: ^text}} = Obscura.redact(text, Keyword.merge(options, filter))
@@ -97,6 +99,9 @@ defmodule Obscura.Anonymizer.CoverageSpanTest do
                  "xé",
                  [operators: %{default: probe()}] ++ opts([detection(0, 1, bad)])
                )
+
+      assert {:error, {:invalid_span, :invalid_coverage}} =
+               Obscura.anonymize("xé", [detection(0, 1, bad)], operators: %{default: probe()})
 
       refute_received {:read, _, _}
     end

@@ -13,6 +13,7 @@ defmodule Obscura.Anonymizer.Engine do
   alias Obscura.Conflict
   alias Obscura.Eval.Offset
   alias Obscura.Input
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Telemetry
 
   @default_operators %{
@@ -40,9 +41,8 @@ defmodule Obscura.Anonymizer.Engine do
   def redact(text, analyze_opts, opts) do
     analyze_opts = Coverage.analyzer_options(analyze_opts, opts)
 
-    with {:ok, spans, coverage} <- Analyzer.Engine.analyze_with_coverage(text, analyze_opts) do
-      {spans, coverage} = Privacy.isolate_readers(spans, text, coverage, opts)
-      do_anonymize(text, spans, opts, coverage)
+    with {:ok, spans} <- Analyzer.Engine.analyze(text, analyze_opts) do
+      anonymize(text, spans, opts)
     end
   end
 
@@ -52,7 +52,7 @@ defmodule Obscura.Anonymizer.Engine do
   @spec anonymize(String.t(), [map() | struct()], keyword()) ::
           {:ok, Result.t()} | {:error, term()}
   def anonymize(text, spans, opts) when is_binary(text) and is_list(spans) and is_list(opts) do
-    do_anonymize(text, spans, opts, [])
+    do_anonymize(text, spans, opts)
   end
 
   def anonymize(_text, _spans, _opts) do
@@ -63,14 +63,15 @@ defmodule Obscura.Anonymizer.Engine do
      )}
   end
 
-  defp do_anonymize(text, spans, opts, coverage) do
+  defp do_anonymize(text, spans, opts) do
     start = System.monotonic_time()
     telemetry? = Keyword.get(opts, :telemetry, true)
 
     result =
       with :ok <- Input.validate_text(text),
            {:ok, operators} <- validate_options(opts),
-           {:ok, normalized} <- normalize_spans(text, spans),
+           {:ok, normalized, coverage} <- normalize_spans(text, spans),
+           {normalized, coverage} = Privacy.isolate_readers(normalized, coverage, operators),
            {:ok, resolved} <- resolve_spans(normalized, text, operators, opts, coverage) do
         apply_replacements(Coverage.protect(resolved, coverage), text, operators, opts)
       end
@@ -201,20 +202,29 @@ defmodule Obscura.Anonymizer.Engine do
   end
 
   defp normalize_spans(text, spans) do
-    Enum.reduce_while(spans, {:ok, []}, fn span, {:ok, acc} ->
+    Enum.reduce_while(spans, {:ok, [], []}, fn span, {:ok, acc, coverage} ->
       with {:ok, normalized} <- normalize_span(span),
+           {:ok, ranges} <- coverage_ranges(span, text),
            :ok <- Offset.validate_span(text, offset_validation_span(normalized)) do
-        {:cont, {:ok, [normalized | acc]}}
+        {:cont, {:ok, [normalized | acc], ranges ++ coverage}}
       else
         {:error, reason} ->
           {:halt, {:error, {:invalid_span, sanitize_span_error(reason)}}}
       end
     end)
     |> case do
-      {:ok, normalized} -> {:ok, Enum.reverse(normalized)}
+      {:ok, normalized, coverage} -> {:ok, Enum.reverse(normalized), coverage}
       {:error, reason} -> {:error, reason}
     end
   end
+
+  # Plain supplied maps remain literal spans. Analyzer results carry
+  # validated byte ranges, never an operator or source data.
+  defp coverage_ranges(%Analyzer.Result{coverage: spans}, text) do
+    if CoverageSpan.valid?(spans, text), do: {:ok, spans}, else: {:error, :invalid_coverage}
+  end
+
+  defp coverage_ranges(_, _), do: {:ok, []}
 
   defp offset_validation_span(span) do
     Map.take(span, [:byte_start, :byte_end, :char_start, :char_end])
@@ -230,6 +240,7 @@ defmodule Obscura.Anonymizer.Engine do
         {:ok,
          %{
            entity: entity,
+           recognizer: if(is_struct(span, Analyzer.Result), do: Map.get(span, :recognizer)),
            start: start,
            end: end_offset,
            byte_start: start,

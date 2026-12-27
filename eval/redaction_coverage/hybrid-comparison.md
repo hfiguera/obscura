@@ -121,6 +121,15 @@ improved from 3,080 to 3,224 passing cases out of 3,224. The expanded
 improved from 840 to 1,408 passing cases out of 1,408. Both comparisons
 use the same expanded checks on the two builds.
 
+The subsequent fixes to public analysis results, mixed locations and
+wrapped postal fields preserved all 35,732 coverage classifications
+and exact-span precision on each dataset relative to `4e427af`. All
+3,224 operator checks and 1,408 holdout checks still passed. The new
+[differential check](../privacy_differential/README.md) detected lost
+protection in 1,013 of 2,048 records on `4e427af` compared with main
+at `0d32408`. The corrected build lost protection in zero records and
+passed the separate callback checks.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

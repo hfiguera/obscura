@@ -11,11 +11,9 @@ defmodule Obscura.Recognizer.Location do
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Postal
 
-  @separators Obscura.Recognizer.Postal.separators()
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
-  @inline_address ~r/address:\s*\d+\s+[^#{@separators}\n]+?,\s*(?:city\h*[:=]\h*)?([^\r\n,#{@separators}:=]+?)\h*(?=[#{@separators}]|\s*$|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
-  @location_field ~r/[#{@separators},]\h*(?:birthplace|country|destination)\h*[:=]\h*([^\r\n,#{@separators}:=]+?)\h*(?=[#{@separators},\r\n]|$)/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
   @lives_at_city ~r/\blives at\s+\d+\s+[^,\n]+,\s*([^\n,]+)/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+\d+\s+.+?\n\?\?\?\s+(?:Apt\.|Suite)\s+\d+\n\?\?\?\s+([^\n]+)\n\?\?\?\s+([^\s]+)\s+\d{5}\s*\z/isu
@@ -44,8 +42,7 @@ defmodule Obscura.Recognizer.Location do
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :location) do
       capture_results(text, @billing_address, :address_city, opts) ++
-        capture_results(text, @inline_address, :inline_address_city, opts) ++
-        capture_results(text, @location_field, :location_field, opts) ++
+        postal_results(text, opts) ++
         capture_results(text, @travel_destination, :travel_destination, opts) ++
         capture_results(text, @lives_at_city, :lives_at_city, opts) ++
         prefixed_contact_block_results(text, opts) ++
@@ -63,6 +60,14 @@ defmodule Obscura.Recognizer.Location do
     else
       []
     end
+  end
+
+  defp postal_results(text, opts) do
+    cities =
+      for %{city: {_, _} = city} <- Postal.inline_records(text),
+          do: result(text, city, :inline_address_city, opts)
+
+    cities ++ Enum.map(Postal.locations(text), &result(text, &1, :location_field, opts))
   end
 
   defp prefixed_contact_block_results(text, opts) do

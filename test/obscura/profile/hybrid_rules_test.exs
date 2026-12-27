@@ -609,6 +609,43 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "a mixed location loses reader access before it can displace the country" do
+    prefix = "Address: 42 Oak Street | Country: "
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+
+    for profile <- [:balanced, :accurate],
+        separator <- [", ", " / ", " • ", " — ", "\t"],
+        policy <- [
+          [],
+          [conflict_strategy: :prefer_longer],
+          [conflict_strategy: :prefer_higher_confidence]
+        ] do
+      tail = "Canada" <> separator <> "Passport #K74200000"
+      text = prefix <> tail
+      opts = policy ++ model_options(profile, "LOC", prefix, tail)
+      assert {:ok, spans} = Obscura.analyze(text, opts)
+
+      for op <- [custom, %{type: :hash}, %{type: :mask, keep_last: 4}] do
+        operators = [operators: %{street_address: %{type: :replace}, location: op}]
+        assert {:ok, direct} = Obscura.redact(text, operators ++ opts)
+        assert {:ok, staged} = Obscura.anonymize(text, spans, operators)
+
+        for result <- [direct, staged] do
+          refute result.text =~ "0000"
+
+          assert [%{source_byte_start: first, source_byte_end: last} = item] =
+                   Enum.filter(result.items, &(&1.operator == op.type))
+
+          assert binary_part(text, first, last - first) == "Canada"
+          if op.type == :hash, do: assert(Hash.verify("Canada", item.replacement))
+          if op.type == :custom, do: assert_received({:private_field, :location, "Canada"})
+        end
+
+        refute_received {:private_field, _, _}
+      end
+    end
+  end
+
   test "narrowing a mixed model prediction never overrides explicit deletion" do
     prefix = "Address: 846 Birch Road | Country: "
     tail = "France；Jane Smith"

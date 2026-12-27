@@ -144,14 +144,14 @@ defmodule Obscura.Operator.PostalPrivacyTest do
     assert String.ends_with?(result.text, "\nNext line")
   end
 
-  test "coverage is confined to redaction even when only the inline street rule matches" do
+  test "the inline street rule carries protected values through two-stage redaction" do
     input = "Address: 123 Oak Terrace,\nDenver | Jane Smith"
     assert {:ok, result} = Obscura.redact(input, profile: :fast)
     assert_covered(input, "Jane Smith", result.items)
 
     assert {:ok, spans} = Obscura.analyze(input, profile: :fast, entities: [:street_address])
     assert {:ok, limited} = Obscura.anonymize(input, spans)
-    assert String.ends_with?(limited.text, "Denver | Jane Smith")
+    assert_covered(input, "Jane Smith", limited.items)
   end
 
   test "a callback assigned to a following phone still receives exactly that phone" do

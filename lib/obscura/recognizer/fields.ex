@@ -1,5 +1,6 @@
 defmodule Obscura.Recognizer.Fields do
   @moduledoc false
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Postal
 
   # Describe the actual field separately from its fallback coverage.
@@ -24,25 +25,38 @@ defmodule Obscura.Recognizer.Fields do
 
   def separate_field?(_, _, _), do: false
 
-  # Only split predictions crossing a delimiter with independent
-  # evidence for a precise location. A model-only match stays intact.
-  @boundary ~r/[#{Postal.separators()},\r\n]/u
-  def split_mixed(results, text) do
+  # Record evidence before conflict resolution can discard the precise
+  # detection. A mixed location prediction adds coverage to the known
+  # field. A different entity must still honor explicit deletion.
+  def mark_mixed(results, text) do
     locations =
       for %{recognizer: :location, metadata: %{pattern: :location_field}} = r <- results, do: r
 
-    Enum.split_with(results, fn
-      %{recognizer: :ner} = model -> Enum.any?(locations, &crosses?(model, &1, text))
-      _ -> false
-    end)
+    if locations == [] do
+      results
+    else
+      Enum.map(results, &mark_mixed(&1, locations, text))
+    end
   end
+
+  defp mark_mixed(%{recognizer: :ner} = model, locations, text) do
+    if Enum.any?(locations, &crosses?(model, &1, text)) do
+      model = put_in(model.metadata[:mixed_field], true)
+      range = CoverageSpan.new(model.byte_start, model.byte_end)
+      %{model | coverage: [range | model.coverage]}
+    else
+      model
+    end
+  end
+
+  defp mark_mixed(result, _, _), do: result
+
+  def mixed?(%{recognizer: :ner, metadata: %{mixed_field: true}}), do: true
+  def mixed?(_), do: false
 
   defp crosses?(model, field, text) do
     model.byte_start < field.byte_end and model.byte_end > field.byte_start and
-      Regex.match?(
-        @boundary,
-        binary_part(text, model.byte_start, model.byte_end - model.byte_start)
-      )
+      Postal.boundary?(binary_part(text, model.byte_start, model.byte_end - model.byte_start))
   end
 
   # A model may label a whole composite range as one of its components.
@@ -54,7 +68,9 @@ defmodule Obscura.Recognizer.Fields do
     Enum.reject(results, fn
       %{recognizer: :ner} = model ->
         peers = Map.fetch!(by_start, model.byte_start)
-        Enum.any?(peers, &composite?(&1, model, results, text))
+
+        (model.entity == :location and mixed?(model)) or
+          Enum.any?(peers, &composite?(&1, model, results, text))
 
       _ ->
         false

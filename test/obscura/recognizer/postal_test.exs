@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.PostalTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Operator.Hash
   alias Obscura.Recognizer.Postal
   alias Obscura.Vault
 
@@ -78,6 +79,110 @@ defmodule Obscura.Recognizer.PostalTest do
     end
   end
 
+  test "address protection survives public analysis, batch analysis and structured redaction" do
+    for {text, protected} <- [
+          {"Address: 42 Oak Street | Passport: K74200000", ["42 Oak Street", "K74200000"]},
+          {"Address: 42 Oak Street\nDenver, CO\n80203", ["Denver", "CO", "80203"]},
+          {"Address: 42 Oak Street\nDenver,\nCO 80203", ["Denver", "CO", "80203"]},
+          {"Notes\rAddress: 42 Oak Street\rApt 7\rDenver, CO 80203",
+           ["42 Oak Street", "Apt 7", "Denver", "CO", "80203"]},
+          {"Address: 14 Elm Terrace, Toronto Postal Code: M5V 2T6", ["Toronto", "M5V 2T6"]},
+          {"Address: 14 Elm Terrace, Toronto, Gate code: 749125", ["Toronto", "749125"]},
+          {"Address: 14 Elm Terrace, Toronto, Unit: 4B", ["Toronto", "4B"]}
+        ] do
+      assert_workflows(text, protected)
+    end
+  end
+
+  defp assert_workflows(text, protected) do
+    opts = [profile: :fast, include_text: false]
+    assert {:ok, direct} = Obscura.redact(text, opts)
+    assert {:ok, %{data: %{note: output}}} = Obscura.redact(%{note: text}, opts)
+    assert output == direct.text
+    assert {:ok, spans} = Obscura.analyze(text, opts)
+    assert {:ok, [[], batch]} = Obscura.analyze_many(["control", text], opts)
+
+    for results <- [spans, batch] do
+      assert {:ok, staged} = Obscura.anonymize(text, results)
+
+      for value <- protected do
+        covered(staged, text, value)
+        covered(direct, text, value)
+        refute String.contains?(staged.text, value)
+        refute String.contains?(direct.text, value)
+      end
+    end
+  end
+
+  property "wrapping a locality protects the city, state and ZIP without consuming the next record" do
+    check all(
+            br <- member_of(["\n", "\r", "\n  ", "\r\n", "\n\n"]),
+            unit <- member_of(["", "Ste1200", "Suite 18A", "Apt. 7"]),
+            city <- member_of(["Saint Paul", "Denver", "Montréal"]),
+            gap <- member_of([" ", "\n", "\r", "\r\n", "\t"]),
+            zip <- integer(10_000..99_999)
+          ) do
+      street = "42 Oak Street"
+
+      lines =
+        Enum.reject(
+          ["Postal address: " <> street, unit, city <> "," <> gap <> "CO", to_string(zip), "End"],
+          &(&1 == "")
+        )
+
+      text = Enum.join(lines, br)
+      assert_workflows(text, [street, city, "CO", to_string(zip)])
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert String.ends_with?(result.text, br <> "End")
+    end
+  end
+
+  property "an unfamiliar suffix retains ambiguous fields without assigning them to a street reader",
+           ctx do
+    check all(
+            street <- member_of(["14 Elm Terrace", "6 Place Rose", "21 Rue du Temple"]),
+            sep <- member_of([", ", "  ", " / ", " — ", " "]),
+            key <- member_of(["Postal Code: ", "Gate code: ", "Unit: ", "Delivery PIN: "]),
+            value <- member_of(["749125", "4B", "M5V 2T6"])
+          ) do
+      text = "Address: " <> street <> ", Toronto" <> sep <> key <> value
+      assert_workflows(text, ["Toronto", value])
+      assert_protected(text, value, ctx)
+    end
+  end
+
+  test "soft delimiters and full-width labels keep adjacent identifiers out of street operators",
+       ctx do
+    for sep <- [", ", " / ", " • ", " — ", "  ", "\t"], label <- ["Passport：", ""] do
+      text = "Postal address: 303 Lincoln Ct" <> sep <> label <> "K74200202"
+      assert_protected(text, "K74200202", ctx)
+    end
+  end
+
+  test "a location operator cannot read or reconstruct a neighboring passport", ctx do
+    for {left, right} <- [{", ", ", "}, {" | ", " / "}] do
+      text =
+        "Address: 42 Oak Street" <> left <> "Country: Canada" <> right <> "Passport #K74200000"
+
+      assert_location_only(text, "Canada", ctx)
+
+      run = fn config ->
+        ops = %{street_address: %{type: :replace}, location: config}
+        assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
+        covered(result, text, "K74200000")
+        result
+      end
+
+      assert [%{replacement: hash}] =
+               Enum.filter(run.(%{type: :hash}).items, &(&1.operator == :hash))
+
+      assert Hash.verify("Canada", hash)
+      masked = run.(%{type: :mask, keep_last: 4})
+      assert masked.text =~ "nada"
+      refute masked.text =~ "0000"
+    end
+  end
+
   defp covered(result, text, value) do
     {at, size} = :binary.match(text, value)
 
@@ -86,7 +191,22 @@ defmodule Obscura.Recognizer.PostalTest do
     end
   end
 
+  defmodule Probe do
+    @behaviour Obscura.Operator.Custom
+    @impl true
+    def apply(value, _, _) do
+      send(self(), {:location, value})
+      {:ok, "[PLACE]"}
+    end
+  end
+
   defp assert_location_only(text, value, ctx) do
+    ops = %{street_address: %{type: :replace}, location: %{type: :custom, module: Probe}}
+    assert {:ok, spans} = Obscura.analyze(text, profile: :fast)
+    assert {:ok, _} = Obscura.anonymize(text, spans, operators: ops)
+    assert_received {:location, ^value}
+    refute_received {:location, _}
+
     :ok = Vault.clear(ctx.vault)
     ops = %{street_address: %{type: :replace}, location: %{type: :pseudonymize, vault: ctx.vault}}
     assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
@@ -94,7 +214,7 @@ defmodule Obscura.Recognizer.PostalTest do
     assert {:ok, _} = Vault.lookup_value(ctx.vault, :location, value)
     assert {:ok, restored} = Obscura.rehydrate(result.text, vault: ctx.vault)
     assert String.contains?(restored, value)
-    refute String.contains?(restored, ["A12345678", "Jane Smith"])
+    refute String.contains?(restored, ["A12345678", "Jane Smith", "K74200000"])
   end
 
   test "adjacent fields on a single line stay out of masks and address tokens", ctx do
@@ -206,11 +326,20 @@ defmodule Obscura.Recognizer.PostalTest do
 
   property "location vault access stops at every combination of field separators", ctx do
     check all(
-            left <- member_of([" | ", "; ", "｜", "；"]),
-            right <- member_of([" | ", "; ", "｜", "；"]),
+            left <- member_of([" | ", "; ", "｜", "；", ", "]),
+            right <-
+              member_of([" | ", "; ", "｜", "；", ", ", " / ", " — ", " – ", " • ", "\t", "  "]),
             key <- member_of(["Country", "Birthplace", "Destination"]),
             value <- member_of(["France", "São Paulo", "Orléans"]),
-            tail <- member_of(["Jane Smith", "Passport：A12345678", "Passport: A12345678"])
+            tail <-
+              member_of([
+                "Jane Smith",
+                "Passport：A12345678",
+                "Passport: A12345678",
+                "Passport #A12345678",
+                "Account number A12345678",
+                "Ref #A12345678"
+              ])
           ) do
       text = "Address: 13 Bay Drive" <> left <> key <> ": " <> value <> right <> tail
       assert_location_only(text, value, ctx)

@@ -9,9 +9,12 @@ For a labeled address, the postal parser separates the address from
 adjacent fields. A recognizer can request coverage of additional byte
 ranges without giving its operator access to them. Independent detections
 keep their own operators. Any gaps in the requested ranges receive a fixed
-irreversible replacement. These requests apply during `Obscura.redact/2`
-and do not travel through the public analysis results into
-`Obscura.anonymize/3`.
+irreversible replacement. The public analysis results carry these ranges
+through `Obscura.analyze/2` and `Obscura.analyze_many/2`. Pass the full
+result structs to `Obscura.anonymize/3` with the original input. A plain
+map describes only its explicit span. The
+[differential release check](../privacy_differential/README.md) compares
+these workflows and verifies location callback inputs.
 
 The [privacy holdout](../privacy_holdout/README.md) checks a separate set
 of generated records against the same privacy requirements.

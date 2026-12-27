@@ -61,6 +61,10 @@ independently generated multilingual records across revisions. Use
 `mix run eval/privacy_holdout/run.exs --profile fast --seed 119` for a
 development run without model assets.
 
+The [differential release check](privacy_differential/README.md) runs in
+`mix ci.base`. Use `mix run eval/privacy_differential/run.exs` to compare
+protected bytes in three workflows against the pinned main reference.
+
 ## Optional Real Models
 
 Real runs require explicit dependencies, assets, backend, and fallback policy.

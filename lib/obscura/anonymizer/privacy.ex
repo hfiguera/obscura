@@ -9,17 +9,13 @@ defmodule Obscura.Anonymizer.Privacy do
   # identifier. Keep its bytes covered without widening reader access.
   # Explicit deletion and sealed operators must still participate in
   # privacy planning, even if the corresponding model span is mixed.
-  def isolate_readers(spans, text, coverage, opts) do
-    operators = Keyword.get(opts, :operators, %{})
+  def isolate_readers(spans, coverage, operators) do
+    {ambiguous, independent} =
+      Enum.split_with(spans, &(Fields.mixed?(&1) and not sealed?(&1, operators)))
 
-    if is_map(operators) and map_size(operators) > 0 do
-      {mixed, independent} = Fields.split_mixed(spans, text)
-      {required, ambiguous} = Enum.split_with(mixed, &sealed?(&1, operators))
-      ranges = Enum.map(ambiguous, &CoverageSpan.new(&1.byte_start, &1.byte_end))
-      {required ++ independent, ranges ++ coverage}
-    else
-      {spans, coverage}
-    end
+    # Reassert the whole range even if the caller edited the result.
+    ranges = Enum.map(ambiguous, &CoverageSpan.new(&1.byte_start, &1.byte_end))
+    {independent, ranges ++ coverage}
   end
 
   defp sealed?(span, operators) do
