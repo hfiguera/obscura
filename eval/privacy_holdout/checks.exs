@@ -26,20 +26,27 @@ defmodule Obscura.Eval.PrivacyHoldout do
     :ok = Vault.clear(vault)
     ref = make_ref()
 
+    reader = Map.get(row, :reader, :street_address)
+
     config =
       case row.operator do
         :replace ->
           %{}
 
         :custom ->
-          %{street_address: %{type: :custom, module: Probe, options: %{pid: self(), ref: ref}}}
+          %{reader => %{type: :custom, module: Probe, options: %{pid: self(), ref: ref}}}
 
         :mask ->
-          %{street_address: %{type: :mask, keep_last: 4}}
+          %{reader => %{type: :mask, keep_last: 4}}
 
         :pseudonymize ->
-          %{street_address: %{type: :pseudonymize, vault: vault}}
+          %{reader => %{type: :pseudonymize, vault: vault}}
       end
+
+    config =
+      if reader == :location,
+        do: Map.put(config, :street_address, %{type: :replace}),
+        else: config
 
     opts = [
       profile: runtime,
@@ -88,9 +95,10 @@ defmodule Obscura.Eval.PrivacyHoldout do
 
     checks = [
       address: covered?(items, row.address_start, row.address_end),
+      locality: locality_covered?(items, row),
       independent:
         covered?(protected, row.first, row.last) and not String.contains?(text, row.secret),
-      boundary: Enum.all?(items, &safe_route?(&1, row)),
+      boundary: Enum.all?(items, &safe_route?(&1, row)) and routed?(items, row),
       callback: callbacks?(row, reads, items),
       vault: vault?(row, vault, tokens, text),
       control: String.ends_with?(text, "\n-- end --")
@@ -99,6 +107,19 @@ defmodule Obscura.Eval.PrivacyHoldout do
     for {check, false} <- checks, do: check
   end
 
+  defp locality_covered?(items, %{locality: value, text: text}) when is_binary(value) do
+    {start, size} = :binary.match(text, value)
+    covered?(items, start, start + size)
+  end
+
+  defp locality_covered?(_, _), do: true
+
+  defp routed?(items, %{reader: :location, operator: op} = row) when op != :replace do
+    Enum.any?(items, &(&1.operator == op and source(&1, row) == "France"))
+  end
+
+  defp routed?(_, _), do: true
+
   defp covered?(items, first, last) do
     Enum.all?(first..(last - 1), fn i ->
       Enum.any?(items, &(&1.source_byte_start <= i and i < &1.source_byte_end))
@@ -106,6 +127,11 @@ defmodule Obscura.Eval.PrivacyHoldout do
   end
 
   defp safe_route?(%{operator: :replace}, _), do: true
+
+  defp safe_route?(item, %{reader: :location} = row) do
+    item.entity == :location and item.operator == row.operator and source(item, row) == "France" and
+      (item.operator != :mask or safe_mask?(item, row))
+  end
 
   defp safe_route?(item, row) do
     item.operator == row.operator and item.entity == :street_address and

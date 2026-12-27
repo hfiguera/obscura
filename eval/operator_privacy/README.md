@@ -36,9 +36,9 @@ tokens, hashes and callback payloads. Git HEAD excludes local edits.
 
 ## What a pass means
 
-Version 4 runs 738 calls to `Obscura.redact/2` per profile and 108 calls
+Version 5 runs 779 calls to `Obscura.redact/2` per profile and 108 calls
 to `Obscura.anonymize/3` with supplied spans. The JSON report includes
-`per_suite` and `per_operator` counts. The full run covers 3,060 cases.
+`per_suite` and `per_operator` counts. The full run covers 3,224 cases.
 
 ### Independent identifiers
 
@@ -133,6 +133,33 @@ same address. Restoring the address token must recover only that address.
 | `:accurate` | 36/88 | 88/88 |
 
 All 2,708 earlier checks passed on both revisions.
+
+### Address layouts and location readers
+
+Version 5 adds 41 cases per profile in the `layouts` suite. Eleven records
+cover a wrapped house number, an inline unit before the city, an unfamiliar
+street suffix and several compact or parenthesized units. Each runs with
+default replacement, a full address mask and deletion. The check verifies
+that the protected source bytes are covered and remain absent after
+rehydration. A following locality is checked even when a passport field
+interrupts the address.
+
+Two more records put a full-width pipe or semicolon after a labeled
+location. Replacement, a two-character suffix mask, a callback and a vault
+must protect the adjacent passport or name. The location callback and
+vault must receive exactly the location. A masked location must expose
+only its own final two characters.
+
+| Profile | Layouts on `9121378` | With boundary fixes |
+| --- | ---: | ---: |
+| `:fast` | 2/41 | 41/41 |
+| `:efficient` | 14/41 | 41/41 |
+| `:balanced` | 2/41 | 41/41 |
+| `:accurate` | 2/41 | 41/41 |
+
+The 3,060 earlier checks passed on both builds. The total increased from
+3,080 to 3,224 passing cases. The baseline used the version 5 runner and
+evaluation module with the production modules from `9121378`.
 
 ## Postal comparison
 

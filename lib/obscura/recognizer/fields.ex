@@ -24,6 +24,27 @@ defmodule Obscura.Recognizer.Fields do
 
   def separate_field?(_, _, _), do: false
 
+  # Only split predictions crossing a delimiter with independent
+  # evidence for a precise location. A model-only match stays intact.
+  @boundary ~r/[#{Postal.separators()},\r\n]/u
+  def split_mixed(results, text) do
+    locations =
+      for %{recognizer: :location, metadata: %{pattern: :location_field}} = r <- results, do: r
+
+    Enum.split_with(results, fn
+      %{recognizer: :ner} = model -> Enum.any?(locations, &crosses?(model, &1, text))
+      _ -> false
+    end)
+  end
+
+  defp crosses?(model, field, text) do
+    model.byte_start < field.byte_end and model.byte_end > field.byte_start and
+      Regex.match?(
+        @boundary,
+        binary_part(text, model.byte_start, model.byte_end - model.byte_start)
+      )
+  end
+
   # A model may label a whole composite range as one of its components.
   # Prefer the precise built-in match only with evidence for BOTH fields.
   # The composite detection still covers every byte of the model match.

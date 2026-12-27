@@ -112,6 +112,15 @@ from 668 to 768 passing checks out of 768. The same synthetic records
 passed 47 checks on main at `0d32408`. This check requires complete address
 coverage, including formatting, as well as safe handling of adjacent fields.
 
+Compared with `9121378`, the postal boundary fixes kept all 35,732
+profile and annotation pairs in the same coverage category. Exact-span
+precision stayed unchanged on every profile. The expanded
+[operator benchmark](../operator_privacy/README.md#address-layouts-and-location-readers)
+improved from 3,080 to 3,224 passing cases out of 3,224. The expanded
+[privacy holdout](../privacy_holdout/README.md#version-2-results)
+improved from 840 to 1,408 passing cases out of 1,408. Both comparisons
+use the same expanded checks on the two builds.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

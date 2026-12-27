@@ -6,7 +6,7 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
   test "the live matrix covers all field operators and generated postal formats" do
     assert {:ok, runtime} = Obscura.Profile.prepare(:fast, offline: true)
 
-    assert %{total: 738, passed: 738, failures: [], per_operator: metrics, per_suite: suites} =
+    assert %{total: 779, passed: 779, failures: [], per_operator: metrics, per_suite: suites} =
              OperatorPrivacy.run(runtime)
 
     assert suites.identifiers == %{total: 240, passed: 240}
@@ -14,8 +14,9 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
     assert suites.punctuation == %{total: 18, passed: 18}
     assert suites.wrapped == %{total: 32, passed: 32}
     assert suites.continuations == %{total: 88, passed: 88}
+    assert suites.layouts == %{total: 41, passed: 41}
     assert map_size(metrics) == 9
-    assert metrics.default == %{total: 144, passed: 144}
+    assert metrics.default == %{total: 157, passed: 157}
     assert metrics.inherited == %{total: 108, passed: 108}
     assert Enum.all?(metrics, fn {_, counts} -> counts.passed == counts.total end)
 
@@ -35,6 +36,7 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
     assert report.per_suite.wrapped.passed == 0
 
     assert report.per_suite.continuations.passed == 0
+    assert report.per_suite.layouts.passed == 0
 
     formats =
       for %{suite: :postal} = failure <- report.failures,
@@ -45,6 +47,8 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
 
     for value <- [
           "Oak Street",
+          "France",
+          "A12345678",
           "Jane Smith",
           "M5V 2T6",
           "Denver",

@@ -5,7 +5,7 @@ defmodule HoldoutRunner do
   alias Obscura.Eval.PrivacyHoldout
   alias Obscura.Profile
 
-  @protocol "privacy_holdout_v1"
+  @protocol "privacy_holdout_v2"
 
   def main(args) do
     {opts, []} =

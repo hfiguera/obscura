@@ -41,6 +41,7 @@ defmodule Obscura.Anonymizer.Engine do
     analyze_opts = Coverage.analyzer_options(analyze_opts, opts)
 
     with {:ok, spans, coverage} <- Analyzer.Engine.analyze_with_coverage(text, analyze_opts) do
+      {spans, coverage} = Privacy.isolate_readers(spans, text, coverage, opts)
       do_anonymize(text, spans, opts, coverage)
     end
   end

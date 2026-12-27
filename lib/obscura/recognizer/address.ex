@@ -16,7 +16,10 @@ defmodule Obscura.Recognizer.Address do
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*(\d+)\s+(.+? road)\s+(suite \d+)\n\s*([^\n]+)\n\s*(nan)\n\s*(\d{5})/iu
   @billing_address_with ~r/billing address with\s+(.+?)\s+for this card:/isu
-  @inline_address ~r/address:\s*(\d+)\s+([^\r\n;|｜；]+?)\s*,\s*([^\n,]+)\s*$/iu
+  # Preserve end-of-input matching for ordinary inline addresses. A
+  # delimited record may also end at a line break before unrelated text.
+  @separators Postal.separators()
+  @inline_address ~r/address:\s*(\d+)\s+(?=[^\r\n]*(?:[#{@separators}]|,\h*(?:\R|[\p{L}_-]+\h*[:=])|\R?\z))([^\r\n]+?)\s*,\s*([^\r\n,]+)\r?$/imu
   @lives_on_street ~r/\blives on\s+(.+?)\s+street\b/iu
   @lives_at_address ~r/\blives at\s+(\d+)\s+([^,\n]+),\s*([^\n,]+)/iu
   @zip_context ~r/\bZIP:\s*(\d{5})\b/u
@@ -96,15 +99,16 @@ defmodule Obscura.Recognizer.Address do
   defp inline_spans(text, opts) do
     @inline_address
     |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, building, street, _city] ->
+    |> Enum.flat_map(fn [_full, building, street, city] ->
       number = result(text, building, :inline_address, opts)
 
-      case Postal.inline(text, street) do
-        {nil, fields} ->
-          [with_coverage(number, fields)]
+      case Postal.inline(text, number.byte_end, street, city) do
+        {nil, fields, true} ->
+          [with_coverage(mark_partial(number, true), fields)]
 
-        {street, fields} ->
-          [number, with_coverage(result(text, street, :inline_address, opts), fields)]
+        {street, fields, partial} ->
+          name = result(text, street, :inline_address, opts)
+          [mark_partial(number, partial), with_coverage(mark_partial(name, partial), fields)]
       end
     end)
   end

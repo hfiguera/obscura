@@ -12,9 +12,10 @@ defmodule Obscura.Recognizer.Location do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
 
+  @separators Obscura.Recognizer.Postal.separators()
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
-  @inline_address ~r/address:\s*\d+\s+[^|;｜；\n]+?,\s*(?:city\h*[:=]\h*)?([^\r\n,|;｜；:=]+?)\h*(?=[|;｜；]|\s*$|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
-  @location_field ~r/[|;,]\h*(?:birthplace|country|destination)\h*[:=]\h*([^\n,|;:=]+?)\h*(?=[|;,\n]|$)/iu
+  @inline_address ~r/address:\s*\d+\s+[^#{@separators}\n]+?,\s*(?:city\h*[:=]\h*)?([^\r\n,#{@separators}:=]+?)\h*(?=[#{@separators}]|\s*$|(?:[-(]\h*)?zip(?:\h+code)?\h*[:=])/iu
+  @location_field ~r/[#{@separators},]\h*(?:birthplace|country|destination)\h*[:=]\h*([^\r\n,#{@separators}:=]+?)\h*(?=[#{@separators},\r\n]|$)/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
   @lives_at_city ~r/\blives at\s+\d+\s+[^,\n]+,\s*([^\n,]+)/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+\d+\s+.+?\n\?\?\?\s+(?:Apt\.|Suite)\s+\d+\n\?\?\?\s+([^\n]+)\n\?\?\?\s+([^\s]+)\s+\d{5}\s*\z/isu

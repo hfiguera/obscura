@@ -10,6 +10,93 @@ defmodule Obscura.Recognizer.PostalTest do
     {:ok, vault: vault}
   end
 
+  test "a line break after a building number preserves the street, unit and locality" do
+    for gap <- ["\n", "\r\n  ", "\n\n"] do
+      text = "Address: 123#{gap}Oak Street\nSuite 32\nDenver, CO 80203"
+      assert {:ok, %{text: "Address: [REDACTED]"}} = Obscura.redact(text, profile: :fast)
+
+      assert {:ok, %{data: %{note: "Address: [REDACTED]"}}} =
+               Obscura.redact(%{note: text}, profile: :fast)
+    end
+
+    control = "Address: 123\nContact: Boston Road"
+    assert {:ok, %{text: ^control}} = Obscura.redact(control, profile: :fast)
+  end
+
+  test "inline streets before unit delimiters retain the entire postal value" do
+    for {prefix, street, city} <- [
+          {"Mail to this address: ", "123 Main Street", "Denver"},
+          {"Address: ", "12 Rue Victor Hugo", "Paris"}
+        ] do
+      text = prefix <> street <> "; Apt 4B, " <> city
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert String.starts_with?(result.text, prefix)
+      for value <- [street, "Apt 4B", city], do: covered(result, text, value)
+    end
+  end
+
+  test "the inline fallback protects same-line fields even after an unfamiliar suffix", ctx do
+    for suffix <- [
+          " | Passport: A12345678",
+          ", Passport: A12345678",
+          "；A12345678",
+          "; Reference=A12345678"
+        ] do
+      text = "Address: 14 Elm Terrace, Boston" <> suffix
+      assert_protected(text, "A12345678", ctx)
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      covered(result, text, "Boston")
+      covered(result, text, "A12345678")
+    end
+  end
+
+  test "a partial inline address never restarts the mask suffix on each fragment" do
+    ops = %{street_address: %{type: :mask, keep_last: 4}}
+
+    for input <- [
+          "Mail to this address: 123 Main Street; Apt 4B, Denver",
+          "Address: 14 Elm Terrace, Boston, Passport: A12345678\nEnd"
+        ] do
+      assert {:ok, result} = Obscura.redact(input, profile: :fast, operators: ops)
+      refute result.text =~ ~r/123|14|reet|ston|A12345678/
+    end
+  end
+
+  test "a location reader stops at the same full-width separators as the postal parser", ctx do
+    for tail <- ["｜Passport：A12345678", "；Jane Smith"] do
+      assert_location_only("Address: 123 Oak Street | Country: France" <> tail, "France", ctx)
+    end
+  end
+
+  test "unusual wrapped units cannot drop their neighbours or the next locality", ctx do
+    for unit <- ["Suite (4B)", "Apt4B", "Ste320", "Suite320", "Apt/Unit 4B"] do
+      text = "Address: 123 Oak Street\n#{unit} | Passport: A12345678\nDenver, CO 80203\nEnd"
+      assert_protected(text, "A12345678", ctx)
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      for value <- [unit, "A12345678", "Denver, CO 80203"], do: covered(result, text, value)
+      assert String.ends_with?(result.text, "\nEnd")
+    end
+  end
+
+  defp covered(result, text, value) do
+    {at, size} = :binary.match(text, value)
+
+    for i <- at..(at + size - 1) do
+      assert Enum.any?(result.items, &(&1.source_byte_start <= i and i < &1.source_byte_end))
+    end
+  end
+
+  defp assert_location_only(text, value, ctx) do
+    :ok = Vault.clear(ctx.vault)
+    ops = %{street_address: %{type: :replace}, location: %{type: :pseudonymize, vault: ctx.vault}}
+    assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
+    assert {:ok, %{size: 1}} = Vault.info(ctx.vault)
+    assert {:ok, _} = Vault.lookup_value(ctx.vault, :location, value)
+    assert {:ok, restored} = Obscura.rehydrate(result.text, vault: ctx.vault)
+    assert String.contains?(restored, value)
+    refute String.contains?(restored, ["A12345678", "Jane Smith"])
+  end
+
   test "adjacent fields on a single line stay out of masks and address tokens", ctx do
     for tail <- [
           " | Alice Green",
@@ -72,6 +159,62 @@ defmodule Obscura.Recognizer.PostalTest do
     assert stop == label + byte_size("Suite")
     assert {^last, _} = Postal.parts(text, %{byte_start: first, byte_end: last})
     assert {^first, nil} = Postal.parts(text, %{byte_start: first, byte_end: first + 4})
+  end
+
+  property "a number break and a compact or ambiguous unit cannot uncover the next line", ctx do
+    check all(
+            gap <- member_of(["\n", "\r\n ", "\n  ", "\n\n"]),
+            street <- member_of(["Oak Road", "Érable Street", "Sunset Lane"]),
+            unit <- member_of(["Suite (31A)", "Ste604", "Apt9", "Apt/Unit 7", "Suite 4B"]),
+            city <- member_of(["Austin, TX 78701", "San José, CA 95112", "Portland, OR 97202"]),
+            divider <- member_of([" | ", "; ", "｜", "；"])
+          ) do
+      text =
+        "Address: 123" <>
+          gap <>
+          street <> gap <> unit <> divider <> "Passport: A12345678" <> gap <> city <> "\nEnd"
+
+      assert {:ok, out} = Obscura.redact(text, profile: :fast)
+
+      for value <- ["123" <> gap <> street, unit, "A12345678", city],
+          do: covered(out, text, value)
+
+      assert String.ends_with?(out.text, "\nEnd")
+      assert_protected(text, "A12345678", ctx)
+    end
+  end
+
+  property "inline fallback coverage survives unfamiliar streets and either side of the comma",
+           ctx do
+    check all(
+            prefix <- member_of(["Address: ", "Mail to this address: ", "📬 Address: "]),
+            street <- member_of(["92 Elm Terrace", "7 Rue des Fleurs", "104 Bay Place"]),
+            divider <- member_of(["; ", " | ", "｜", "；"]),
+            unit <- member_of(["", "Apt 4B", "Suite 65"]),
+            city <- member_of(["Boston", "Lyon", "São Paulo"]),
+            tail <- member_of(["Passport: A12345678", "A12345678"])
+          ) do
+      extra = if unit == "", do: "", else: divider <> unit
+      address = street <> extra <> ", " <> city
+      text = prefix <> address <> divider <> tail <> "\nEnd"
+      assert {:ok, out} = Obscura.redact(text, profile: :fast)
+      covered(out, text, address)
+      assert String.ends_with?(out.text, "\nEnd")
+      assert_protected(text, "A12345678", ctx)
+    end
+  end
+
+  property "location vault access stops at every combination of field separators", ctx do
+    check all(
+            left <- member_of([" | ", "; ", "｜", "；"]),
+            right <- member_of([" | ", "; ", "｜", "；"]),
+            key <- member_of(["Country", "Birthplace", "Destination"]),
+            value <- member_of(["France", "São Paulo", "Orléans"]),
+            tail <- member_of(["Jane Smith", "Passport：A12345678", "Passport: A12345678"])
+          ) do
+      text = "Address: 13 Bay Drive" <> left <> key <> ": " <> value <> right <> tail
+      assert_location_only(text, value, ctx)
+    end
   end
 
   property "the parser never authorizes independent fields after a unit or locality", ctx do

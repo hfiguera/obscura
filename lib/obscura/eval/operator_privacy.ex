@@ -234,7 +234,115 @@ defmodule Obscura.Eval.OperatorPrivacy do
         Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
       end
 
-    units ++ wrapped ++ continuation_cases(runtime, outer)
+    units ++ wrapped ++ continuation_cases(runtime, outer) ++ layout_cases(runtime, outer)
+  end
+
+  # These are literal source values, independent of the postal parser.
+  # Check all bytes, including gaps in an address and the locality after
+  # an intervening field. Only a named location may be read or restored.
+  defp layouts do
+    numbers =
+      for {key, gap} <- [number: "\n", indented: "\r\n  "] do
+        value = "123" <> gap <> "Oak Street\nSuite 32\nDenver, CO 80203"
+        {key, "Address: " <> value, [value], nil}
+      end
+
+    units =
+      for {key, unit} <- [
+            suite: "Suite (4B)",
+            apt: "Apt4B",
+            ste: "Ste320",
+            compact: "Suite320",
+            unknown: "Apt/Unit 4B"
+          ] do
+        text = "Address: 123 Oak Street\n" <> unit <> " | Passport: A12345678\nDenver, CO 80203"
+        {key, text, ["123 Oak Street", unit, "A12345678", "Denver, CO 80203"], nil}
+      end
+
+    inline = [
+      {:prose, "Mail to this address: 123 Main Street; Apt 4B, Denver",
+       ["123 Main Street; Apt 4B, Denver"], nil},
+      {:international, "Address: 12 Rue Victor Hugo; Apt 3, Paris",
+       ["12 Rue Victor Hugo; Apt 3, Paris"], nil},
+      {:passport, "Address: 14 Elm Terrace, Boston | Passport: A12345678",
+       ["14 Elm Terrace, Boston", "A12345678"], nil},
+      {:contact, "Address: 14 Elm Terrace, Boston; Jane Smith",
+       ["14 Elm Terrace, Boston", "Jane Smith"], nil},
+      {:wide_pipe, "Address: 123 Oak Street | Country: France｜Passport：A12345678",
+       ["123 Oak Street", "A12345678"], "France"},
+      {:wide_semicolon, "Address: 123 Oak Street | Destination: London；Jane Smith",
+       ["123 Oak Street", "Jane Smith"], "London"}
+    ]
+
+    numbers ++ units ++ inline
+  end
+
+  defp layout_cases(runtime, vault) do
+    for {format, text, values, location} <- layouts(),
+        operator <-
+          if(location,
+            do: [:default, :mask, :custom, :pseudonymize],
+            else: [:default, :mask, :redact]
+          ) do
+      :ok = Vault.clear(vault)
+      ref = make_ref()
+      entity = if location, do: :location, else: :street_address
+      keep = if location, do: 2, else: 0
+
+      ops =
+        if operator == :default, do: %{}, else: %{entity => config(operator, vault, keep, ref)}
+
+      result = Obscura.redact(text, profile: runtime, operators: ops, telemetry: false)
+      calls = if operator == :custom, do: [{:location, location}], else: []
+
+      checks = [
+        callback: collect(ref) == calls,
+        location_vault: vault_exact?(vault, operator == :pseudonymize, :location, location),
+        output: layout_output?(result, text, values, location, operator, vault)
+      ]
+
+      %{
+        suite: :layouts,
+        format: format,
+        operator: operator,
+        failures: for({check, false} <- checks, do: check)
+      }
+    end
+  end
+
+  defp layout_output?({:ok, %{text: text, items: items}}, input, values, location, op, vault) do
+    safe =
+      Enum.filter(items, fn item ->
+        item.operator in [:replace, :redact] or
+          (item.operator == :mask and Regex.match?(~r/\A\*+\z/, item.replacement))
+      end)
+
+    case Obscura.rehydrate(text, vault: vault) do
+      {:ok, restored} ->
+        Enum.all?(values, fn value ->
+          {pos, size} = :binary.match(input, value)
+          covered?(pos..(pos + size - 1), safe) and not String.contains?(restored, value)
+        end) and location_output?(items, input, location, op, vault)
+
+      _ ->
+        false
+    end
+  end
+
+  defp layout_output?(_, _, _, _, _, _), do: false
+  defp location_output?(_, _, nil, _, _), do: true
+
+  defp location_output?(items, input, value, op, vault) do
+    {pos, size} = :binary.match(input, value)
+
+    if op == :default do
+      covered?(pos..(pos + size - 1), Enum.filter(items, &(&1.operator == :replace)))
+    else
+      Enum.any?(items, fn item ->
+        item.entity == :location and item.source_byte_start == pos and
+          item.source_byte_end == pos + size and valid?(item, op, value, vault)
+      end)
+    end
   end
 
   defp continuation_cases(runtime, outer) do

@@ -9,7 +9,18 @@ defmodule Obscura.Eval.PrivacyHoldoutTest do
 
   test "a development seed reproduces the matrix with independent UTF-8 byte annotations" do
     records = Cases.generate(119)
-    assert Enum.count(records) == 192
+    assert Enum.count(records) == 352
+    assert Enum.map(records, & &1.id) == Enum.to_list(0..351)
+
+    assert Enum.frequencies_by(Enum.drop(records, 192), & &1.layout) ==
+             %{
+               number_break: 32,
+               inline_unit: 32,
+               unknown_suffix: 32,
+               location_field: 32,
+               unit_break: 32
+             }
+
     assert records == Cases.generate(119)
     refute records == Cases.generate(120)
 

@@ -578,6 +578,54 @@ defmodule Obscura.Profile.HybridRulesTest do
     assert Enum.any?(spans, &(&1.entity == :location))
   end
 
+  test "a model crossing a country delimiter cannot widen a reader or uncover the tail" do
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+    prefix = "Address: 846 Birch Road | Country: "
+    tail = "France｜Passport：P10000746"
+    input = prefix <> tail
+
+    for profile <- [:balanced, :accurate],
+        label <- ["LOC", "PERSON"],
+        start <- ["Address: ", prefix],
+        policy <- [:prefer_longer, :prefer_higher_confidence, :none] do
+      model = binary_part(input, byte_size(start), byte_size(input) - byte_size(start))
+      opts = model_options(profile, label, start, model)
+      ops = %{street_address: %{type: :replace}, location: custom}
+
+      assert {:ok, out} =
+               Obscura.redact(input, [operators: ops, conflict_strategy: policy] ++ opts)
+
+      assert_received {:private_field, :location, "France"}
+      refute_received {:private_field, _, _}
+      refute out.text =~ "P10000746"
+
+      mask = %{ops | location: %{type: :mask, keep_last: 2}}
+
+      assert {:ok, out} =
+               Obscura.redact(input, [operators: mask, conflict_strategy: policy] ++ opts)
+
+      assert out.text =~ "****ce"
+      refute out.text =~ "46"
+    end
+  end
+
+  test "narrowing a mixed model prediction never overrides explicit deletion" do
+    prefix = "Address: 846 Birch Road | Country: "
+    tail = "France；Jane Smith"
+    opts = model_options(:balanced, "PERSON", prefix, tail)
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+    ops = %{person: %{type: :redact}, location: custom}
+
+    assert {:ok, out} = Obscura.redact(prefix <> tail, [operators: ops] ++ opts)
+    refute_received {:private_field, _, _}
+
+    assert Enum.any?(
+             out.items,
+             &(&1.operator == :redact and &1.source_byte_start == byte_size(prefix) and
+                 &1.source_byte_end == byte_size(prefix <> tail))
+           )
+  end
+
   test "a separately labeled location stays out of the street address vault" do
     for {separator, label, city} <- [
           {" | ", "Birthplace", "Toronto"},
