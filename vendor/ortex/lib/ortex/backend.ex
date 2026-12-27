@@ -20,6 +20,10 @@ defmodule Ortex.Backend do
   alias Ortex.Backend, as: B
   alias Nx.Tensor, as: T
 
+  # Only pass element types handled by the native from_binary match.
+  @types [{:bf, 16}, {:f, 16}, {:f, 32}, {:f, 64}] ++
+           for(kind <- [:s, :u], bits <- [8, 16, 32, 64], do: {kind, bits})
+
   @impl true
   def init(opts) do
     if opts != [] do
@@ -30,6 +34,10 @@ defmodule Ortex.Backend do
   end
 
   @impl true
+  def from_binary(%T{type: type}, _binary, _backend_options) when type not in @types do
+    raise ArgumentError, "unsupported Ortex tensor type: #{inspect(type)}"
+  end
+
   def from_binary(%T{shape: shape, type: type} = tensor, binary, _backend_options) do
     data =
       case Ortex.Native.from_binary(binary, shape, type) do
@@ -44,9 +52,17 @@ defmodule Ortex.Backend do
   def to_binary(%T{data: %B{ref: ref}, type: {_, size}}, limit) do
     case Ortex.Native.to_binary(ref, size, limit) do
       {:error, msg} -> raise msg
-      res -> res
+      # The NIF exposes the entire buffer. Nx's limit counts elements.
+      binary -> binary_part(binary, 0, div(limit * size, 8))
     end
   end
+
+  # The Rustler resource is immutable and its lifetime is managed by the BEAM.
+  @impl true
+  def backend_copy(tensor, backend, opts), do: backend_transfer(tensor, backend, opts)
+
+  @impl true
+  def backend_deallocate(_tensor), do: :ok
 
   @impl true
   def backend_transfer(tensor, Nx.Tensor, _opts) do
@@ -60,12 +76,7 @@ defmodule Ortex.Backend do
 
   @impl true
   def backend_transfer(tensor, backend, opts) do
-    backend.from_binary(tensor, to_binary(tensor), opts)
-  end
-
-  defp to_binary(%T{data: %{ref: tensor}}) do
-    # filling the bits and limits with 0 since we aren't using them right now
-    Ortex.Native.to_binary(tensor, 0, 0)
+    backend.from_binary(tensor, to_binary(tensor, Nx.size(tensor)), opts)
   end
 
   @impl true

@@ -128,8 +128,8 @@ jobs:
           mix local.rebar --force
           mix deps.get
 
-      - name: Run GLiNER Ortex real smoke
-        run: mix test --include gliner_ortex test/obscura/recognizer/gliner/real_model_test.exs
+      - name: Run Ortex tensor checks and GLiNER real smoke
+        run: mix test --include gliner_ortex test/obscura/recognizer/gliner/ortex_backend_test.exs test/obscura/recognizer/gliner/real_model_test.exs
 
       - name: Run Urchade parity and real smoke
         if: ${{ vars.OBSCURA_GLINER_URCHADE_MODEL_DIR != '' }}

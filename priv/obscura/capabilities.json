@@ -51,8 +51,8 @@
         "accurate": "TNER primary plus conditional Jean-Baptiste location cascade"
       },
       "dependencies": [
-        {"name": "nx", "requirement": "~> 0.12", "kind": "optional"},
-        {"name": "bumblebee", "requirement": "~> 0.7", "kind": "optional"}
+        {"name": "nx", "requirement": "~> 1.1", "kind": "optional"},
+        {"name": "bumblebee", "requirement": "~> 0.8.0", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_REAL_MODEL", "OBSCURA_REAL_MODEL_BACKEND"],
       "platforms": ["CPU platforms supported by Nx", "macOS Apple Silicon with Emily", "EXLA-supported hosts"],
@@ -71,7 +71,7 @@
       "status": "optional",
       "profiles": ["balanced", "accurate", "openmed_pii"],
       "dependencies": [
-        {"name": "exla", "requirement": "~> 0.12", "kind": "conditional_dev_test"}
+        {"name": "exla", "requirement": "~> 1.1", "kind": "conditional_dev_test"}
       ],
       "environment_variables": ["OBSCURA_REAL_MODEL"],
       "platforms": ["EXLA-supported CPU/GPU hosts"],
@@ -90,7 +90,7 @@
       "status": "optional_development",
       "profiles": ["balanced", "accurate", "openmed_pii"],
       "dependencies": [
-        {"name": "emily", "requirement": "~> 0.6", "kind": "conditional_dev_test"}
+        {"name": "emily", "requirement": "~> 1.4", "kind": "conditional_dev_test"}
       ],
       "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_MLX_MODEL", "OBSCURA_EMILY_DEVICE", "OBSCURA_EMILY_FALLBACK"],
       "platforms": ["macOS Apple Silicon"],
@@ -149,8 +149,8 @@
       "status": "experimental",
       "profiles": ["openmed_pii"],
       "dependencies": [
-        {"name": "nx", "requirement": "~> 0.12", "kind": "optional"},
-        {"name": "safetensors", "requirement": "~> 0.1.3", "kind": "optional"}
+        {"name": "nx", "requirement": "~> 1.1", "kind": "optional"},
+        {"name": "safetensors", "requirement": "~> 0.2.0", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_EVAL_PRIVACY_FILTER_NATIVE", "OBSCURA_PRIVACY_FILTER_BACKEND", "OBSCURA_PRIVACY_FILTER_CHECKPOINT", "OBSCURA_PRIVACY_FILTER_MODEL_ID"],
       "platforms": ["Nx BinaryBackend hosts", "EXLA-supported hosts", "macOS Apple Silicon with Emily"],

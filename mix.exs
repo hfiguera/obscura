@@ -51,9 +51,9 @@ defmodule Obscura.MixProject do
       {:plug, "~> 1.16"},
       {:stream_data, "~> 1.4", only: :test},
       {:phoenix, "~> 1.8", only: :test, runtime: false},
-      {:nx, "~> 0.12", optional: true},
-      {:bumblebee, "~> 0.7", optional: true},
-      {:safetensors, "~> 0.1.3", optional: true},
+      {:nx, "~> 1.1", optional: true},
+      {:bumblebee, "~> 0.8.0", optional: true},
+      {:safetensors, "~> 0.2.0", optional: true},
       {:ex_phone_number, "~> 0.4.12", optional: true}
     ]
 
@@ -143,7 +143,7 @@ defmodule Obscura.MixProject do
 
   defp real_model_deps do
     if System.get_env("OBSCURA_REAL_MODEL") == "1" do
-      [{:exla, "~> 0.12", only: [:dev, :test], optional: true}]
+      [{:exla, "~> 1.1", only: [:dev, :test], optional: true}]
     else
       []
     end
@@ -153,7 +153,7 @@ defmodule Obscura.MixProject do
     if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emily" or
          System.get_env("OBSCURA_MLX_MODEL") == "1" or
          System.get_env("OBSCURA_GLINER_NATIVE") == "1" do
-      [{:emily, "~> 0.6", only: [:dev, :test], optional: true}]
+      [{:emily, "~> 1.4", only: [:dev, :test], optional: true}]
     else
       []
     end
@@ -194,7 +194,7 @@ defmodule Obscura.MixProject do
         "cmd mix obscura.eval --compatibility --dataset generated_small --profile openmed_pii --limit 3 --real-model --run-suffix ci_real_model_smoke"
       ],
       "deps.check_unused": [
-        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_GLINER_ORTEX=1 mix deps.get --only test",
+        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_GLINER_ORTEX=1 mix deps.get --only test --check-locked",
         "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_GLINER_ORTEX=1 mix deps.unlock --check-unused"
       ],
       "ci.compatibility": [

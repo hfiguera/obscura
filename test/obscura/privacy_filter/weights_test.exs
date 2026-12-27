@@ -3,6 +3,28 @@ defmodule Obscura.PrivacyFilter.WeightsTest do
 
   alias Obscura.PrivacyFilter.Weights
 
+  test "FP8 checkpoint indexing and loading preserve both encodings" do
+    path = tmp_dir!()
+    File.write!(Path.join(path, "config.json"), "{}")
+
+    tensors = %{
+      "a" => Nx.from_binary(<<0x38, 0xB8>>, :f8_e4m3fn),
+      "b" => Nx.from_binary(<<0x3C, 0xBC>>, :f8)
+    }
+
+    Safetensors.write!(Path.join(path, "model.safetensors"), tensors)
+    assert {:ok, weights} = Weights.load(path)
+
+    for {name, tensor} <- tensors do
+      type = Nx.type(tensor)
+      assert {:ok, %{type: ^type, byte_size: 2, shape: {2}}} = Weights.metadata(weights, name)
+      assert {:ok, loaded} = Weights.get(weights, name)
+      assert Nx.type(loaded) == type
+      assert Nx.to_binary(loaded) == Nx.to_binary(tensor)
+      assert Nx.to_flat_list(Nx.as_type(loaded, :f32)) == [1.0, -1.0]
+    end
+  end
+
   test "load indexes tensor metadata across safetensors shards" do
     path = tmp_dir!()
     File.write!(Path.join(path, "config.json"), "{}")

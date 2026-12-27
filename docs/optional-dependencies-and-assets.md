@@ -86,14 +86,19 @@ region mix.
 The `:balanced` and `:accurate` profiles use token classification through
 Bumblebee/Nx.
 
+When moving from Nx 0.x, update the model dependencies together. The tested
+stack uses Nx 1.1, Bumblebee 0.8, Axon 0.9 and Safetensors 0.2. Remove any
+overrides that pin an older Nx. Applications using only the deterministic
+profiles need no model dependencies.
+
 Host applications should include:
 
 ```elixir
 def deps do
   [
     {:obscura, "~> 0.1"},
-    {:nx, "~> 0.12"},
-    {:bumblebee, "~> 0.7"}
+    {:nx, "~> 1.1"},
+    {:bumblebee, "~> 0.8.0"}
   ]
 end
 ```
@@ -103,10 +108,11 @@ is not the recommended performance path for large NER models.
 
 ### Emily on macOS Apple Silicon
 
-Emily is the current development backend used for Metal/GPU model benchmarks:
+Emily 1.4 requires Elixir 1.18 or later. It is the current development
+backend used for Metal/GPU model benchmarks.
 
 ```elixir
-{:emily, "~> 0.6"}
+{:emily, "~> 1.4"}
 ```
 
 Project setup:
@@ -143,7 +149,7 @@ OBSCURA_REAL_MODEL=1 mix deps.get
 Downstream applications can add:
 
 ```elixir
-{:exla, "~> 0.12"}
+{:exla, "~> 1.1"}
 ```
 
 EXLA does not imply GPU. Record whether the actual client is CPU, CUDA, or
@@ -260,13 +266,16 @@ to redistribute the trained weights. See `docs/model-asset-licensing.md`.
   review
 
 Host applications selecting this profile must add the CPU runtime and tokenizer
-dependencies explicitly:
+dependencies explicitly. The Hex release of Ortex 0.1.10 requires Nx 0.x.
+Copy the source from `vendor/ortex` in the matching Obscura repository
+revision into the host project at the path below. The Obscura Hex package
+excludes this fork.
 
 ```elixir
 def deps do
   [
     {:obscura, "~> 0.1"},
-    {:ortex, "~> 0.1.10"},
+    {:ortex, path: "vendor/ortex"},
     {:tokenizers, "~> 0.5.1"}
   ]
 end
@@ -361,8 +370,8 @@ Host dependencies:
 def deps do
   [
     {:obscura, "~> 0.1"},
-    {:nx, "~> 0.12"},
-    {:safetensors, "~> 0.1.3"}
+    {:nx, "~> 1.1"},
+    {:safetensors, "~> 0.2.0"}
   ]
 end
 ```
@@ -417,7 +426,7 @@ OBSCURA_GLINER_NATIVE=1 mix deps.get
 Dependencies:
 
 ```elixir
-{:ortex, "~> 0.1.10"}
+{:ortex, path: "vendor/ortex"}
 {:tokenizers, "~> 0.5.1"}
 ```
 

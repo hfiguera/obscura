@@ -57,6 +57,10 @@ startup and reused for every request:
 Obscura.analyze("Rachel works at Google in Paris.", profile: runtime)
 ```
 
+With the default Emily compiler options and a single fixed sequence length,
+preparation compiles each NER model once. The runtime reuses that function
+across requests. Each request still runs inference on its own input.
+
 Preparation is the only profile path allowed to fetch model assets. A normal
 analyzer call supplied with an unprepared model profile returns a structured
 diagnostic instead of downloading or constructing a serving.

@@ -216,13 +216,40 @@ defmodule Obscura.Recognizer.NER.Serving do
 
     safe_call(fn ->
       # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      apply(text_module, :token_classification, [model_info, tokenizer, serving_opts])
+      serving = apply(text_module, :token_classification, [model_info, tokenizer, serving_opts])
+      prepare_inline(serving)
     end)
     |> case do
       {:ok, serving} -> {:ok, serving}
       {:error, reason} -> {:error, {:serving_build_failed, reason}}
     end
   end
+
+  # Nx.Serving.run/2 initializes the inline batch function on every call.
+  # Emily compiles a new program each time. Keep one function per fixed-shape
+  # serving, and defer to the original initializer for any other key or options.
+  defp prepare_inline(
+         %{
+           __struct__: Nx.Serving,
+           module: Nx.Serving.Default,
+           arg: init,
+           defn_options: [compiler: Emily.Compiler] = options,
+           process_options: [batch_keys: [{:sequence_length, length} = key]]
+         } = serving
+       )
+       when is_function(init, 2) and is_integer(length) do
+    compiled = init.(key, options)
+
+    %{
+      serving
+      | arg: fn
+          ^key, ^options -> compiled
+          other_key, other_options -> init.(other_key, other_options)
+        end
+    }
+  end
+
+  defp prepare_inline(serving), do: serving
 
   defp safe_call(fun) do
     case fun.() do
