@@ -40,15 +40,17 @@ Obscura applications.
 
 ## Tier 1: Pull Requests
 
-Every pull request and every push to `main` runs without EXLA, Emily, Ortex,
-model downloads, or external services. The current-runtime lane checks
+On every pull request and push to `main`, the current-runtime lane runs
+`mix hex.audit` before resolving conditional dependencies. The build fails
+if Hex reports a retired package or a security advisory for a locked version.
+This lane also checks
 formatting, warnings, unit/fixture behavior, authoritative manifest integrity,
 static analysis, and documentation. Each compatibility lane compiles with
 warnings as errors, runs the ordinary test suite, and verifies documentation
 links. The minimum lane also compiles and smoke-tests the unpacked Hex package.
-The lockfile hygiene subprocess fetches and evaluates the union of conditional
-optional dependency declarations so Mix can inspect their transitive graphs,
-but it does not compile or execute those adapters.
+The unused dependency check fetches all conditional dependencies so Mix can
+inspect their transitive dependencies. This workflow skips model downloads
+and does not compile or run EXLA, Emily, or Ortex.
 
 Local equivalent:
 

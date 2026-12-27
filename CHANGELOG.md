@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Update the locked Plug, Plug Crypto, Phoenix and Telemetry versions.
+  Run `mix hex.audit` in pull request CI and remove the Rustler Precompiled
+  override now that Makeup Syntect supports 0.10.
 - Honor `telemetry: false` during anonymization in `Obscura.redact/2`, including
   nested strings and whole-field operators.
 - Clarify that structured redaction leaves tuples opaque and show how to
