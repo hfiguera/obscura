@@ -16,7 +16,11 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
     # Append variants without changing the draws or IDs of the v1 corpus.
     extra = Enum.flat_map(0..(div(count, 8) - 1), &filtered_records(&1, picker(seed, &1)))
     ownership = Enum.flat_map(0..(div(count, 8) - 1), &ownership_records(&1, picker(seed, &1)))
-    Enum.with_index(original ++ extra ++ ownership, fn row, id -> Map.put(row, :id, id) end)
+    boundaries = Enum.flat_map(0..(div(count, 8) - 1), &boundary_records(&1, picker(seed, &1)))
+
+    Enum.with_index(original ++ extra ++ ownership ++ boundaries, fn row, id ->
+      Map.put(row, :id, id)
+    end)
   end
 
   defp picker(seed, id) do
@@ -142,6 +146,59 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
         if values && filter != [:email] && filter != nil, do: %{entity: entity, values: values}
 
       build(family, parts, filter, reader)
+    end
+  end
+
+  # Exercise boundaries independently of the strict postal grammar.
+  # A reader with no permitted values must never be invoked.
+  defp boundary_records(id, pick) do
+    number = to_string(id + 42)
+    road = pick.(:local_road, ["Oak Street", "Érable Lane", "Forest Road"])
+    street = number <> " " <> road
+    prefix = "Address: " <> street
+    city = pick.(:local_city, ["Denver", "Boston", "Montréal", "San José"])
+    trailing = pick.(:trailing, ["\n\n", "\r\n  ", "\r\n\r\n", "\n\t\n"])
+    split = pick.(:column, [" | ", " ; ", "｜", "；"])
+    cell = pick.(:local_unit, ["; Apt 4B, ", " | Unit 5, ", ", Location: ", "；Suite D, "])
+    middle = pick.(:middle, ["Building B", "Annex 32", "North Wing", "Tower D"])
+    before = pick.(:lead, ["Send to this address: ", "Address: "])
+    foreign = pick.(:foreign, ["Rue de la Paix", "Baker Mews", "Rue des Fleurs"])
+    name = pick.(:person, ["Jane Smith", "Alex Kerr", "María López"])
+    label = pick.(:code, [" - Door code ", " Lockbox ", " Room code ", " / Key safe "])
+
+    records = [
+      {:trailing_space, [before, {:pii, number <> " " <> foreign}, ", ", {:pii, city}, trailing],
+       :location, [city]},
+      {:intermediate,
+       [
+         prefix,
+         "\r",
+         {:pii, middle},
+         "\r",
+         {:pii, "Unit 3B"},
+         "\r",
+         {:pii, city <> ", MA 02108"}
+       ], :street_address, [street]},
+      {:city_cell, [prefix, cell, {:pii, city}], :location, [city]},
+      {:columns, ["Address: ", {:pii, number}, split, {:pii, road}], :street_address, []},
+      {:person_line,
+       [{:pii, name}, split, "Passport: ", {:pii, "K#{74_200_000 + id}"}, "\n\n", street],
+       :person, [name]},
+      {:street_tail, ["Postal address: ", {:pii, street}, label, {:pii, to_string(81_726 + id)}],
+       :street_address, [street]}
+    ]
+
+    for {family, parts, entity, values} <- records,
+        filter <- [nil, [entity], [entity, :email], [:email]] do
+      # In the trailing-space rows the city alone belongs to a location
+      # filter. The default selection must protect the whole address.
+      fields =
+        if family == :trailing_space and filter != nil,
+          do: List.update_at(parts, 1, &elem(&1, 1)),
+          else: parts
+
+      reader = if filter not in [nil, [:email]], do: %{entity: entity, values: values}
+      build(family, fields, filter, reader)
     end
   end
 

@@ -145,6 +145,14 @@ also exercises wrapped units, international localities and adjacent fields
 in legacy templates. Cases with lost protection fell from 2,048 to zero
 out of 12,288. All 3,328 callback cases passed across three workflows.
 
+The [version 4 differential check](../privacy_differential/README.md#version-4-comparison)
+adds trailing blank lines, intermediate building lines, street and city
+separators, and adjacent credentials. Against the pinned main revision,
+cases with lost protection fell from 2,435 on `6f39362` to zero out of
+18,432. All 6,400 callback cases passed for direct, structured, staged and
+batch workflows. The paired check also preserved all 35,732 coverage
+classifications and exact-span precision relative to `6f39362`.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

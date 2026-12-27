@@ -610,6 +610,124 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "postal contact blocks isolate the name before routing it to any person operator" do
+    {:ok, vault} = Memory.start_link()
+
+    for profile <- [:fast, :balanced, :accurate] do
+      text = "Jane Smith | Passport: K74200000\n\n42 Oak Street"
+      assert_only_field(text, :person, "Jane Smith", "K74200000", options(profile), vault)
+    end
+  end
+
+  test "unparsed access instructions stay outside the verified street across profiles" do
+    {:ok, vault} = Memory.start_link()
+
+    for profile <- [:fast, :balanced, :accurate],
+        tail <- [" - Door code 81726", " Lockbox 81726", " / Key safe 81726"] do
+      text = "Postal address: 42 Oak Street" <> tail
+      assert_only_field(text, :street_address, "42 Oak Street", "81726", options(profile), vault)
+    end
+  end
+
+  property "a postal name does not grant person readers access to a neighboring identifier" do
+    check all(
+            profile <- member_of([:balanced, :accurate]),
+            name <- member_of(["María López", "Jane Smith", "Alex Kerr"]),
+            sep <- member_of([" | ", " ; ", "｜", "；"]),
+            secret <- integer(10_000..99_999),
+            model <- member_of([:none, :all, :suffix])
+          ) do
+      key = name <> sep <> "Passport: "
+      value = "K74#{secret}"
+      line = key <> value
+      text = line <> "\n\n42 Oak Street"
+
+      opts =
+        case model do
+          :none -> options(profile)
+          :all -> model_options(profile, "PERSON", "", line)
+          :suffix -> model_options(profile, "PERSON", key, value)
+        end
+
+      assert_field_callbacks(text, :person, name, value, opts)
+    end
+  end
+
+  property "adding an inline city cannot reopen an unparsed street tail" do
+    check all(
+            street <- member_of(["42 Oak Street", "42 Érable Lane", "42 Iris Road"]),
+            label <- member_of(["Door code", "Room code", "Key safe", "Lockbox", "Unrecognized"]),
+            separator <- member_of([" - ", " / ", " ", " — "]),
+            code <- integer(10_000..99_999),
+            ending <- member_of(["", ", Denver", ", Montréal | Country: Canada"])
+          ) do
+      secret = to_string(code)
+      text = "Postal address: " <> street <> separator <> label <> " " <> secret <> ending
+      assert_field_callbacks(text, :street_address, street, secret, options(:fast))
+    end
+  end
+
+  defp assert_only_field(text, entity, value, secret, opts, vault) do
+    assert_field_callbacks(text, entity, value, secret, opts)
+
+    :ok = Vault.clear(vault)
+
+    for op <- [%{type: :pseudonymize, vault: vault}, %{type: :mask, keep_last: 4}, %{type: :hash}],
+        result <- field_results(text, entity, opts, op) do
+      assert [%{replacement: replacement} = item] =
+               Enum.filter(result.items, &(&1.operator == op.type))
+
+      assert binary_part(
+               text,
+               item.source_byte_start,
+               item.source_byte_end - item.source_byte_start
+             ) == value
+
+      case op.type do
+        :hash ->
+          assert Hash.verify(value, replacement)
+
+        :mask ->
+          refute result.text =~ String.slice(secret, -4..-1)
+
+        :pseudonymize ->
+          assert {:ok, %{value: ^value}} = Vault.lookup_token(vault, replacement)
+          assert {:ok, restored} = Obscura.rehydrate(result.text, vault: vault)
+          refute restored =~ secret
+      end
+    end
+
+    assert {:ok, %{size: 1}} = Vault.info(vault)
+  end
+
+  defp assert_field_callbacks(text, entity, value, secret, opts) do
+    custom = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+
+    results = field_results(text, entity, opts, custom)
+    # The structured call returns the same text as the direct call.
+    assert_received {:private_field, ^entity, ^value}
+
+    for result <- results do
+      assert_received {:private_field, ^entity, ^value}
+      refute result.text =~ secret
+    end
+
+    refute_received {:private_field, _, _}
+  end
+
+  defp field_results(text, entity, opts, op) do
+    opts = [include_text: false] ++ opts
+    ops = [operators: %{entity => op}]
+    assert {:ok, direct} = Obscura.redact(text, ops ++ opts)
+    assert {:ok, %{data: %{note: structured}}} = Obscura.redact(%{note: text}, ops ++ opts)
+    if op.type != :hash, do: assert(structured == direct.text)
+    assert {:ok, spans} = Obscura.analyze(text, opts)
+    assert {:ok, [batch]} = Obscura.analyze_many([text], opts)
+    assert {:ok, staged} = Obscura.anonymize(text, spans, ops)
+    assert {:ok, batched} = Obscura.anonymize(text, batch, ops)
+    [direct, staged, batched]
+  end
+
   test "legacy address templates keep credentials out of location and street operators" do
     {:ok, vault} = Memory.start_link()
 

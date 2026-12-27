@@ -12,6 +12,8 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Email
+  alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Postal
 
   # A colon can introduce dialogue after a wrapped surname. Only treat
   # recognized field labels as boundaries.
@@ -224,7 +226,17 @@ defmodule Obscura.Recognizer.PersonName do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  defp result(text, {start, byte_length}, pattern, opts) do
+  # The postal templates capture an entire free-form line. Give them
+  # the same field and coverage checks as other postal captures.
+  defp result(text, span, pattern, opts)
+       when pattern in [:postal_block, :prefixed_contact_block] do
+    field = Postal.capture(text, span, :person)
+    text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
+  end
+
+  defp result(text, span, pattern, opts), do: build_result(text, span, pattern, opts)
+
+  defp build_result(text, {start, byte_length}, pattern, opts) do
     %Result{
       entity: :person,
       start: start,

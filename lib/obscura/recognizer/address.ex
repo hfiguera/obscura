@@ -9,7 +9,6 @@ defmodule Obscura.Recognizer.Address do
   @behaviour Obscura.Recognizer
 
   alias Obscura.Analyzer.Result
-  alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
@@ -101,9 +100,9 @@ defmodule Obscura.Recognizer.Address do
 
       if record.street do
         name = inline_result(text, record.street, record.partial?, opts)
-        [number, with_coverage(name, record.coverage)]
+        [number, Fields.attach(name, record)]
       else
-        [with_coverage(number, record.coverage)]
+        [Fields.attach(number, record)]
       end
     end)
   end
@@ -142,10 +141,9 @@ defmodule Obscura.Recognizer.Address do
       first = pos + size
 
       case Postal.parse(text, first) do
-        {stop, fields, cut?} ->
-          address = build_result(text, {first, stop - first}, pattern, opts)
-          address = mark_partial(address, cut?)
-          [with_coverage(address, [{first, stop} | fields])]
+        %{} = field ->
+          address = build_result(text, field.span, pattern, opts)
+          [Fields.attach(address, field) |> mark_partial(field[:partial?] == true)]
 
         nil ->
           []
@@ -155,10 +153,6 @@ defmodule Obscura.Recognizer.Address do
 
   defp mark_partial(address, true), do: put_in(address.metadata[:partial_field], true)
   defp mark_partial(address, false), do: address
-
-  defp with_coverage(result, ranges) do
-    %{result | coverage: Enum.map(ranges, fn {a, b} -> CoverageSpan.new(a, b) end)}
-  end
 
   defp prefixed_contact_block_spans(text, opts) do
     @prefixed_contact_block

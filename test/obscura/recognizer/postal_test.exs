@@ -20,6 +20,96 @@ defmodule Obscura.Recognizer.PostalTest do
     {:ok, vault: vault}
   end
 
+  test "trailing blank lines never disable the inline coverage anchor" do
+    for ending <- ["\n\n", "\r\n  ", "\r\n\r\n", "\n\t\n"] do
+      assert_workflows("Address: 15 Rue de la Paix, Paris" <> ending, [
+        "15",
+        "Rue de la Paix",
+        "Paris"
+      ])
+
+      assert_workflows("Please deliver to this address: 42 Oak Street, Denver" <> ending, [
+        "42",
+        "Oak Street",
+        "Denver"
+      ])
+    end
+  end
+
+  test "an unknown building line does not hide the following unit and locality", ctx do
+    text = "Address: 42 Oak Street\rBuilding B\rUnit 3B\rBoston, MA 02108\rEnd"
+    values = ["Building B", "Unit 3B", "Boston, MA 02108"]
+    assert_workflows(text, values)
+    assert_workflows(text, values, entities: [:street_address])
+    for value <- values, do: assert_protected(text, value, ctx)
+    assert {:ok, out} = Obscura.redact(text, profile: :fast)
+    assert String.ends_with?(out.text, "\rEnd")
+  end
+
+  test "a location filter keeps the final city even after a separated unit or field label", ctx do
+    for {middle, city} <- [
+          {"; Apt 4B, ", "Denver"},
+          {" | Unit 4B, ", "Boston"},
+          {", Location: ", "Paris"}
+        ] do
+      text = "Address: 42 Oak Street" <> middle <> city
+      assert_workflows(text, [city], entities: [:location])
+      assert_location_only(text, city, ctx, entities: [:location])
+      assert {:ok, out} = Obscura.redact(text, profile: :fast, entities: [:location])
+      assert out.text == "Address: 42 Oak Street" <> middle <> "[REDACTED]"
+      assert {:ok, %{text: ^text}} = Obscura.redact(text, profile: :fast, entities: [:email])
+    end
+  end
+
+  test "a separator after a house number preserves coverage without granting a street reader",
+       ctx do
+    for gap <- [" | ", " ; ", "｜", "；"] do
+      value = "42" <> gap <> "Oak Street"
+      text = "Address: " <> value
+      assert_workflows(text, [value])
+      assert_protected(text, value, ctx)
+
+      assert {:ok, _} =
+               Obscura.redact(text,
+                 profile: :fast,
+                 operators: %{street_address: %{type: :custom, module: Probe}}
+               )
+
+      refute_received {:location, _}
+    end
+  end
+
+  property "an address record retains a street and unit through unfamiliar layouts" do
+    check all(
+            br <- member_of(["\n", "\r\n", "\r", "\n  "]),
+            street <- member_of(["Oak Street", "Érable Lane", "Birch Road"]),
+            split <- member_of([" ", " | ", " ; ", "｜", "；"]),
+            middle <- member_of(["Annex 7", "Building B", "North Wing", "Tower D"]),
+            unit <- integer(101..999),
+            opts <- member_of([[], [entities: [:street_address]]])
+          ) do
+      lines = ["42" <> split <> street, middle, "Unit #{unit}", "Montréal, QC 12345"]
+      text = "📮" <> br <> "Address: " <> Enum.join(lines, br) <> br <> "End"
+      assert_workflows(text, lines, opts)
+      assert {:ok, result} = Obscura.redact(text, [profile: :fast] ++ opts)
+      assert String.ends_with?(result.text, br <> "End")
+    end
+  end
+
+  property "location coverage survives street filtering and whitespace at end of input", ctx do
+    check all(
+            city <- member_of(["London", "San José", "Montréal"]),
+            middle <- member_of([", ", "; Apt 7, ", " | Unit B, ", ", Location: ", "；Suite D, "]),
+            ending <- member_of(["\n\n", "\r\n  ", "\r\n\r\n", "\n\t\n"]),
+            filter <- member_of([[:location], [:location, :email]])
+          ) do
+      text = "📪 Address: 15 Rue de la Paix" <> middle <> city <> ending
+      assert_workflows(text, ["15", "Rue de la Paix", city])
+      assert_workflows(text, [city], entities: filter)
+      assert_location_only(text, city, ctx, entities: filter)
+    end
+  end
+
   test "a line break after a building number preserves the street, unit and locality" do
     for gap <- ["\n", "\r\n  ", "\n\n"] do
       text = "Address: 123#{gap}Oak Street\nSuite 32\nDenver, CO 80203"

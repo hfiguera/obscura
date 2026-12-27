@@ -35,34 +35,42 @@ defmodule Obscura.Recognizer.Fields do
   # detection. A mixed location prediction adds coverage to the known
   # field. A different entity must still honor explicit deletion.
   def mark_mixed(results, text) do
-    locations =
-      for %{recognizer: :location, metadata: %{pattern: pattern}} = r <- results,
+    fields =
+      for %{recognizer: source, metadata: %{pattern: pattern}} = r <- results,
+          source in [:location, :person_name],
           pattern == :location_field or r.coverage != [],
           do: r
 
-    if locations == [] do
+    if fields == [] do
       results
     else
-      Enum.map(results, &mark_mixed(&1, locations, text))
+      Enum.map(results, &mark_mixed(&1, fields, text))
     end
   end
 
-  defp mark_mixed(%{recognizer: :ner} = model, locations, text) do
-    if Enum.any?(locations, &crosses?(model, &1, text)) do
-      model = put_in(model.metadata[:mixed_field], true)
-      range = CoverageSpan.new(model.byte_start, model.byte_end)
-      %{model | coverage: [range | model.coverage]}
-    else
-      model
+  defp mark_mixed(%{recognizer: :ner} = model, fields, text) do
+    case Enum.find(fields, &crosses?(model, &1, text)) do
+      nil ->
+        model
+
+      field ->
+        model = put_in(model.metadata[:mixed_field], true)
+        model = put_in(model.metadata[:mixed_owner], field.entity)
+        range = CoverageSpan.new(model.byte_start, model.byte_end)
+        %{model | coverage: [range | model.coverage]}
     end
   end
 
   defp mark_mixed(result, _, _), do: result
 
   def mixed?(%{recognizer: source, metadata: %{mixed_field: true}})
-      when source in [:ner, :location, :address], do: true
+      when source in [:ner, :location, :address, :person_name], do: true
 
   def mixed?(_), do: false
+
+  defp crosses?(model, %{entity: :person} = field, _) do
+    model.entity == :person and Enum.any?(field.coverage, &Obscura.Conflict.overlaps?(model, &1))
+  end
 
   defp crosses?(model, field, text) do
     # A model can also predict the postal suffix alone as a location.
@@ -84,7 +92,7 @@ defmodule Obscura.Recognizer.Fields do
       %{recognizer: :ner} = model ->
         peers = Map.fetch!(by_start, model.byte_start)
 
-        (model.entity == :location and mixed?(model)) or
+        (mixed?(model) and model.metadata[:mixed_owner] == model.entity) or
           Enum.any?(peers, &composite?(&1, model, results, text))
 
       _ ->

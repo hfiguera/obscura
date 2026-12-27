@@ -208,6 +208,20 @@ Context-required results are emitted as candidates but dropped after context enh
 
 ## Conflict Resolution
 
+Postal templates determine coverage separately from the bytes an operator
+may read. For example, a split house number and street can require
+redaction even when the street parser cannot verify a single field.
+In this case a custom operator receives no raw value and a reversible
+vault cannot restore the ambiguous text. Selecting only `:location`
+still protects the city in `Address: 42 Oak Street; Apt 4B, Denver`.
+
+In a postal contact block, a person callback can receive the name at the
+start of the first line. A passport number in another column stays out of
+that callback. Likewise, a street callback receives only `42 Oak Street`
+from `Postal address: 42 Oak Street - Door code 81726`. Other recognized
+fields keep their configured operators. Any remaining protected bytes
+receive an irreversible replacement.
+
 Before applying a conflict policy, the analyzer checks for a model that
 labels an entire address line as a location. It drops that model match
 only when the address rule covers the identical range and the location

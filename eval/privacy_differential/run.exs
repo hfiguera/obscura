@@ -44,7 +44,7 @@ defmodule Obscura.Eval.PrivacyDifferential do
       |> Base.encode16()
 
     header = %{
-      "protocol" => "privacy_differential_v3",
+      "protocol" => "privacy_differential_v4",
       "profile" => name,
       "seed" => seed,
       "count" => length(cases),
@@ -97,6 +97,8 @@ defmodule Obscura.Eval.PrivacyDifferential do
         {:ok, spans} = Obscura.analyze(text, options)
         {:ok, _} = Obscura.redact(text, ops ++ options)
         assert_reader(id, entity, values)
+        {:ok, _} = Obscura.redact(%{note: text}, ops ++ options)
+        assert_reader(id, entity, values)
         {:ok, _} = Obscura.anonymize(text, spans, ops)
         assert_reader(id, entity, values)
         {:ok, [batch]} = Obscura.analyze_many([text], options)
@@ -104,7 +106,7 @@ defmodule Obscura.Eval.PrivacyDifferential do
         assert_reader(id, entity, values)
       end
 
-    IO.puts("Callback isolation passed in #{length(checks)} cases across three workflows")
+    IO.puts("Callback isolation passed in #{length(checks)} cases across four workflows")
   end
 
   defp assert_reader(id, entity, values) do
@@ -130,6 +132,11 @@ defmodule Obscura.Eval.PrivacyDifferential do
     {:ok, staged} = Obscura.anonymize(text, spans)
     {:ok, [batch]} = Obscura.analyze_many([text], opts)
     {:ok, batched} = Obscura.anonymize(text, batch)
+
+    {:ok, %{data: %{note: structured}}} = Obscura.redact(%{note: text}, opts)
+
+    if structured != direct.text,
+      do: Mix.raise("Structured redaction differs in #{family} case #{id}")
 
     results = [direct, staged, batched]
 

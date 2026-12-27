@@ -97,7 +97,15 @@ defmodule Obscura.Anonymizer.Privacy do
   end
 
   defp uncertain?(address, city, text) do
-    encloses?(address, city) and city.last > address.field_end and
+    # After a failed unit parse, the protected city can be outside the
+    # shortened street span. Its coverage still constrains fallback reads.
+    inline =
+      match?(%{recognizer: :location, metadata: %{pattern: :inline_address_city}}, city.span)
+
+    protected =
+      inline and Enum.any?(address.span.coverage, &Obscura.Conflict.overlaps?(city.span, &1))
+
+    (protected or encloses?(address, city)) and city.last > address.field_end and
       not Fields.separate_field?(text, address.field_end, city.first)
   end
 

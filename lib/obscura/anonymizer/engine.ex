@@ -241,6 +241,7 @@ defmodule Obscura.Anonymizer.Engine do
          %{
            entity: entity,
            recognizer: if(is_struct(span, Analyzer.Result), do: Map.get(span, :recognizer)),
+           coverage: if(is_struct(span, Analyzer.Result), do: span.coverage, else: []),
            start: start,
            end: end_offset,
            byte_start: start,
