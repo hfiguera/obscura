@@ -50,9 +50,13 @@ defmodule Obscura do
   def anonymize(_text, _analyzer_results, _opts), do: {:error, :invalid_anonymize_arguments}
 
   @doc """
-  Analyzes and anonymizes a string in one call.
+  Analyzes and anonymizes text or structured data in one call.
+
+  Structured traversal leaves tuples opaque. Convert tuples to lists or maps
+  before redaction to process their contents.
   """
-  @spec redact(String.t(), keyword()) :: {:ok, Obscura.Anonymizer.Result.t()} | {:error, term()}
+  @spec redact(term(), keyword()) ::
+          {:ok, Anonymizer.Result.t() | Structured.Result.t()} | {:error, term()}
   def redact(input, opts \\ [])
 
   def redact(input, opts) when is_binary(input) and is_list(opts) do
@@ -133,8 +137,7 @@ defmodule Obscura do
         :phone_regions,
         :nlp_artifacts,
         :nlp_engine,
-        :nlp_engine_opts,
-        :telemetry
+        :nlp_engine_opts
       ])
 
     Anonymizer.Engine.redact(input, analyze_opts, anonymize_opts)

@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Honor `telemetry: false` during anonymization in `Obscura.redact/2`, including
+  nested strings and whole-field operators.
+- Clarify that structured redaction leaves tuples opaque and show how to
+  redact their contents in the README.
 - Preserve the original conflict policy's coverage when a deletion or
   another privacy rule splits a winning span.
 - Protect cities across blank lines, city labels and ZIP annotations.
