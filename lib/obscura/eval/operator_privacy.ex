@@ -48,6 +48,19 @@ defmodule Obscura.Eval.OperatorPrivacy do
     pipe: "Denver | CO 80202",
     country: "Lima; Peru"
   ]
+  @continuations [
+    {:province, nil, "City: Toronto Province: Ontario Postal Code: M5V 2T6",
+     ["Toronto", "Ontario", "M5V 2T6"]},
+    {:state, nil, "City: Denver State: CO ZIP: 80202", ["Denver", "CO", "80202"]},
+    {:postal, nil, "London | Postal Code: SW1A 1AA", ["London", "SW1A 1AA"]},
+    {:zip, nil, "Seattle WA | 98101", ["Seattle WA", "98101"]},
+    {:passport, nil, "Denver | Passport: A12345678", ["Denver", "A12345678"]},
+    {:where, nil, "Denver | Where: New York", ["Denver", "New York"]},
+    {:contact, "Denver", " | Contact: Jane Smith", ["Jane Smith"]},
+    {:unlabelled, "Denver", " | Jane Smith", ["Jane Smith"]},
+    {:semicolon, "Seattle", "; Mary Jones", ["Mary Jones"]},
+    {:phone, "Denver", " | Jane Smith | Phone: 202-555-0188", ["Jane Smith", "202-555-0188"]}
+  ]
   @localities [
     short: "Lima",
     multiword: "New York",
@@ -221,7 +234,76 @@ defmodule Obscura.Eval.OperatorPrivacy do
         Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
       end
 
-    units ++ wrapped
+    units ++ wrapped ++ continuation_cases(runtime, outer)
+  end
+
+  defp continuation_cases(runtime, outer) do
+    for {separator, gap} <- @wrapped_breaks,
+        {format, city, tail, protected} <- @continuations,
+        operator <- if(city, do: [:default, :mask, :custom, :pseudonymize], else: [:default]) do
+      prefix = "123 Oak Street," <> gap <> (city || "")
+      address = String.trim_trailing(prefix)
+      input = "Address: " <> prefix <> tail
+      :ok = Vault.clear(outer)
+      ref = make_ref()
+
+      ops =
+        if operator == :default, do: %{}, else: %{street_address: config(operator, outer, 4, ref)}
+
+      opts = [profile: runtime, operators: ops, include_text: false, telemetry: false]
+      result = Obscura.redact(input, opts)
+      expected = if operator == :custom, do: [{:street_address, address}], else: []
+
+      checks = [
+        callback: collect(ref) == expected,
+        address_vault: vault_exact?(outer, operator == :pseudonymize, :street_address, address),
+        output: continuation_output?(result, input, address, operator, protected, outer)
+      ]
+
+      %{
+        suite: :continuations,
+        separator: separator,
+        format: format,
+        operator: operator,
+        failures: for({check, false} <- checks, do: check)
+      }
+    end
+  end
+
+  defp continuation_output?(
+         {:ok, %{items: [first | _] = items, text: text}},
+         input,
+         address,
+         op,
+         values,
+         vault
+       ) do
+    replacements = Enum.filter(items, &(&1.operator == :replace))
+
+    protected = if op == :default, do: [address | values], else: values
+
+    Enum.all?(protected, fn value ->
+      {pos, size} = :binary.match(input, value)
+      covered?(pos..(pos + size - 1), replacements) and not String.contains?(text, value)
+    end) and continuation_address?(first, op, address, vault)
+  end
+
+  defp continuation_output?(_, _, _, _, _, _), do: false
+
+  defp continuation_address?(_, :default, _, _), do: true
+
+  defp continuation_address?(item, :mask, address, _) do
+    item.operator == :mask and
+      item.replacement ==
+        String.duplicate("*", String.length(address) - 4) <> String.slice(address, -4, 4)
+  end
+
+  defp continuation_address?(item, :custom, address, vault),
+    do: valid?(item, :custom, address, vault)
+
+  defp continuation_address?(item, :pseudonymize, address, vault) do
+    valid?(item, :pseudonymize, address, vault) and
+      Obscura.rehydrate(item.replacement, vault: vault) == {:ok, address}
   end
 
   defp check_postal(runtime, scenario, value, outer, inner) do

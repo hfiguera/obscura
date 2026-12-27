@@ -25,9 +25,9 @@ tokens, hashes and callback payloads. Git HEAD excludes local edits.
 
 ## What a pass means
 
-Version 3 runs 650 calls to `Obscura.redact/2` per profile and 108 calls
+Version 4 runs 738 calls to `Obscura.redact/2` per profile and 108 calls
 to `Obscura.anonymize/3` with supplied spans. The JSON report includes
-`per_suite` and `per_operator` counts. The full run covers 2,708 cases.
+`per_suite` and `per_operator` counts. The full run covers 3,060 cases.
 
 ### Independent identifiers
 
@@ -99,6 +99,29 @@ replacement, both input orders and three explicit policies.
 
 The original 2,496 checks passed in both runs. Each row counts cases.
 Several cases exercise the same input with different operators or models.
+
+### Fields on a wrapped address line
+
+Version 4 adds 88 cases per profile in the `continuations` suite. Four
+line breaks combine with six formats containing postal codes, multiple
+labels, a passport or a multiword location. Another four formats put a
+labelled or unlabelled name after the city, sometimes followed by a phone
+number. These run with default replacement, a four-character address
+mask, an address callback and an address vault.
+
+Every byte of each independent value must be replaced, including bytes
+missed by a partial detection. The callback and vault must receive exactly
+the street and city. The mask must keep the final four characters of that
+same address. Restoring the address token must recover only that address.
+
+| Profile | `51da173` passed | With fixes |
+| --- | ---: | ---: |
+| `:fast` | 12/88 | 88/88 |
+| `:efficient` | 32/88 | 88/88 |
+| `:balanced` | 36/88 | 88/88 |
+| `:accurate` | 36/88 | 88/88 |
+
+All 2,708 earlier checks passed on both revisions.
 
 ## Postal comparison
 

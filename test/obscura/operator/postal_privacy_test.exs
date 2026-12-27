@@ -79,6 +79,176 @@ defmodule Obscura.Operator.PostalPrivacyTest do
     end
   end
 
+  test "wrapped postal and contact values stay covered even when no rule recognizes the full field" do
+    for {tail, values} <- [
+          {"City: Toronto Province: Ontario Postal Code: M5V 2T6",
+           ["Toronto", "Ontario", "M5V 2T6"]},
+          {"Denver State: CO ZIP: 80202", ["Denver", "CO", "80202"]},
+          {"City: Denver State: CO ZIP: 80202", ["Denver", "CO", "80202"]},
+          {"Seattle WA | 98101", ["Seattle WA", "98101"]},
+          {"London | Postal Code: SW1A 1AA", ["London", "SW1A 1AA"]},
+          {"Denver | Contact: Jane Smith", ["Denver", "Jane Smith"]},
+          {"Denver | Passport: A12345678", ["Denver", "A12345678"]},
+          {"Denver | Where: New York", ["Denver", "New York"]}
+        ] do
+      input = "Address: 123 Oak Street,\n" <> tail
+      assert {:ok, result} = Obscura.redact(input, profile: :fast)
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: input}, profile: :fast)
+      assert result.text == safe
+      for value <- values, do: assert_covered(input, value, result.items)
+    end
+  end
+
+  test "an unlabelled name after the city cannot enter the address operator", ctx do
+    for tail <- [
+          " | Jane Smith",
+          " | Jane Smith | Phone: 202-555-0188",
+          "; Jane Smith",
+          " | Jane Smith, CO 80202",
+          " | Jane Smith: 1234"
+        ] do
+      assert_isolated("123 Oak Street,\nDenver", tail, "Jane Smith", ctx, [])
+    end
+  end
+
+  test "unrecognized fields in a structured leaf stay out of both address and default readers",
+       ctx do
+    address = "123 Oak Street,\nDenver"
+    input = %{note: "Address: " <> address <> " | Jane Smith"}
+
+    for fallback <- [
+          %{type: :custom, module: Probe, options: %{pid: self()}},
+          %{type: :pseudonymize, vault: ctx.fallback}
+        ] do
+      ops = %{street_address: %{type: :pseudonymize, vault: ctx.address}, default: fallback}
+      assert {:ok, %{data: %{note: text}}} = Obscura.redact(input, profile: :fast, operators: ops)
+      assert {:ok, restored} = Obscura.rehydrate(text, vault: ctx.address)
+      assert restored == "Address: " <> address <> "[REDACTED]"
+      refute_received {:read, _}
+      assert {:ok, %{size: 0}} = Vault.info(ctx.fallback)
+    end
+  end
+
+  test "postal blocks matched before city extension respect the same delimiter", ctx do
+    assert_isolated("123 Oak Street\nDenver", " | Jane Smith, CO 80202", "Jane Smith", ctx, [])
+    assert_isolated("123 Oak Street,\nSterling", " | Jane Smith", "Jane Smith", ctx, [])
+  end
+
+  test "cutting a wrapped suite at a delimiter preserves a following postal line" do
+    input = "Address: 123 Oak Street,\nSuite B | Jane Smith\nDenver, CO 80202\nNext line"
+    assert {:ok, result} = Obscura.redact(input, profile: :fast)
+
+    for value <- ["Jane Smith", "Denver, CO 80202"],
+        do: assert_covered(input, value, result.items)
+
+    assert String.ends_with?(result.text, "\nNext line")
+  end
+
+  test "coverage is confined to redaction even when only the inline street rule matches" do
+    input = "Address: 123 Oak Terrace,\nDenver | Jane Smith"
+    assert {:ok, result} = Obscura.redact(input, profile: :fast)
+    assert_covered(input, "Jane Smith", result.items)
+
+    assert {:ok, spans} = Obscura.analyze(input, profile: :fast, entities: [:street_address])
+    assert {:ok, limited} = Obscura.anonymize(input, spans)
+    assert String.ends_with?(limited.text, "Denver | Jane Smith")
+  end
+
+  test "a callback assigned to a following phone still receives exactly that phone" do
+    text = "Address: 123 Oak Street,\nDenver | Jane Smith | Phone: 202-555-0188\nNext line"
+    ops = %{phone: %{type: :custom, module: Probe, options: %{pid: self()}}}
+    assert {:ok, result} = Obscura.redact(text, profile: :fast, operators: ops)
+    assert_received {:read, "202-555-0188"}
+    refute_received {:read, _}
+    assert String.ends_with?(result.text, "[PRIVATE]\nNext line")
+    assert_covered(text, "Jane Smith", result.items)
+  end
+
+  property "separate wrapped fields are covered without granting the street operator access",
+           ctx do
+    check all(
+            gap <- member_of(["\n", "\r\n  ", "\n\n", "\r\n\t\r\n"]),
+            city <- member_of(["Denver", "San José", "New York", "Seattle WA"]),
+            separator <- member_of([" | ", "; ", "|", " ;\t"]),
+            label <- member_of(["", "Contact: ", "Name=", "Patient: "]),
+            name <- member_of(["Jane Smith", "Mary Jones", "Zoë García"]),
+            suffix <- member_of(["", " | Phone: 202-555-0188"]),
+            policy <-
+              member_of([
+                [],
+                [conflict_strategy: :prefer_longer],
+                [conflict_strategy: :prefer_higher_confidence]
+              ])
+          ) do
+      address = "123 Oak Street," <> gap <> city
+      assert_isolated(address, separator <> label <> name <> suffix, name, ctx, policy)
+    end
+  end
+
+  property "multiple postal labels cannot leave a gap on a wrapped line" do
+    check all(
+            gap <- member_of(["\n", "\r\n  ", "\n\n"]),
+            sep <- member_of([" ", " | ", "; "]),
+            mark <- member_of([": ", "=", " : "]),
+            {city, region, postal} <-
+              member_of([{"Toronto", "Ontario", "M5V 2T6"}, {"Montréal", "Québec", "H2X 1Y4"}])
+          ) do
+      line =
+        Enum.join(
+          ["City" <> mark <> city, "Province" <> mark <> region, "Postal Code" <> mark <> postal],
+          sep
+        )
+
+      input = "Address: 123 Oak Street," <> gap <> line
+      assert {:ok, result} = Obscura.redact(input, profile: :fast)
+      for value <- [city, region, postal], do: assert_covered(input, value, result.items)
+    end
+  end
+
+  defp assert_isolated(address, tail, name, ctx, policy) do
+    input = "Address: " <> address <> tail
+
+    for op <- [
+          %{type: :mask, keep_last: 4},
+          %{type: :custom, module: Probe, options: %{pid: self()}},
+          %{type: :pseudonymize, vault: ctx.address}
+        ] do
+      opts = [profile: :fast, operators: %{street_address: op}] ++ policy
+      assert {:ok, result} = Obscura.redact(input, opts)
+      assert_covered(input, name, result.items)
+      [first | _] = result.items
+      assert first.source_byte_end == byte_size("Address: " <> address)
+
+      case op.type do
+        :mask ->
+          assert String.ends_with?(first.replacement, String.slice(address, -4, 4))
+
+        :custom ->
+          assert_received {:read, ^address}
+
+        :pseudonymize ->
+          assert {:ok, %{value: ^address}} = Vault.lookup_token(ctx.address, first.replacement)
+          assert {:ok, restored} = Obscura.rehydrate(result.text, vault: ctx.address)
+          refute restored =~ name
+      end
+
+      refute_received {:read, _}
+    end
+  end
+
+  defp assert_covered(input, value, items) do
+    {start, size} = :binary.match(input, value)
+
+    for byte <- start..(start + size - 1) do
+      assert Enum.any?(
+               items,
+               &(&1.operator == :replace and &1.source_byte_start <= byte and
+                   byte < &1.source_byte_end)
+             ),
+             "uncovered byte #{byte} in #{inspect(input)}"
+    end
+  end
+
   test "a wrapped unit does not shorten an existing multiline address", ctx do
     for unit <- ["Suite B", "Apt A", "Suite #405"], gap <- ["\n", ",\n", ",\r\n"] do
       address = "123 Oak Street,\n" <> unit <> gap <> "Denver, CO 80202"

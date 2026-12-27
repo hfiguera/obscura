@@ -97,6 +97,13 @@ per profile and the eight-label precision results compared with `fd6c221`.
 The version 3 operator benchmark improved from 2,508 to 2,708 passing
 cases out of 2,708. All 2,496 earlier cases continued to pass.
 
+Compared with `51da173`, the wrapped-field fixes preserved every annotation's
+coverage category across all four profiles and the fixed eight-label
+precision results. Version 4 of the [operator benchmark](../operator_privacy/README.md#fields-on-a-wrapped-address-line)
+improved from 2,824 to 3,060 passing cases out of 3,060. The new cases
+check postal and contact fields on the continuation line, including names
+that could previously be recovered with only the address vault.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

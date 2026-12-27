@@ -3,6 +3,7 @@ defmodule Obscura.Anonymizer.Engine do
   Applies anonymization operators to validated byte spans.
   """
 
+  alias Obscura.Analyzer
   alias Obscura.Anonymizer.Coverage
   alias Obscura.Anonymizer.Error
   alias Obscura.Anonymizer.Item
@@ -12,6 +13,7 @@ defmodule Obscura.Anonymizer.Engine do
   alias Obscura.Conflict
   alias Obscura.Eval.Offset
   alias Obscura.Input
+  alias Obscura.Recognizer.Address
   alias Obscura.Telemetry
 
   @default_operators %{
@@ -35,25 +37,22 @@ defmodule Obscura.Anonymizer.Engine do
     :token_strategy
   ]
 
+  @doc false
+  def redact(text, analyze_opts, opts) do
+    analyze_opts = Coverage.analyzer_options(analyze_opts, opts)
+
+    with {:ok, spans} <- Analyzer.analyze(text, analyze_opts) do
+      do_anonymize(text, spans, opts, Address.wrapped_coverage(text, spans))
+    end
+  end
+
   @doc """
   Anonymizes a string using source byte offsets.
   """
   @spec anonymize(String.t(), [map() | struct()], keyword()) ::
           {:ok, Result.t()} | {:error, term()}
   def anonymize(text, spans, opts) when is_binary(text) and is_list(spans) and is_list(opts) do
-    start = System.monotonic_time()
-    telemetry? = Keyword.get(opts, :telemetry, true)
-
-    result =
-      with :ok <- Input.validate_text(text),
-           {:ok, operators} <- validate_options(opts),
-           {:ok, normalized} <- normalize_spans(text, spans),
-           {:ok, resolved} <- resolve_spans(normalized, text, operators, opts) do
-        apply_replacements(resolved, text, operators, opts)
-      end
-
-    emit_telemetry(telemetry?, start, result)
-    result
+    do_anonymize(text, spans, opts, [])
   end
 
   def anonymize(_text, _spans, _opts) do
@@ -62,6 +61,27 @@ defmodule Obscura.Anonymizer.Engine do
        field: :options,
        reason: :invalid_anonymize_arguments
      )}
+  end
+
+  defp do_anonymize(text, spans, opts, coverage) do
+    start = System.monotonic_time()
+    telemetry? = Keyword.get(opts, :telemetry, true)
+
+    result =
+      with :ok <- Input.validate_text(text),
+           {:ok, operators} <- validate_options(opts),
+           {:ok, normalized} <- normalize_spans(text, spans),
+           {:ok, resolved} <- resolve_spans(normalized, text, operators, opts) do
+        protected =
+          if coverage == [],
+            do: resolved,
+            else: Coverage.preserve(Enum.sort_by(resolved, & &1.byte_start), coverage)
+
+        apply_replacements(protected, text, operators, opts)
+      end
+
+    emit_telemetry(telemetry?, start, result)
+    result
   end
 
   @doc false
