@@ -410,7 +410,7 @@ defmodule Obscura.Recognizer.Postal do
   end
 
   defp location(field, first, last, kind) do
-    offset = advance(field, 0, @postcode_first)
+    offset = Street.advance(field, 0, @postcode_first)
     value = binary_part(field, offset, byte_size(field) - offset)
     prefix = Regex.split(@boundary, value, parts: 2) |> hd() |> String.trim_trailing()
 
@@ -488,7 +488,7 @@ defmodule Obscura.Recognizer.Postal do
     # Parse the final cell independently of the street. Every selected
     # recognizer must carry its own coverage through entity filtering.
     tail = line(text, city)
-    offset = advance(tail.value, 0, @city)
+    offset = Street.advance(tail.value, 0, @city)
     location = location_range(tail, offset, :inline)
     stop = city + length
     value = binary_part(text, start, min(size, @max_line)) |> valid_prefix()
@@ -543,7 +543,7 @@ defmodule Obscura.Recognizer.Postal do
          place <- locality_start(text, Enum.reverse(commas), start + size),
          true <- place < start + size,
          %{} = city <- location_range(line(text, place), 0, :inline) do
-      extent = advance(text, first, @comma)
+      extent = Street.advance(text, first, @comma)
       city = %{city | coverage: [{extent, tail.stop} | city.coverage]}
       {{start, first - start}, [{number_end, start}, {first, tail.stop}], true, city}
     else
@@ -552,12 +552,12 @@ defmodule Obscura.Recognizer.Postal do
   end
 
   defp locality_start(text, [{pos, _} | earlier], last) do
-    start = advance(text, pos, @comma)
+    start = Street.advance(text, pos, @comma)
 
     case earlier do
       [{prev, _} | _] when last - start == 2 ->
         if Regex.match?(~r/\A[A-Z]{2}\z/, binary_part(text, start, 2)),
-          do: advance(text, prev, @comma),
+          do: Street.advance(text, prev, @comma),
           else: start
 
       _ ->
@@ -691,11 +691,4 @@ defmodule Obscura.Recognizer.Postal do
   end
 
   defp verified_unit?(value), do: value != "" and Street.unit_size(value) == byte_size(value)
-
-  defp advance(value, offset, regex) do
-    case Regex.run(regex, value, offset: offset, return: :index, capture: :first) do
-      [{^offset, size}] -> offset + size
-      nil -> offset
-    end
-  end
 end

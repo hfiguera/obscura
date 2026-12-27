@@ -75,7 +75,8 @@ defmodule Obscura.Recognizer.Postal.Street do
     end
   end
 
-  defp advance(value, offset, regex) do
+  # Both postal parsers use anchored patterns. A miss leaves the cursor in place.
+  def advance(value, offset, regex) do
     case Regex.run(regex, value, offset: offset, return: :index, capture: :first) do
       [{^offset, size}] -> offset + size
       nil -> offset

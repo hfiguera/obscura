@@ -29,7 +29,7 @@ defmodule Obscura.Recognizer.PostalIndexTest do
 
     required = Enum.flat_map(spans, & &1.coverage)
     assert Enum.count(required) == 308
-    assert Enum.count(Enum.uniq(required)) == 63
+    assert MapSet.size(MapSet.new(required)) == 63
     assert Enum.count(CoverageSpan.union(required)) == 48
 
     for span <- spans do
@@ -95,7 +95,7 @@ defmodule Obscura.Recognizer.PostalIndexTest do
       starts = for {pos, width} <- :binary.matches(text, "Address: "), do: pos + width
       solo = Map.new(starts, fn first -> {first, Postal.parse_many(text, [first])[first]} end)
       assert Postal.parse_many(text, starts) == solo
-      assert Postal.parse_many(text, Enum.reverse(starts) ++ starts) == solo
+      assert Postal.parse_many(text, Enum.reverse(starts, starts)) == solo
     end
   end
 

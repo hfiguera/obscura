@@ -195,12 +195,14 @@ defmodule Obscura.Recognizer.PersonName do
           [_, capture] <- Regex.scan(regex, text, return: :index),
           do: {pattern, capture}
 
-    email_starts =
+    emails =
       if matches != [] and String.contains?(text, "@") do
-        text |> Email.analyze(include_text: false) |> MapSet.new(& &1.byte_start)
+        Email.analyze(text, include_text: false)
       else
-        MapSet.new()
+        []
       end
+
+    email_starts = MapSet.new(emails, & &1.byte_start)
 
     for {pattern, {start, len}} <- matches,
         size = name_length(text, start, len, email_starts),
