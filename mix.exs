@@ -54,7 +54,7 @@ defmodule Obscura.MixProject do
       {:nx, "~> 0.12", optional: true},
       {:bumblebee, "~> 0.7", optional: true},
       {:safetensors, "~> 0.1.3", optional: true},
-      {:ex_phone_number, "~> 0.4.11", optional: true}
+      {:ex_phone_number, "~> 0.4.12", optional: true}
     ]
 
     base_deps ++

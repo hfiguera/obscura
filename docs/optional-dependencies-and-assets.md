@@ -61,7 +61,7 @@ digit strings are valid.
 def deps do
   [
     {:obscura, "~> 0.1"},
-    {:ex_phone_number, "~> 0.4.11"}
+    {:ex_phone_number, "~> 0.4.12"}
   ]
 end
 ```

@@ -46,12 +46,17 @@ Obscura.analyze(text,
 The dependency is optional:
 
 ```elixir
-{:ex_phone_number, "~> 0.4.11", optional: true}
+{:ex_phone_number, "~> 0.4.12", optional: true}
 ```
 
 Parser-backed candidate scanning is enabled only when `:phone_parser` or `:phone_validator` is configured. Without that option, the existing deterministic phone recognizer path is unchanged.
 
-Promoted heldout evidence shows the tradeoff:
+The parser scan skips numeric timestamps such as `2026-06-07 14:35:00`
+before calling the validator. Phone-only redaction preserves the timestamp
+and still processes a phone number immediately after it. Request `:date_time`
+with `:fast` to detect the timestamp separately.
+
+The following promoted heldout results predate the timestamp filter.
 
 - phone recall improves from deterministic `0.6239` to filtered parser `0.8624`
 - phone F1 improves from `0.7684` to `0.8744`
