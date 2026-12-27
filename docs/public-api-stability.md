@@ -293,11 +293,13 @@ minor release may return a structured configuration error after deprecation.
 
 ### Anonymize And Redact
 
-`anonymize/3` accepts `:operators` (default built-ins), `:conflict_strategy`
-(default `:aggressive`), `:merge_whitespace` (default `false`), `:vault`, token
+`anonymize/3` accepts `:operators` (default built-ins), `:conflict_strategy`,
+`:merge_whitespace` (default `false`), `:vault`, token
 formatting options, and `:telemetry`. `redact/2` combines analyzer and
-anonymizer options. Operator collections and operator-specific options are
-strict; unknown keys are errors.
+anonymizer options. By default a replacement-only collection merges
+overlapping ranges to preserve coverage. Other collections default to
+`:aggressive`. See [conflict resolution](recognizers.md#conflict-resolution).
+Unknown operator keys are errors.
 
 ### Structured Data
 

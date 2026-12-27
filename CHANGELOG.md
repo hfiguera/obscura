@@ -4,6 +4,13 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Enabled the extended deterministic date, street address, title, person,
+  location and phone rules in `:balanced` and `:accurate`. Explicit entity
+  lists still control the scope.
+- Fixed partial exposure from overlapping detections. Replacement-only
+  redaction now merges overlapping source ranges unless a conflict policy
+  is specified. Other operator collections retain their existing behavior.
+
 - Fixed whole-word context matching to exclude substring-only matches, respect
   token limits, and prevent phrases from crossing a detected span.
 - Fixed batch language detection to detect each input's language and pass it

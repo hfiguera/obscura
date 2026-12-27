@@ -10,6 +10,7 @@ defmodule Obscura.Recognizer.Location do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
   @inline_address ~r/address:\s*\d+\s+.+?\s*,\s*([^\n,]+)\s*$/iu
@@ -39,7 +40,7 @@ defmodule Obscura.Recognizer.Location do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) == :deterministic_plus do
+    if Deterministic.enabled?(opts, :location) do
       capture_results(text, @billing_address, :address_city, opts) ++
         capture_results(text, @inline_address, :inline_address_city, opts) ++
         capture_results(text, @travel_destination, :travel_destination, opts) ++

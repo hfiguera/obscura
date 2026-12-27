@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.Title do
 
   @behaviour Obscura.Recognizer
 
+  alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
 
   @honorific ~r/\b(?:Dr|Mr|Mrs|Ms|Miss)\./
@@ -20,7 +21,7 @@ defmodule Obscura.Recognizer.Title do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) == :deterministic_plus do
+    if Deterministic.enabled?(opts, :title) do
       Pattern.scan(text, @honorific,
         entity: :title,
         source_entity: "TITLE",

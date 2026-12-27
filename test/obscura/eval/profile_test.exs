@@ -6,11 +6,13 @@ defmodule Obscura.Eval.ProfileTest do
   test "stable product aliases expose their resolved entity surfaces" do
     assert Profile.supported_entities(:fast) == Profile.supported_entities(:deterministic_plus)
 
-    assert Profile.supported_entities(:balanced) ==
-             Profile.supported_entities(:hybrid_ner_tner_conservative)
+    for profile <- [:balanced, :accurate] do
+      assert {:ok, resolved} = Obscura.Profile.resolve(profile)
+      assert Profile.supported_entities(profile) == Profile.supported_entities(resolved)
 
-    assert Profile.supported_entities(:accurate) ==
-             Profile.supported_entities(:hybrid_ner_tner_jean_location)
+      assert Profile.supported_entities(profile) ==
+               Enum.sort([:organization | Profile.supported_entities(:fast)])
+    end
 
     assert Profile.supported_entities(:openmed_pii) ==
              Profile.supported_entities(:privacy_filter_native)
@@ -93,7 +95,6 @@ defmodule Obscura.Eval.ProfileTest do
           :hybrid_ner_balanced,
           :hybrid_ner_org_high_recall,
           :hybrid_ner_dbmdz_conservative,
-          :hybrid_ner_tner_conservative,
           :hybrid_ner_tner_high_recall,
           :hybrid_ner_tner_facebookai_org,
           :hybrid_ner_tner_jean_location,

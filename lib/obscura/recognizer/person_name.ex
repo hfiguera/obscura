@@ -10,6 +10,7 @@ defmodule Obscura.Recognizer.PersonName do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
 
   @title_name ~r/\b(?i:mr|mrs|ms|miss|dr)\.\s+([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+){0,2})/u
   @billing_name ~r/billing address:\s*([a-z][a-z'-]+(?:\s+[a-z][a-z'-]+){1,3})/iu
@@ -60,7 +61,7 @@ defmodule Obscura.Recognizer.PersonName do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) == :deterministic_plus do
+    if Deterministic.enabled?(opts, :person) do
       capture_results(text, @title_name, :title_prefix, opts) ++
         capture_results(text, @billing_name, :billing_address_name, opts) ++
         account_address_results(text, opts) ++

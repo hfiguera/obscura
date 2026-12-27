@@ -223,10 +223,11 @@ defmodule Obscura.Structured.Engine do
   end
 
   defp redact_leaf(value, path, opts) do
-    redact_opts = analyzer_opts(opts)
+    anonymize_opts = anonymizer_opts(opts)
+    redact_opts = Anonymizer.Coverage.analyzer_options(analyzer_opts(opts), anonymize_opts)
 
     with {:ok, detections} <- Obscura.Analyzer.analyze(value, redact_opts),
-         {:ok, result} <- Anonymizer.anonymize(value, detections, anonymizer_opts(opts)) do
+         {:ok, result} <- Anonymizer.anonymize(value, detections, anonymize_opts) do
       items = Enum.map(result.items, &structured_item(path, &1))
       {:ok, maybe_replace(value, result.text, opts), items}
     end

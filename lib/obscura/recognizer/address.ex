@@ -10,6 +10,7 @@ defmodule Obscura.Recognizer.Address do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Deterministic
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*(\d+)\s+(.+? road)\s+(suite \d+)\n\s*([^\n]+)\n\s*(nan)\n\s*(\d{5})/iu
   @billing_address_with ~r/billing address with\s+(.+?)\s+for this card:/isu
@@ -44,12 +45,7 @@ defmodule Obscura.Recognizer.Address do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    if Keyword.get(opts, :profile) in [
-         :deterministic_plus,
-         :hybrid_gliner_ortex,
-         :hybrid_gliner_urchade,
-         :hybrid_gliner_urchade_native
-       ] do
+    if Deterministic.enabled?(opts, :street_address) do
       do_analyze(text, opts)
     else
       []

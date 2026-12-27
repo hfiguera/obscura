@@ -20,12 +20,15 @@ The registry supports:
 Built-ins remain regex and validator based. Optional NER uses explicit
 recognizer configuration and is not enabled by default.
 
-The `:deterministic_plus` evaluation profile adds conservative recognizers for generated-template quality coverage:
+The stable profiles share these conservative recognizers.
 
 - Presidio-style date formats, including ISO timestamps, timezone timestamps, slash/dash/dot dates, and abbreviated month dates.
 - Explicit address contexts such as contact blocks, return-address requests, restaurant-address sentences, and moved/lived-at address prompts.
 - High-confidence person and location contexts where the surrounding words make boundaries clear.
-- URL/domain duplicate handling for generated "posted photo" text, while still preserving explicit URL detection when callers request `entities: [:url]`.
+- Honorifics and local phone formats near contact terms.
+
+The `:deterministic_plus` implementation also suppresses duplicate URL/domain
+matches in generated "posted photo" text when both entities are requested.
 
 These additions are intentionally narrow. They improve supported Presidio-Research compatibility without making broad arbitrary name, organization, location, or free-form address regexes the default strategy.
 
@@ -213,7 +216,20 @@ Analyzer conflict resolution is now closer to Presidio's duplicate/contained-spa
 - `:aggressive` or `:prefer_longer` keeps the earlier behavior of dropping any overlap
 - `:prefer_higher_confidence` keeps the highest-confidence non-overlapping candidates
 
-The anonymizer still defaults to aggressive overlap removal because replacement operations cannot safely apply overlapping spans without corrupting output offsets.
+With only `:replace` operators and no explicit conflict policy, `redact/2`
+keeps all accepted candidates through the analyzer and replaces the union of
+their source byte ranges. For example, detections covering bytes `[0, 6)`
+and `[4, 8)` produce one replacement covering `[0, 8)`. Nested detections
+retain the enclosing placeholder. Crossing spans of different types use
+`:redacted` and the default placeholder. Adjacent spans remain separate.
+This also applies to string leaves in structured data.
+
+`anonymize/3` applies the same merging to the spans it receives. It cannot
+recover a candidate already discarded by a separate `analyze/2` call.
+Collections containing masks, hashes, pseudonyms, deletions or custom
+operators keep their existing conflict behavior. Set
+`conflict_strategy: :prefer_longer` to request the former longest-first
+behavior explicitly.
 
 ## Deny Lists
 

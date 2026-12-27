@@ -3,6 +3,7 @@ defmodule Obscura.Anonymizer.Engine do
   Applies anonymization operators to validated byte spans.
   """
 
+  alias Obscura.Anonymizer.Coverage
   alias Obscura.Anonymizer.Error
   alias Obscura.Anonymizer.Item
   alias Obscura.Anonymizer.Operator
@@ -46,15 +47,21 @@ defmodule Obscura.Anonymizer.Engine do
       with :ok <- Input.validate_text(text),
            {:ok, operators} <- validate_options(opts),
            {:ok, normalized} <- normalize_spans(text, spans) do
-        conflict_strategy = conflict_strategy(operators, opts)
-
         merge_whitespace? =
           Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
 
-        normalized
-        |> maybe_merge_whitespace(text, merge_whitespace?)
-        |> Conflict.resolve(conflict_strategy)
-        |> apply_replacements(text, operators, opts)
+        resolved =
+          if Coverage.enabled?(opts) do
+            normalized
+            |> Coverage.merge()
+            |> maybe_merge_whitespace(text, merge_whitespace?)
+          else
+            normalized
+            |> maybe_merge_whitespace(text, merge_whitespace?)
+            |> Conflict.resolve(conflict_strategy(operators, opts))
+          end
+
+        apply_replacements(resolved, text, operators, opts)
       end
 
     emit_telemetry(telemetry?, start, result)

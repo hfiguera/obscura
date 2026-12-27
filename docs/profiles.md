@@ -24,6 +24,19 @@ to the applicable LDC and upstream terms. See `model-asset-licensing.md`.
 Measured accuracy does not establish universal accuracy, regulatory
 compliance, or suitability for every deployment.
 
+## Shared deterministic rules
+
+All four stable profiles run the built-in rules for dates and times, labeled
+street addresses, honorifics, contextual names and locations, and local phone
+numbers. The rules work even when a model returns no candidates. The two
+TNER profiles also recognize organizations. Their model thresholds and
+location routing are unchanged.
+
+Passing `entities:` restricts both the rules and model results. To retain the
+previous entity scope for `:balanced` or `:accurate`, omit `:date_time`,
+`:street_address` and `:title` from the requested list. Names, locations and
+phones in that list will still benefit from the extended rules.
+
 ## Fast
 
 Use `:fast` for email, phone, card, SSN, IBAN, IP, URL/domain, and conservative

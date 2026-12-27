@@ -254,7 +254,7 @@ defmodule Obscura.Analyzer.Options do
     do: EntityMapping.hybrid_ner_supported_entities()
 
   defp default_entities(:hybrid_ner_tner_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
+    do: EntityMapping.hybrid_ner_plus_supported_entities()
 
   defp default_entities(:hybrid_ner_tner_high_recall),
     do: EntityMapping.hybrid_ner_supported_entities()
@@ -269,7 +269,7 @@ defmodule Obscura.Analyzer.Options do
     do: EntityMapping.hybrid_ner_supported_entities()
 
   defp default_entities(:hybrid_ner_tner_jean_location_cascade),
-    do: EntityMapping.hybrid_ner_supported_entities()
+    do: EntityMapping.hybrid_ner_plus_supported_entities()
 
   defp default_entities(:hybrid_ner_bigmed_conservative),
     do: EntityMapping.hybrid_ner_supported_entities()
