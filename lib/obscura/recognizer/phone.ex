@@ -27,7 +27,24 @@ defmodule Obscura.Recognizer.Phone do
     {:generated_spaced_10, ~r/(?<!\d)\d{3}\s\d{3}\s\d{2}\s\d{2}(?!\d)/},
     {:generated_spaced_12, ~r/(?<!\d)\d{2}\s\d{3}\s\d{3}\s\d{4}(?!\d)/}
   ]
-  @parser_candidate ~r/(?<![\w])\+?\d[\d().\- \t]{5,}\d(?:[ \t]*(?:ext\.?|extension|x)[ \t]*\d{1,7})?(?![\w])/iu
+
+  # The phone scan stops at a colon, so a validator would see only the date
+  # and hour. Skip the whole timestamp and resume scanning after the clock.
+  @month ~S"(?:0?[1-9]|1[0-2])"
+  @day ~S"(?:0?[1-9]|[12]\d|3[01])"
+  @parser_candidate ~r"""
+  (?<!\w)
+  (?:
+    (?:
+      \d{4}[-./]#{@month}[-./]#{@day}
+      |
+      (?:#{@day}[-./]#{@month}|#{@month}[-./]#{@day})[-./]\d{4}
+    )
+    (?:[ \t]+|T)(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(*SKIP)(*F)
+    |
+    \+?\d[\d().\- \t]{5,}\d(?:[ \t]*(?:ext\.?|extension|x)[ \t]*\d{1,7})?(?!\w)
+  )
+  """iux
 
   @impl true
   def name, do: :phone

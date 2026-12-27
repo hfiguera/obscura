@@ -140,6 +140,74 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
              )
   end
 
+  test "phone-only redaction preserves timestamps and redacts the nearby number" do
+    opts = [
+      entities: [:phone],
+      phone_parser: Obscura.Recognizer.Phone.ExPhoneNumberValidator,
+      include_text: false
+    ]
+
+    for timestamp <- ["1996-07-29 14:58:18", "1991-04-02 04:44:09"] do
+      prefix = "📞 #{timestamp} — call "
+      text = prefix <> "202-555-0188"
+
+      assert {:ok, [phone]} = Obscura.analyze(text, opts)
+      assert phone.byte_start == byte_size(prefix)
+      assert phone.byte_end == byte_size(text)
+      assert {:ok, result} = Obscura.redact(text, opts)
+      assert result.text == prefix <> "[PHONE]"
+    end
+  end
+
+  test "phone validators never receive timestamp fragments" do
+    caller = self()
+
+    validator = fn value ->
+      send(caller, {:candidate, value})
+      true
+    end
+
+    for timestamp <- [
+          "2026-06-07 09:15",
+          "2026-06-07\t18:05:01.123456",
+          "29.07.1996 9:15",
+          "07-29-1996 14:58"
+        ] do
+      assert {:ok, []} =
+               Obscura.analyze("Call at #{timestamp}",
+                 entities: [:phone],
+                 phone_validator: validator
+               )
+
+      refute_received {:candidate, _}
+    end
+  end
+
+  test "a timestamp and an adjacent parser-only phone keep their own spans" do
+    assert {:ok, [timestamp, phone]} =
+             Obscura.analyze("Call at 1996-07-29 14:58:18 09-7625400",
+               profile: :fast,
+               entities: [:date_time, :phone],
+               phone_parser: Obscura.Recognizer.Phone.ExPhoneNumberValidator
+             )
+
+    assert %{entity: :date_time, text: "1996-07-29 14:58:18"} = timestamp
+    assert %{entity: :phone, text: "09-7625400"} = phone
+  end
+
+  test "the timestamp guard requires both a plausible date and a clock" do
+    for {input, expected} <- [
+          {"2026-06-07 14", "2026-06-07 14"},
+          {"2025-55-01 14:35", "2025-55-01 14"}
+        ] do
+      assert {:ok, [%{text: ^expected}]} =
+               Obscura.analyze("Phone #{input}",
+                 entities: [:phone],
+                 phone_validator: fn _ -> true end
+               )
+    end
+  end
+
   test "parser-backed phone filtering requires evidence for national candidates" do
     validator = fn _value, _opts -> {:ok, %{validation: :parser}} end
 

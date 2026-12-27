@@ -28,7 +28,7 @@
       "status": "optional",
       "profiles": ["efficient", "fast", "balanced", "accurate", "hybrid_gliner_urchade", "spacy_cpu"],
       "dependencies": [
-        {"name": "ex_phone_number", "requirement": "~> 0.4.11", "kind": "optional"}
+        {"name": "ex_phone_number", "requirement": "~> 0.4.12", "kind": "optional"}
       ],
       "environment_variables": [],
       "platforms": ["all platforms supported by ex_phone_number"],

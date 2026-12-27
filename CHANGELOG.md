@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Update the optional `ex_phone_number` parser to 0.4.12. Skip numeric
+  timestamps before phone validation so a nearby phone label cannot turn
+  a date and hour into a phone match.
 - Update the locked Plug, Plug Crypto, Phoenix and Telemetry versions.
   Run `mix hex.audit` in pull request CI and remove the Rustler Precompiled
   override now that Makeup Syntect supports 0.10.
