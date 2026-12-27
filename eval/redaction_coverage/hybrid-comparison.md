@@ -104,6 +104,14 @@ improved from 2,824 to 3,060 passing cases out of 3,060. The new cases
 check postal and contact fields on the continuation line, including names
 that could previously be recovered with only the address vault.
 
+Compared with `e842635`, the bounded postal parser and coverage-only
+spans preserved the coverage category of all 8,933 annotations per
+profile, the eight-label precision results and all 3,060 operator checks.
+The independent [privacy holdout](../privacy_holdout/README.md) improved
+from 668 to 768 passing checks out of 768. The same synthetic records
+passed 47 checks on main at `0d32408`. This check requires complete address
+coverage, including formatting, as well as safe handling of adjacent fields.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

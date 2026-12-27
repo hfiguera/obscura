@@ -21,6 +21,7 @@ defmodule Obscura.Analyzer.Result do
     :source_entity,
     :recognizer,
     :explanation,
+    coverage: [],
     metadata: %{}
   ]
 
@@ -35,6 +36,7 @@ defmodule Obscura.Analyzer.Result do
           source_entity: String.t() | nil,
           recognizer: atom() | nil,
           explanation: Explanation.t() | nil,
+          coverage: [Obscura.Internal.CoverageSpan.t()],
           metadata: map()
         }
 end

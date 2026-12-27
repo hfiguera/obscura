@@ -1,0 +1,288 @@
+defmodule Obscura.Recognizer.Postal do
+  @moduledoc false
+
+  # All cursors and returned ranges are absolute, half-open source bytes.
+  # Parse at most a street, a unit and a locality. Overflow remains
+  # ambiguous, never a reason to extend the parsed field.
+  @max_line 2048
+  @max_cells 24
+  @max_gap 256
+  @independent ~S"birthplace|hometown|destination|where|contact|name|patient|passport|email|phone|dob|ssn|card|country"
+  # A comma can introduce either a unit or an independent field. Unknown
+  # numeric unit labels before a city retain the conservative unit policy.
+  @field_key ~S"(?!(?:apt|suite|ste|unit|fl|bldg|box|city|zip|code)\b)[\p{L}_-]{1,48}\h*[:=](?!\h*#?\d+\h*,)"
+  @delimiter ~r/[|;｜；]|(?:,|(?<=\S)\h)(?=\h*(?:(?:#{@independent})\h*[:=]|#{@field_key}))/iu
+  @street ~r/\A\d+\h+[^\r\n,|;｜；]{1,180}?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b\.?/iu
+  @unit ~r/\G(?:(apt\b|suite\b|ste\b|unit\b|fl\b|bldg\b|p\.?o\.?\h+box\b)\.?\h*(?:no\.?)?\h*[:=]?\h*#?|#)\h*[\p{L}\d-]+/iu
+  @separator ~r/\G(?:\h*,\s*|\h*\R\s*)/u
+  @space ~r/\G\h+/u
+  @city ~r/\Gcity\h*[:=]\h*/iu
+  @place ~r/\G(?![\p{L}'’-]+\h*[:=])(?:(?i:st|mt|ft)\.\h+)?[\p{L}'’-]+(?:\h+(?!(?i:zip(?:\h+code)?)\h*[:=])[\p{Lu}][\p{L}'’-]*){0,5}/u
+  @comma ~r/\G,\h*/u
+  @zip ~r/\G\h+(?:(?:[-(]\h*)?zip(?:\h+code)?\h*[:=]\h*)?\d{5}(?:-\d{4})?\b\)?/iu
+  @state_zip ~r/,\h*[a-z]{2}\h+\d{5}(?:-\d{4})?\b/iu
+  @label ~r/\A\h*(?:city|state|province|postal code|zip(?: code)?|#{@independent})\h*[:=]\h*/iu
+
+  # Labeled and contact-card anchors provide the same street start.
+  def parse(text, start) do
+    line = line(text, start)
+
+    case Regex.run(@street, line.value, return: :index) do
+      [{0, size}] -> street(text, line, start + size)
+      nil -> nil
+    end
+  end
+
+  defp street(text, %{overflow: true} = line, stop),
+    do: {stop, [{stop, line.stop} | remaining_lines(text, line)], true}
+
+  defp street(text, line, _stop) do
+    case split(line) do
+      {_, [_ | _] = fields} ->
+        # Preserve the existing inline prefix (including a known field
+        # label) but exclude its value and all following fields.
+        {stop, _} = hd(fields)
+        {stop, fields ++ remaining_lines(text, line), true}
+
+      {street, []} ->
+        next = following(text, line)
+
+        if next && not next.overflow && unit?(next.value) do
+          unit_line(text, next)
+        else
+          locality_line(text, street, next)
+        end
+    end
+  end
+
+  # Cutting a mixed street line ends ownership, not the postal block.
+  # Preserve an already implied continuation without granting raw access.
+  defp remaining_lines(text, line) do
+    next = following(text, line)
+
+    cond do
+      is_nil(next) -> []
+      unit?(next.value) -> cells(next) ++ postal_tail(following(text, next))
+      String.ends_with?(String.trim_trailing(line.value), ",") -> cells(next)
+      true -> postal_tail(next)
+    end
+  end
+
+  defp unit_line(text, line) do
+    {unit, fields} = split(line)
+    next = following(text, line)
+
+    stop = advance(unit.value, 0, @unit)
+    rest = binary_part(unit.value, stop, byte_size(unit.value) - stop) |> String.trim()
+
+    cond do
+      rest not in ["", ","] and not inline_city?(rest) ->
+        last = unit.start + stop
+        {last, [{last, unit.stop} | fields] ++ postal_tail(next), true}
+
+      fields != [] ->
+        {unit.stop, fields ++ postal_tail(next), false}
+
+      true ->
+        locality_line(nil, unit, next)
+    end
+  end
+
+  defp inline_city?("," <> value), do: complete_locality?(String.trim_leading(value))
+  defp inline_city?(_), do: false
+
+  defp postal_tail(nil), do: []
+
+  defp postal_tail(line) do
+    if Regex.match?(@state_zip, line.value), do: [{line.start, line.stop}], else: []
+  end
+
+  defp locality_line(_, prev, nil), do: {prev.stop, [], false}
+
+  defp locality_line(text, prev, line) do
+    if String.ends_with?(String.trim_trailing(prev.value), ",") or
+         Regex.match?(@state_zip, line.value) do
+      {city, fields} = split(line)
+
+      if not line.overflow and complete_locality?(city.value) do
+        {city.stop, fields ++ postal_tail_if_split(text, line, fields), false}
+      else
+        {prev.stop, cells(line), false}
+      end
+    else
+      {prev.stop, [], false}
+    end
+  end
+
+  defp postal_tail_if_split(nil, _, _), do: []
+  defp postal_tail_if_split(_, _, []), do: []
+  defp postal_tail_if_split(text, line, _), do: postal_tail(following(text, line))
+
+  # A legacy inline street detector also handles international suffixes.
+  # Unparsed wrapped values have no inferred owner.
+  def inline(text, {start, size}) when size > @max_line do
+    # Do not pass an oversized fallback capture to a reader.
+    {nil, [{start, start + size} | inline_fields(text, start + size)]}
+  end
+
+  def inline(text, {start, size} = street) do
+    stop = start + size
+    fields = inline_fields(text, stop)
+    # A later comma can make the legacy street capture cross a field.
+    # Restrict this secondary detection to the same boundary as the block.
+    case delimiter(binary_part(text, start, size)) do
+      {pos, _} when pos > 0 ->
+        {{start, pos}, [{start + pos, stop} | fields]}
+
+      _ ->
+        {street, fields}
+    end
+  end
+
+  defp inline_fields(text, stop) do
+    case Regex.run(~r/\G\h*,\h*(?=\R)/u, text, offset: stop, return: :index) do
+      [{_, size}] ->
+        case following(text, %{stop: stop + size}) do
+          nil -> []
+          line -> cells(line)
+        end
+
+      nil ->
+        []
+    end
+  end
+
+  defp line(text, start) do
+    stop =
+      case :binary.match(text, ["\r", "\n"], scope: {start, byte_size(text) - start}) do
+        {pos, _} -> pos
+        :nomatch -> byte_size(text)
+      end
+
+    size = stop - start
+    value = binary_part(text, start, min(@max_line, size))
+    # Only the bounded preview can end in a partial code point.
+    value = if size > @max_line, do: valid_prefix(value), else: value
+    %{start: start, stop: stop, value: value, overflow: size > @max_line}
+  end
+
+  defp valid_prefix(value) do
+    if String.valid?(value),
+      do: value,
+      else: valid_prefix(binary_part(value, 0, byte_size(value) - 1))
+  end
+
+  defp following(text, %{stop: stop}) do
+    case Regex.run(~r/\G\R\s*+(?=\S)/u, text, offset: stop, return: :index) do
+      [{_, size}] when size > @max_gap -> %{line(text, stop + size) | overflow: true}
+      [{_, size}] -> line(text, stop + size)
+      nil -> nil
+    end
+  end
+
+  defp delimiter(value) do
+    case Regex.run(@delimiter, value, return: :index) do
+      [position] -> position
+      nil -> :nomatch
+    end
+  end
+
+  defp split(%{overflow: true} = line), do: {%{line | stop: line.start, value: ""}, cells(line)}
+
+  defp split(line) do
+    case delimiter(line.value) do
+      :nomatch ->
+        {line, []}
+
+      {pos, width} ->
+        head = binary_part(line.value, 0, pos) |> String.trim_trailing()
+        stop = line.start + byte_size(head)
+        fields = scan(line, pos + width, stop, @max_cells, [])
+        {%{line | value: head, stop: stop}, fields}
+    end
+  end
+
+  defp cells(%{overflow: true} = line), do: [{line.start, line.stop}]
+  defp cells(line), do: scan(line, 0, line.start, @max_cells, [])
+
+  defp scan(line, _, first, 0, acc), do: Enum.reverse([{first, line.stop} | acc])
+
+  defp scan(line, pos, first, left, acc) do
+    rest = binary_part(line.value, pos, byte_size(line.value) - pos)
+
+    case delimiter(rest) do
+      :nomatch ->
+        Enum.reverse(cell(rest, line.start + pos, first, acc))
+
+      {size, width} ->
+        value = binary_part(rest, 0, size)
+        acc = cell(value, line.start + pos, first, acc)
+        scan(line, pos + size + width, line.start + pos + size, left - 1, acc)
+    end
+  end
+
+  defp cell(value, start, first, acc) do
+    stop = start + byte_size(String.trim_trailing(value))
+
+    first =
+      case Regex.run(@label, value, return: :index) do
+        [{0, size}] -> start + size
+        nil -> first
+      end
+
+    if first < stop, do: [{first, stop} | acc], else: acc
+  end
+
+  # Parse only the supplied bytes. This cannot infer a larger owner from
+  # metadata or neighbouring fields.
+  def parts(text, span) do
+    offset = span.byte_start
+    size = min(span.byte_end - offset, 3 * @max_line + 2 * @max_gap)
+    value = binary_part(text, offset, size) |> valid_prefix()
+
+    case Regex.run(@street, value, return: :index) do
+      [{0, size}] ->
+        {stop, label} = unit(value, size, offset)
+        city = advance(value, stop, @separator)
+        last = if city > stop, do: locality(value, city), else: city
+        {offset + if(last > city, do: last, else: stop), label}
+
+      nil ->
+        {offset, nil}
+    end
+  end
+
+  defp unit?(value), do: Regex.match?(@unit, value)
+
+  defp unit(value, stop, offset) do
+    pos = max(advance(value, stop, @separator), advance(value, stop, @space))
+
+    case Regex.run(@unit, value, offset: pos, return: :index) do
+      [{_, size}, {at, len}] when at >= 0 -> {pos + size, {offset + at, offset + at + len}}
+      [{_, size} | _] -> {pos + size, nil}
+      nil -> {stop, nil}
+    end
+  end
+
+  defp complete_locality?(value), do: value != "" and locality(value, 0) == byte_size(value)
+
+  defp locality(value, pos) do
+    start = advance(value, pos, @city)
+    city = advance(value, start, @place)
+
+    if city == start do
+      pos
+    else
+      state = advance(value, city, @comma)
+      region = if state > city, do: advance(value, state, @place), else: city
+      advance(value, if(region > state, do: region, else: city), @zip)
+    end
+  end
+
+  defp advance(value, offset, regex) do
+    case Regex.run(regex, value, offset: offset, return: :index, capture: :first) do
+      [{^offset, size}] -> offset + size
+      nil -> offset
+    end
+  end
+end

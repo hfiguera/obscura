@@ -13,7 +13,6 @@ defmodule Obscura.Anonymizer.Engine do
   alias Obscura.Conflict
   alias Obscura.Eval.Offset
   alias Obscura.Input
-  alias Obscura.Recognizer.Address
   alias Obscura.Telemetry
 
   @default_operators %{
@@ -41,8 +40,8 @@ defmodule Obscura.Anonymizer.Engine do
   def redact(text, analyze_opts, opts) do
     analyze_opts = Coverage.analyzer_options(analyze_opts, opts)
 
-    with {:ok, spans} <- Analyzer.analyze(text, analyze_opts) do
-      do_anonymize(text, spans, opts, Address.wrapped_coverage(text, spans))
+    with {:ok, spans, coverage} <- Analyzer.Engine.analyze_with_coverage(text, analyze_opts) do
+      do_anonymize(text, spans, opts, coverage)
     end
   end
 
@@ -71,13 +70,8 @@ defmodule Obscura.Anonymizer.Engine do
       with :ok <- Input.validate_text(text),
            {:ok, operators} <- validate_options(opts),
            {:ok, normalized} <- normalize_spans(text, spans),
-           {:ok, resolved} <- resolve_spans(normalized, text, operators, opts) do
-        protected =
-          if coverage == [],
-            do: resolved,
-            else: Coverage.preserve(Enum.sort_by(resolved, & &1.byte_start), coverage)
-
-        apply_replacements(protected, text, operators, opts)
+           {:ok, resolved} <- resolve_spans(normalized, text, operators, opts, coverage) do
+        apply_replacements(Coverage.protect(resolved, coverage), text, operators, opts)
       end
 
     emit_telemetry(telemetry?, start, result)
@@ -163,33 +157,36 @@ defmodule Obscura.Anonymizer.Engine do
     Keyword.get(opts, :conflict_strategy, Map.get(operators, :conflict_policy, fallback))
   end
 
-  defp resolve_spans(spans, text, operators, opts) do
-    merge? = Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false))
+  defp resolve_spans(spans, text, operators, opts, coverage) do
+    merge =
+      if Keyword.get(opts, :merge_whitespace, Map.get(operators, :merge_whitespace, false)),
+        do: {:merge, coverage},
+        else: :separate
 
     strategy = conflict_strategy(operators, opts, :implicit)
 
     with {:ok, planned} <-
            Privacy.plan(spans, text, operators, strategy, Keyword.get(opts, :vault)) do
-      select_spans(planned, spans, text, operators, strategy, merge?)
+      select_spans(planned, spans, text, operators, strategy, merge)
     end
   end
 
-  defp select_spans(spans, original, text, operators, strategy, merge?) do
+  defp select_spans(spans, original, text, operators, strategy, merge) do
     case strategy do
       :implicit ->
         with {:ok, resolved} <- Coverage.resolve(spans, operators, :implicit) do
-          {:ok, maybe_merge_whitespace(resolved, text, merge?)}
+          {:ok, maybe_merge_whitespace(resolved, text, merge)}
         end
 
       strategy when strategy in [:none, false, :presidio_like] ->
         spans
-        |> maybe_merge_whitespace(text, merge?)
+        |> maybe_merge_whitespace(text, merge)
         |> Conflict.resolve(strategy)
         |> Coverage.resolve(operators, strategy)
 
       strategy ->
         select = fn candidates ->
-          candidates |> maybe_merge_whitespace(text, merge?) |> Conflict.resolve(strategy)
+          candidates |> maybe_merge_whitespace(text, merge) |> Conflict.resolve(strategy)
         end
 
         winners = select.(spans)
@@ -264,22 +261,27 @@ defmodule Obscura.Anonymizer.Engine do
     |> List.to_tuple()
   end
 
-  defp maybe_merge_whitespace(spans, _text, false), do: spans
-  defp maybe_merge_whitespace(spans, text, true), do: merge_whitespace(spans, text)
+  defp maybe_merge_whitespace(spans, _text, :separate), do: spans
 
-  defp merge_whitespace(spans, text) do
+  defp maybe_merge_whitespace(spans, text, {:merge, coverage}) do
     spans
     |> Enum.sort_by(&{&1.byte_start, &1.byte_end})
-    |> Enum.reduce([], &merge_whitespace_span(text, &1, &2))
+    |> Enum.reduce([], &merge_whitespace_span(text, coverage, &1, &2))
     |> Enum.reverse()
   end
 
-  defp merge_whitespace_span(_text, span, []), do: [span]
+  defp merge_whitespace_span(_text, _coverage, span, []), do: [span]
 
-  defp merge_whitespace_span(text, span, [previous | rest] = acc) do
+  defp merge_whitespace_span(text, coverage, span, [previous | rest] = acc) do
     between = Offset.slice_bytes(text, previous.byte_end, span.byte_start)
 
-    if mergeable_whitespace_spans?(previous, span, between) do
+    # Joining two detections must not give their reader an intervening
+    # coverage-only range, even when that range consists of whitespace.
+    if mergeable_whitespace_spans?(previous, span, between) and
+         not Enum.any?(
+           coverage,
+           &(&1.byte_start < span.byte_start and &1.byte_end > previous.byte_end)
+         ) do
       [merge_spans(previous, span) | rest]
     else
       [span | acc]

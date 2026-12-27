@@ -1,11 +1,11 @@
 defmodule Obscura.Recognizer.Fields do
   @moduledoc false
-  alias Obscura.Recognizer.Address
+  alias Obscura.Recognizer.Postal
 
   # Describe the actual field separately from its fallback coverage.
   # Supplied metadata must never grant access to additional source bytes.
   def describe(%{entity: :street_address} = span, text) do
-    {stop, label} = Address.postal_parts(text, span)
+    {stop, label} = Postal.parts(text, span)
     if stop > span.byte_start, do: {stop, :location, label}, else: {span.byte_end, nil, nil}
   end
 
@@ -28,11 +28,11 @@ defmodule Obscura.Recognizer.Fields do
   # Prefer the precise built-in match only with evidence for BOTH fields.
   # The composite detection still covers every byte of the model match.
   def normalize(results, text) do
-    by_range = Enum.group_by(results, &{&1.byte_start, &1.byte_end})
+    by_start = Enum.group_by(results, & &1.byte_start)
 
     Enum.reject(results, fn
       %{recognizer: :ner} = model ->
-        peers = Map.fetch!(by_range, {model.byte_start, model.byte_end})
+        peers = Map.fetch!(by_start, model.byte_start)
         Enum.any?(peers, &composite?(&1, model, results, text))
 
       _ ->
@@ -46,7 +46,9 @@ defmodule Obscura.Recognizer.Fields do
     component == model.entity and stop < span.byte_end and
       Enum.any?(results, fn child ->
         child.recognizer == component and child.entity == component and
-          child.byte_start >= stop and child.byte_end <= span.byte_end
+          child.byte_start >= stop and child.byte_end <= model.byte_end and
+          (span.byte_end == model.byte_end or
+             (span.byte_end == child.byte_start and child.byte_end == model.byte_end))
       end)
   end
 

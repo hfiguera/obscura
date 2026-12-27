@@ -11,6 +11,7 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Context
   alias Obscura.Eval.Offset
   alias Obscura.Input
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine
@@ -37,6 +38,11 @@ defmodule Obscura.Analyzer.Engine do
   """
   @spec analyze(String.t(), keyword()) :: {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
+    with {:ok, detections, _coverage} <- analyze_with_coverage(text, opts), do: {:ok, detections}
+  end
+
+  @doc false
+  def analyze_with_coverage(text, opts) do
     with :ok <- Input.validate_text(text),
          {:ok, opts} <- Profile.configure_options(opts),
          {:ok, options} <- Options.new(opts),
@@ -62,19 +68,17 @@ defmodule Obscura.Analyzer.Engine do
         telemetry_metadata(options, :start, 0)
       )
 
-      raw_results
-      |> post_process(text, options)
-      |> tap(fn results ->
-        StageDiagnostics.metadata(:result_count, length(results))
+      {results, coverage} = post_process(raw_results, text, options)
+      StageDiagnostics.metadata(:result_count, length(results))
 
-        Telemetry.execute(
-          options.telemetry,
-          [:obscura, :analyze, :stop],
-          %{duration: elapsed_native(start)},
-          telemetry_metadata(options, :ok, length(results))
-        )
-      end)
-      |> then(&{:ok, &1})
+      Telemetry.execute(
+        options.telemetry,
+        [:obscura, :analyze, :stop],
+        %{duration: elapsed_native(start)},
+        telemetry_metadata(options, :ok, length(results))
+      )
+
+      {:ok, results, coverage}
     end
   end
 
@@ -200,7 +204,8 @@ defmodule Obscura.Analyzer.Engine do
         |> Enum.zip(results_by_text)
         |> Enum.zip(artifacts_by_text)
         |> Enum.map(fn {{text, results}, artifacts} ->
-          post_process(results, text, %{options | nlp_artifacts: artifacts})
+          {detections, _} = post_process(results, text, %{options | nlp_artifacts: artifacts})
+          detections
         end)
 
       {:ok, results}
@@ -366,8 +371,8 @@ defmodule Obscura.Analyzer.Engine do
   defp callback_backed_builtin?(_module, _opts), do: false
 
   defp valid_builtin_result?(%Result{} = result, text) do
-    is_atom(result.entity) and not is_nil(result.entity) and
-      is_number(result.score) and
+    CoverageSpan.valid?(result.coverage, text) and
+      valid_result_identity?(result) and
       result.start == result.byte_start and result.end == result.byte_end and
       (is_nil(result.text) or is_binary(result.text)) and is_map(result.metadata) and
       Offset.validate_span(text, %{
@@ -510,7 +515,16 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp post_process(results, text, options) do
-    filtered = filter_and_enhance(results, text, options)
+    # Only accepted detections can request protection. Extract the requests
+    # before conflict selection can discard their parent. Never return them
+    # to callers or let them participate in routing or confidence ranking.
+    {filtered, coverage} =
+      results
+      |> filter_and_enhance(text, options)
+      |> Enum.map_reduce([], fn
+        %{coverage: []} = result, acc -> {result, acc}
+        result, acc -> {%{result | coverage: []}, result.coverage ++ acc}
+      end)
 
     resolved =
       StageDiagnostics.measure(:conflict_resolution, fn ->
@@ -522,6 +536,7 @@ defmodule Obscura.Analyzer.Engine do
       |> Enum.sort_by(&{&1.start, &1.end, &1.entity})
       |> ResultText.finalize(text, options.include_text)
     end)
+    |> then(&{&1, coverage})
   end
 
   defp filter_and_enhance(results, text, options) do
@@ -662,7 +677,8 @@ defmodule Obscura.Analyzer.Engine do
     do: callback_result_error(module)
 
   defp valid_result?(%Result{} = result, text) do
-    valid_result_identity?(result) and
+    CoverageSpan.valid?(result.coverage, text) and
+      valid_result_identity?(result) and
       valid_result_offsets?(result, text) and
       valid_result_payload?(result) and
       valid_explanation?(result.explanation, text) and

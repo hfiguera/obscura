@@ -3,6 +3,7 @@ defmodule Obscura.Anonymizer.Coverage do
 
   alias Obscura.Anonymizer.Error
   alias Obscura.Conflict
+  alias Obscura.Internal.CoverageSpan
 
   # Keep accepted candidates until we know which operators actually overlap.
   # Otherwise a structured identifier can discard the rest of a model span.
@@ -26,6 +27,14 @@ defmodule Obscura.Anonymizer.Coverage do
 
   def operator_for(%{coverage_operator: operator}, _operators), do: operator
   def operator_for(span, operators), do: Map.get(operators, span.entity, operators.default)
+
+  # Independent detections keep their operators. Only otherwise unowned
+  # bytes get a hard-coded irreversible replacement, even under a raw default.
+  def protect(resolved, []), do: resolved
+
+  def protect(resolved, coverage) do
+    preserve(Enum.sort_by(resolved, & &1.byte_start), CoverageSpan.union(coverage))
+  end
 
   # A privacy cut can change the winner of a length comparison. Keep the
   # original winners' coverage without running their operators on fragments.

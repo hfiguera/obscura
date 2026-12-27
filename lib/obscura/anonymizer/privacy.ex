@@ -24,7 +24,14 @@ defmodule Obscura.Anonymizer.Privacy do
   defp static?(_, _), do: false
 
   defp claim(span, text, operators, vault) do
-    op = Map.get(operators, span.entity, operators.default)
+    config = Map.get(operators, span.entity, operators.default)
+
+    op =
+      if match?(%{partial_field: true}, span.metadata),
+        do: fragment_operator(config, false, true),
+        else: config
+
+    span = if op == config, do: span, else: Map.put(span, :coverage_operator, op)
     {field_end, component, unit_label} = Fields.describe(span, text)
 
     %{
