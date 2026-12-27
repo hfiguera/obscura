@@ -2,6 +2,8 @@ defmodule Obscura.Profile.HybridRulesTest do
   use ExUnit.Case, async: true
 
   alias Obscura.Recognizer.NER.FakeServing
+  alias Obscura.Vault
+  alias Obscura.Vault.Memory
 
   defp options(:balanced), do: [profile: :balanced, serving: FakeServing.new([])]
 
@@ -130,6 +132,63 @@ defmodule Obscura.Profile.HybridRulesTest do
           ] do
         assert {:ok, %{text: ^expected}} = Obscura.redact(text, profile: :fast)
       end
+    end
+  end
+
+  test "fast keeps names before a colon, a time or a professional suffix" do
+    for {text, expected} <- [
+          {"Dr.\nSmith: Follow up", "[REDACTED]\n[REDACTED]: Follow up"},
+          {"Attending: Dr.\r\nSmith: patient discharged.",
+           "Attending: [REDACTED]\r\n[REDACTED]: patient discharged."},
+          {"Dr. Alice\nSmith: please call.", "[REDACTED] [REDACTED]: please call."},
+          {"Dear Dr.\n\nAlice Smith,", "Dear [REDACTED]\n\n[REDACTED],"},
+          {"Dr. Smith@10:30", "[REDACTED] [REDACTED]@10:30"},
+          {"Dr. Alice Smith@hospital", "[REDACTED] [REDACTED]@hospital"},
+          {"Dr. Smith@invalid..example", "[REDACTED] [REDACTED]@invalid..example"},
+          {"Dr. Alice Smith\nAnderson MD", "[REDACTED] [REDACTED] MD"},
+          {"Dr. Michael James\r\nSmith PhD", "[REDACTED] [REDACTED] PhD"},
+          {"Dr. Alice\nEmail: Bob.Smith@example.com", "[REDACTED] [REDACTED]\nEmail: [EMAIL]"}
+        ] do
+      assert {:ok, %{text: ^expected}} = Obscura.redact(text, profile: :fast)
+    end
+  end
+
+  test "an enclosing address cannot retain a deleted identifier in the vault" do
+    for profile <- [:balanced, :accurate],
+        {entity, label, secret} <- [
+          {:us_ssn, " | SSN: ", "123-45-6789"},
+          {:phone, " | Phone: ", "202-555-0188"},
+          {:email, ", email: ", "alice@example.com"},
+          {:credit_card, ", card: ", "4111 1111 1111 1111"}
+        ] do
+      assert {:ok, vault} = Memory.start_link()
+      address = "123 Oak Street" <> label
+      prefix = "Address: " <> address
+      text = prefix <> secret
+      operators = %{entity => %{type: :redact}, default: %{type: :pseudonymize}}
+      opts = [operators: operators, vault: vault] ++ options(profile)
+
+      assert {:ok, result} = Obscura.redact(text, opts)
+      assert {:ok, ^prefix} = Obscura.rehydrate(result.text, vault: vault)
+
+      assert {:error, {:value_not_found, :street_address}} =
+               Vault.lookup_value(vault, :street_address, address <> secret)
+
+      assert {:ok, %{data: %{note: safe}}} = Obscura.redact(%{note: text}, opts)
+      assert {:ok, ^prefix} = Obscura.rehydrate(safe, vault: vault)
+    end
+  end
+
+  test "an address mask cannot reveal the last digits of a deleted SSN" do
+    text = "Address: 123 Oak Street | SSN: 123-45-6789"
+    operators = %{default: %{type: :mask, keep_last: 4}, us_ssn: %{type: :redact}}
+
+    for profile <- [:balanced, :accurate],
+        policy <- [[], [conflict_strategy: :prefer_longer], [conflict_strategy: :aggressive]] do
+      opts = [operators: operators] ++ policy ++ options(profile)
+      assert {:ok, result} = Obscura.redact(text, opts)
+      refute result.text =~ "6789"
+      assert Enum.any?(result.items, &(&1.entity == :us_ssn and &1.operator == :redact))
     end
   end
 

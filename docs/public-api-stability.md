@@ -296,9 +296,9 @@ minor release may return a structured configuration error after deprecation.
 `anonymize/3` accepts `:operators` (default built-ins), `:conflict_strategy`,
 `:merge_whitespace` (default `false`), `:vault`, token
 formatting options, and `:telemetry`. `redact/2` combines analyzer and
-anonymizer options. By default, each overlapping group that uses only
-`:replace` and `:redact` merges into one range. Other groups keep selected
-operators on their original spans and protect remaining bytes separately.
+anonymizer options. Deletions take precedence over masks, pseudonyms,
+hashes and callbacks, including when a conflict policy selects a winner.
+By default, groups using only `:replace` and `:redact` merge into one range.
 See [conflict resolution](recognizers.md#conflict-resolution)
 for explicit policies and the `:overlapping_spans` error.
 Unknown operator keys are errors.

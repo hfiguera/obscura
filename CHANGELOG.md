@@ -9,8 +9,11 @@ All notable changes to Obscura are documented in this file.
   lists still control the scope.
 - Fixed partial exposure from overlapping detections. Redaction merges
   overlapping replacements and deletions even when other fields use masks.
-- Restored detection of line-wrapped names after a title. Title and billing
-  name rules stop before an email, including on the same line.
+- Restored detection of line-wrapped names after a title, including
+  surnames before a colon, an appointment time or a professional suffix.
+  Title and billing name rules stop before validated email addresses.
+- Fixed nested deletions so an enclosing mask cannot expose deleted digits
+  and restoring a vault token cannot recover deleted identifiers.
 - Fixed masking when a name overlaps an email or contains a domain.
   Anonymization keeps enclosing spans and protects any remaining bytes
   when crossing detections require separate operators.

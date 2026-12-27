@@ -2,6 +2,7 @@ defmodule Obscura.Anonymizer.CoverageTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Vault
   alias Obscura.Vault.Memory
 
   defp span(entity, first, last), do: %{entity: entity, byte_start: first, byte_end: last}
@@ -117,15 +118,67 @@ defmodule Obscura.Anonymizer.CoverageTest do
     end
   end
 
-  test "a deletion bridging two masks removes only the uncovered bytes between them" do
+  test "overlapping and disjoint deletions are never stored in an enclosing pseudonym" do
+    text = "é1234567東京890end"
+
+    spans = [
+      span(:person, 0, byte_size(text)),
+      span(:email, 2, 7),
+      span(:phone, 5, 9),
+      span(:phone, 15, 18)
+    ]
+
+    for strategy <- [
+          [],
+          [conflict_strategy: :prefer_longer],
+          [conflict_strategy: :none],
+          [conflict_strategy: :prefer_higher_confidence],
+          [conflict_strategy: :presidio_like]
+        ] do
+      assert {:ok, vault} = Memory.start_link()
+
+      operators = %{
+        default: %{type: :pseudonymize},
+        email: %{type: :redact},
+        phone: %{type: :redact}
+      }
+
+      opts = [operators: operators, vault: vault] ++ strategy
+      assert {:ok, result} = Obscura.anonymize(text, Enum.reverse(spans), opts)
+      assert {:ok, "é東京end"} = Obscura.rehydrate(result.text, vault: vault)
+      assert {:error, {:value_not_found, :person}} = Vault.lookup_value(vault, :person, text)
+
+      tokens = for item <- result.items, item.operator == :pseudonymize, do: item.replacement
+
+      values =
+        for token <- tokens do
+          assert {:ok, entry} = Vault.lookup_token(vault, token)
+          entry.value
+        end
+
+      assert values == ["é", "東京", "end"]
+    end
+  end
+
+  test "an identical deletion beats a higher-scoring mask and a shortened mask reveals no new suffix" do
+    mask = Map.put(span(:person, 0, 8), :score, 1.0)
+    deletion = Map.put(span(:phone, 0, 8), :score, 0.5)
+    opts = [operators: %{person: %{type: :mask, keep_last: 4}, phone: %{type: :redact}}]
+    assert {:ok, %{text: "!"}} = Obscura.anonymize("abcdefgh!", [mask, deletion], opts)
+
+    assert {:ok, %{text: "****!"}} =
+             Obscura.anonymize("abcdefgh!", [mask, span(:phone, 4, 8)], opts)
+  end
+
+  test "a deletion bridging two masks removes the entire requested range" do
     spans = [span(:email, 0, 5), span(:person, 3, 10), span(:phone, 8, 11)]
     operators = %{person: %{type: :redact}, default: %{type: :mask}}
 
-    assert {:ok, %{text: "********!", items: [_, gap, last]}} =
+    assert {:ok, %{text: "****!", items: [_, gap, last]}} =
              Obscura.anonymize("a@b.c東123!", spans, operators: operators)
 
-    assert {gap.operator, gap.source_byte_start, gap.source_byte_end} == {:redact, 5, 8}
-    assert {last.replacement_byte_start, last.replacement_byte_end} == {5, 8}
+    assert {gap.operator, gap.source_byte_start, gap.source_byte_end} == {:redact, 3, 10}
+    assert {last.replacement_byte_start, last.replacement_byte_end} == {3, 4}
   end
 
   test "crossing pseudonyms protect the entire source and can be rehydrated" do
@@ -162,6 +215,27 @@ defmodule Obscura.Anonymizer.CoverageTest do
                conflict_strategy: :prefer_longer,
                operators: %{email: %{type: :mask, keep_last: 1}}
              )
+  end
+
+  property "no mask can expose bytes reserved for deletion" do
+    range = tuple({member_of([:person, :email]), integer(0..24), integer(1..8)})
+    operators = %{default: %{type: :mask, keep_last: 4}, email: %{type: :redact}}
+
+    check all(ranges <- list_of(range, max_length: 20)) do
+      spans = for {entity, a, n} <- ranges, do: span(entity, a, a + n)
+      deleted = for {:email, a, n} <- ranges, i <- a..(a + n - 1), into: MapSet.new(), do: i
+
+      assert {:ok, %{items: items}} =
+               Obscura.anonymize(String.duplicate("x", 32), spans, operators: operators)
+
+      removed =
+        for item <- items,
+            item.operator == :redact,
+            i <- item.source_byte_start..(item.source_byte_end - 1),
+            do: i
+
+      assert removed == Enum.sort(deleted)
+    end
   end
 
   property "implicit operators and full replacements preserve the union of requested bytes" do

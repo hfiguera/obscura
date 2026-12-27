@@ -9,15 +9,98 @@ defmodule Obscura.Anonymizer.Coverage do
   def analyzer_options(analyze_opts, anonymize_opts) do
     operators = Keyword.get(anonymize_opts, :operators, %{})
 
-    if is_map(operators) and Map.get(operators, :conflict_policy) in [nil, :none, false] do
-      Keyword.put_new(analyze_opts, :conflict_strategy, :none)
-    else
-      analyze_opts
+    cond do
+      not is_map(operators) ->
+        analyze_opts
+
+      deletes?(operators) ->
+        Keyword.put(analyze_opts, :conflict_strategy, :none)
+
+      Map.get(operators, :conflict_policy) in [nil, :none, false] ->
+        Keyword.put_new(analyze_opts, :conflict_strategy, :none)
+
+      true ->
+        analyze_opts
     end
   end
 
+  defp deletes?(operators),
+    do: Enum.any?(operators, fn {_, op} -> match?(%{type: :redact}, op) end)
+
   def operator_for(%{coverage_operator: operator}, _operators), do: operator
   def operator_for(span, operators), do: Map.get(operators, span.entity, operators.default)
+
+  # Reserve deleted bytes before a conflict policy can discard the detection
+  # or another operator can store, expose or forward the original value.
+  def isolate_deletions(spans, operators, strategy) do
+    if deletes?(operators) do
+      {deleted, other} = Enum.split_with(spans, &(operator_for(&1, operators).type == :redact))
+
+      case deleted do
+        [] ->
+          spans
+
+        _ ->
+          {:ok, ranges} = resolve(deleted, operators, :implicit)
+          ranges ++ exclude_deleted(other, ranges, operators, strategy)
+      end
+    else
+      spans
+    end
+  end
+
+  defp exclude_deleted(spans, ranges, operators, strategy) do
+    spans
+    |> Enum.sort_by(& &1.byte_start)
+    |> Enum.flat_map_reduce(ranges, fn span, remaining ->
+      remaining = Enum.drop_while(remaining, &(&1.byte_end <= span.byte_start))
+      config = operator_for(span, operators)
+      # Static replacements already merge safely with deletions by default.
+      if strategy == :implicit and config.type == :replace do
+        {[span], remaining}
+      else
+        {subtract(span, span.byte_start, remaining, config), remaining}
+      end
+    end)
+    |> elem(0)
+  end
+
+  defp subtract(span, start, [cut | rest], config) when cut.byte_start < span.byte_end do
+    fragment(span, start, cut.byte_start, config) ++
+      subtract(span, cut.byte_end, rest, config)
+  end
+
+  defp subtract(span, start, _rest, config), do: fragment(span, start, span.byte_end, config)
+
+  defp fragment(_span, start, stop, _config) when start >= stop, do: []
+
+  defp fragment(span, start, stop, _config)
+       when start == span.byte_start and stop == span.byte_end, do: [span]
+
+  defp fragment(span, start, stop, config) do
+    # A shortened mask must not reveal a new suffix. Never send partial
+    # input to a callback or compute a hash of a different value.
+    operator =
+      case config.type do
+        :mask when stop < span.byte_end -> Map.put(config, :keep_last, 0)
+        type when type in [:custom, :hash] -> %{type: :replace}
+        _ -> config
+      end
+
+    [
+      %{
+        span
+        | start: start,
+          end: stop,
+          byte_start: start,
+          byte_end: stop,
+          char_start: nil,
+          char_end: nil,
+          value: nil
+      }
+      |> Map.put(:coverage_operator, operator)
+    ]
+  end
 
   # A policy such as :none or :presidio_like can leave overlapping results.
   # Resolve those before running any callbacks or advancing the source cursor.

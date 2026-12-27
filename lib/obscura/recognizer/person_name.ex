@@ -11,14 +11,16 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Email
 
-  # A title or name can wrap onto the next line. Reject a new field label
-  # and check the whole email local part before consuming any name token.
-  @wrap ~S"\h*\R\h*(?![\p{L}'-]+:)"
+  # A colon can introduce dialogue after a wrapped surname. Only treat
+  # recognized field labels as boundaries.
+  @field ~S"(?i:address|buyer|seller|email|phone|mobile|fax|name|date|contact|city|state|zip)\h*:"
+  @wrap "\\h*\\R\\s*(?!#{@field})"
   @name_gap "(?:\\h+|#{@wrap})"
-  @email_prefix ~S"[A-Za-z0-9._%+-]+@"
-  @title_word "(?!#{@email_prefix})" <> ~S"[\p{Lu}][\p{L}'-]+"
-  @billing_word "(?!#{@email_prefix})" <> ~S"[a-z][a-z'-]+"
+  @title_word ~S"[\p{Lu}][\p{L}'-]+"
+  @credential ~S"(?i:MD|DO|PhD|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
+  @separate_line "#{@title_word}\\h+(?!#{@credential})#{@title_word}"
 
   # After two words, allow a wrapped surname but don't take just the first
   # word of a separate capitalized line (e.g. a company name).
@@ -27,7 +29,7 @@ defmodule Obscura.Recognizer.PersonName do
   (
     #{@title_word}
     (?: #{@name_gap} #{@title_word}
-      (?: (?:\h+|#{@wrap}(?!#{@title_word}\h+#{@title_word})) #{@title_word} )?
+      (?: (?:\h+|#{@wrap}(?!#{@separate_line})) #{@title_word} )?
     )?
   )
   """ux
@@ -35,9 +37,9 @@ defmodule Obscura.Recognizer.PersonName do
   @billing_name ~r"""
   billing\ address:\s*
   (
-    #{@billing_word}
-    (?: (?:#{@name_gap}#{@billing_word}){1,3}
-      | (?=#{@name_gap}#{@email_prefix})
+    [a-z][a-z'-]+
+    (?: (?:#{@name_gap}[a-z][a-z'-]+){1,3}
+      | (?=#{@name_gap}[a-z0-9._%+-]+@)
     )
   )
   """iux
@@ -90,8 +92,7 @@ defmodule Obscura.Recognizer.PersonName do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :person) do
-      capture_results(text, @title_name, :title_prefix, opts) ++
-        capture_results(text, @billing_name, :billing_address_name, opts) ++
+      contact_names(text, opts) ++
         account_address_results(text, opts) ++
         capture_results(text, @lives_context, :lives_context, opts) ++
         capture_results(text, @prefixed_contact_name, :prefixed_contact_block, opts) ++
@@ -173,6 +174,42 @@ defmodule Obscura.Recognizer.PersonName do
         result(text, speaker, :shouted_at_speaker, opts),
         result(text, addressee, :shouted_at_addressee, opts)
       ]
+    end)
+  end
+
+  # Use the email recognizer's validated boundaries. An @ alone can also
+  # introduce a time (e.g. "Smith@10:30").
+  defp contact_names(text, opts) do
+    matches =
+      for {regex, pattern} <- [
+            {@title_name, :title_prefix},
+            {@billing_name, :billing_address_name}
+          ],
+          [_, capture] <- Regex.scan(regex, text, return: :index),
+          do: {pattern, capture}
+
+    email_starts =
+      if matches != [] and String.contains?(text, "@") do
+        text |> Email.analyze(include_text: false) |> MapSet.new(& &1.byte_start)
+      else
+        MapSet.new()
+      end
+
+    for {pattern, {start, len}} <- matches,
+        size = name_length(text, start, len, email_starts),
+        size > 0 do
+      result(text, {start, size}, pattern, opts)
+    end
+  end
+
+  defp name_length(text, start, len, email_starts) do
+    name = binary_part(text, start, len)
+    words = Regex.scan(~r/\S+/u, name, return: :index)
+
+    Enum.find_value(words, len, fn [{offset, _}] ->
+      if MapSet.member?(email_starts, start + offset) do
+        name |> binary_part(0, offset) |> String.trim_trailing() |> byte_size()
+      end
     end)
   end
 

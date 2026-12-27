@@ -40,11 +40,15 @@ that word moved two organization spans from partial to exposed in
 each of `:fast` and `:efficient`, and one in each hybrid. No other span
 changed coverage category.
 
-Compared with `7eaebde`, the wrapped-name and masking fixes preserved
-the coverage category of every annotation and the exact-span precision
-of all four profiles. The benchmark uses default placeholders. Separate
-regression tests exercise email masks, line breaks, retained model spans,
-and overlapping vault tokens.
+The wrapped-name and masking fixes after `7eaebde` and the deletion and
+name-boundary fixes after `029f6b0` preserved the coverage category of
+every annotation and the exact-span precision of all four profiles.
+
+The benchmark uses default placeholders. Separate regression tests check
+wrapped surnames, email boundaries, masks, and the values stored in the
+vault. In live checks on both hybrids, restoring an address token recovered
+the address while omitting the SSN, phone number, email or card number
+marked for deletion.
 
 ## Exact-span precision
 

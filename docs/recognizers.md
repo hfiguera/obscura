@@ -221,6 +221,20 @@ operators for each group of overlapping spans. A mask on a separate phone
 number has no effect on a person and an email that overlap. The same rules
 apply to string leaves in structured data.
 
+An explicit `:redact` protects its entire range before the anonymizer
+selects winners, even with an explicit conflict policy. For example, if
+an address contains an SSN marked for deletion, only the remaining address
+text can enter the vault. Restoring the token cannot recover the SSN.
+Overlapping deletions are combined. The following rules apply to the
+remaining pieces of a span that intersects a deletion.
+
+- Pseudonymization can produce separate tokens before and after the deletion.
+- A mask ending at a cut hides its entire prefix so `keep_last` cannot
+  reveal a new suffix. Only the piece ending at the original boundary
+  keeps that setting.
+- Hashes and custom callbacks require the original value. The anonymizer
+  replaces their cut pieces with `[REDACTED]` without invoking the operator.
+
 When a group uses only `:replace` and `:redact`, the anonymizer covers the
 union of its byte ranges. Detections covering `[0, 6)` and `[4, 8)` produce
 one replacement covering `[0, 8)`. An enclosing span keeps its operator.
@@ -230,8 +244,8 @@ uses its configured placeholder, then the default placeholder, then
 `[REDACTED]` if neither operator is a replacement. Adjacent spans remain
 separate by default.
 
-For masks, hashes, pseudonyms and custom operators, the default policy
-keeps an enclosing span intact. A domain detected inside a person's name
+After isolating deletions, the default policy for masks, hashes, pseudonyms
+and custom operators keeps an enclosing span intact. A domain inside a name
 cannot shorten the name mask. If no single span covers the group, structured
 identifiers such as emails take priority, then longer spans win. Selected
 operators receive their original spans.
