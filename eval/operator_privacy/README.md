@@ -25,7 +25,13 @@ tokens, hashes and callback payloads. Git HEAD excludes local edits.
 
 ## What a pass means
 
-Each profile runs 240 calls to `Obscura.redact/2`. Each input starts with
+Version 2 runs 600 calls to `Obscura.redact/2` per profile. The JSON report
+includes `per_suite` counts for `identifiers` and `postal`, plus aggregate
+`per_operator` counts. The 96 supplied cases run separately.
+
+### Independent identifiers
+
+The original 240 cases per profile start with
 `Address: 123 Oak Street |` followed by a labeled identifier. The matrix
 combines all of the following choices.
 
@@ -36,7 +42,7 @@ combines all of the following choices.
   operator, or the default placeholder.
 - The policy is implicit, `:prefer_longer` or `:prefer_higher_confidence`.
 
-Another 96 cases call `Obscura.anonymize/3` with known boundaries for a
+The 96 supplied cases call `Obscura.anonymize/3` with known boundaries for a
 contact name split across lines and a location in prose. This isolates
 overlap handling from whether a profile detects those two examples.
 
@@ -45,9 +51,51 @@ against the original identifier, checks the exact callback invocations,
 and inspects both vaults. Restoring with just one vault must recover only
 the text assigned to it. A cut address mask must reveal no suffix.
 
-## Comparison
+### Generated postal formats
 
-The same benchmark ran against the code at `5d19cea` and the new resolver.
+The runner generates 72 complete addresses from four unit layouts
+(no unit, apartment, suite and a suite on its own line), three separators
+(inline, LF and indented CRLF) and six locality formats. These include
+multiword cities, full state names, two ZIP codes for the same street and
+city, and a state abbreviation without a preceding comma.
+
+Each format runs under five configurations for 360 cases per profile.
+
+- Default redaction must leave only placeholders and whitespace after the
+  address label. Different profiles can assign different entity labels.
+- An address mask keeping one character must produce exactly that suffix
+  with either a four-character default mask or a default callback. The
+  callback must receive no input.
+- An address vault must store and restore the entire generated value with
+  either a default placeholder or a separate default vault. The latter
+  must stay empty.
+
+The test suite also generates street names, Unicode cities, unit spellings,
+ZIP+4 codes, conflict strategies and separately labeled locations. Run
+`mix test test/obscura/operator/postal_privacy_test.exs` to exercise those
+properties without model assets. They also check that unfamiliar unit
+formats cannot give a fallback callback or vault access to a city.
+
+## Postal comparison
+
+The same version 2 benchmark ran on the production code at `2d4aec3` and
+with the postal fixes. All 960 original profile checks and 96 supplied
+checks passed in both runs.
+
+| Generated postal cases | `2d4aec3` passed | With postal fixes |
+| --- | ---: | ---: |
+| `:fast` | 139/360 | 360/360 |
+| `:efficient` | 67/360 | 360/360 |
+| `:balanced` | 61/360 | 360/360 |
+| `:accurate` | 64/360 | 360/360 |
+
+These cases include exact mask and round-trip requirements. A mismatched
+token or an unnecessarily suppressed suffix also fails a case. The counts
+measure conformance to the expected operator behavior.
+
+## Original identifier comparison
+
+The original matrix ran against `5d19cea` and the resolver at `2d4aec3`.
 
 | Cases | `5d19cea` passed | New resolver passed |
 | --- | ---: | ---: |

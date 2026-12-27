@@ -50,7 +50,8 @@ available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset
 
 The [operator privacy benchmark](operator_privacy/README.md) checks the
 visible output, callback inputs, vault contents and what each vault can
-restore. Run `mix run eval/operator_privacy/run.exs --profile fast` for a
+restore. It includes 72 generated postal formats per profile.
+Run `mix run eval/operator_privacy/run.exs --profile fast` for a
 local check with synthetic inputs.
 
 ## Optional Real Models

@@ -19,8 +19,14 @@ defmodule Obscura.Recognizer.Address do
   @lives_at_address ~r/\blives at\s+(\d+)\s+([^,\n]+),\s*([^\n,]+)/iu
   @zip_context ~r/\bZIP:\s*(\d{5})\b/u
   @street ~S"\d+\s+[^\n,]+?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct)\b"
+  # Use the same locality grammar for a wrapped city and the boundary
+  # used by the anonymizer. Never consume a following labeled field.
+  @unit ~S"(?:(?i:apt|suite|ste|unit)\.?\h*#?|#)\h*[\p{L}\d-]+"
+  @place ~S"(?:(?i:st|mt|ft)\.\h+)?[\p{L}'’-]+(?:\h+[\p{Lu}][\p{L}'’-]*){0,5}"
+  @locality @place <> "(?:,\\h*#{@place})?" <> ~S"(?:\h+\d{5}(?:-\d{4})?\b)?"
+  @wrapped_city ~r/\G\R\h*#{@locality}(?=\h*(?:[,|;]|\R|\z))/u
   @address_block @street <>
-                   ~S"[^\n]*(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5})?"
+                   ~S"[^\n]*(?:\n\s*(?:apt\.?|suite|ste)\s*[^\n]+)?(?:\n\s*[^\n,]+,\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?"
   @labeled_address ~r/(?:^|\n)\s*(?:address|shipping address|billing address|mailing address):\s*(#{@address_block})/iu
   @contact_card_address ~r/(?:^|\n)\s*(?:name|full name):\s*[^\n]+\n\s*(?:email|phone|mobile|tel):\s*[^\n]+\n\s*address:\s*(#{@address_block})/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+(\d+)\s+(.+?)\n\?\?\?\s+((?:Apt\.|Suite)\s+\d+)\n\?\?\?\s+[^\n]+\n\?\?\?\s+[^\s]+\s+(\d{5})\s*\z/isu
@@ -39,15 +45,8 @@ defmodule Obscura.Recognizer.Address do
 
   # The broad labeled match gives redaction a fallback for the whole line.
   # Only treat a location as a component within the street, unit and city.
-  @postal_prefix ~r"""
-  \A (?i:#{@street}) \.?
-  (?: (?:,?\h+|\R\h*) (?i:apt|suite|ste) \.? \h* [\p{L}\d-]+ )?
-  (?:
-    (?:,\h*|\R\h*) (?: (?i:st|mt|ft)\.\h+ )?
-    [\p{L}'’-]+ (?: \h+ [\p{Lu}][\p{L}'’-]* ){0,5}
-    (?: ,\h* [A-Z]{2}\b )?
-  )?
-  """ux
+  @separator ~S"(?:,\h*(?:\R\h*)?|\R\h*)"
+  @postal_prefix ~r/\A(?i:#{@street})\.?(?:(?:\h+|#{@separator})#{@unit})?(?:#{@separator}#{@locality})?/u
 
   @doc false
   def postal_end(text, span) do
@@ -84,8 +83,8 @@ defmodule Obscura.Recognizer.Address do
       lives_on_street_spans(text, opts) ++
       lives_at_address_spans(text, opts) ++
       zip_context_spans(text, opts) ++
-      labeled_address_spans(text, opts) ++
-      contact_card_address_spans(text, opts) ++
+      labeled_spans(text, @labeled_address, :labeled_address, opts) ++
+      labeled_spans(text, @contact_card_address, :contact_card_address, opts) ++
       prefixed_contact_block_spans(text, opts) ++
       postal_block_spans(text, opts) ++
       two_address_spans(text, opts) ++
@@ -147,16 +146,25 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, postal] -> result(text, postal, :zip_context, opts) end)
   end
 
-  defp labeled_address_spans(text, opts) do
-    @labeled_address
+  defp labeled_spans(text, regex, pattern, opts) do
+    regex
     |> Regex.scan(text, return: :index)
-    |> Enum.map(fn [_full, address] -> result(text, address, :labeled_address, opts) end)
+    |> Enum.map(fn [_full, address] ->
+      result(text, extend_city(text, address), pattern, opts)
+    end)
   end
 
-  defp contact_card_address_spans(text, opts) do
-    @contact_card_address
-    |> Regex.scan(text, return: :index)
-    |> Enum.map(fn [_full, address] -> result(text, address, :contact_card_address, opts) end)
+  # Extend only after matching the full street and optional suite. A unit
+  # such as "Suite B" can itself look like a city on the next line.
+  defp extend_city(text, {start, size} = address) do
+    line = binary_part(text, start, size)
+
+    with true <- String.ends_with?(String.trim_trailing(line), ","),
+         [{_, extra}] <- Regex.run(@wrapped_city, text, offset: start + size, return: :index) do
+      {start, size + extra}
+    else
+      _ -> address
+    end
   end
 
   defp prefixed_contact_block_spans(text, opts) do

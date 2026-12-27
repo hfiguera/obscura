@@ -85,6 +85,12 @@ The [operator privacy benchmark](../operator_privacy/README.md) improved
 from 921 to 960 passing cases out of 960 across the four profiles, and
 from 81 to 96 out of 96 with supplied spans.
 
+Compared with `2d4aec3`, the postal fixes preserved all four profiles'
+coverage categories and exact-span precision. The expanded operator
+benchmark kept all 1,056 original checks passing. On the 72 generated
+address formats, the four profiles passed 1,440 of 1,440 checks, up
+from 331 using the same checks on `2d4aec3`.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

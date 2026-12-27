@@ -12,8 +12,8 @@ defmodule OperatorPrivacyBenchmark do
     {revision, 0} = System.cmd("git", ["rev-parse", "HEAD"])
 
     report = %{
-      schema_version: 1,
-      protocol: "operator_privacy_v1",
+      schema_version: 2,
+      protocol: "operator_privacy_v2",
       source_revision: String.trim(revision),
       supplied: supplied,
       profiles: results
@@ -37,6 +37,11 @@ defmodule OperatorPrivacyBenchmark do
     try do
       result = OperatorPrivacy.run(runtime)
       IO.puts("#{profile} #{result.passed}/#{result.total} passed")
+
+      for {suite, counts} <- result.per_suite do
+        IO.puts("  #{suite} #{counts.passed}/#{counts.total} passed")
+      end
+
       result
     after
       if runtime.resources[:spacy], do: Obscura.Spacy.Serving.stop(runtime.resources.spacy)

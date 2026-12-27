@@ -11,7 +11,11 @@ defmodule Obscura.Anonymizer.Privacy do
     if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) do
       {:ok, spans}
     else
-      spans |> Enum.uniq() |> Enum.map(&claim(&1, text, operators, vault)) |> sweep()
+      spans
+      |> Enum.uniq()
+      |> Enum.map(&claim(&1, text, operators, vault))
+      |> protect_uncertain_locations(text)
+      |> sweep()
     end
   end
 
@@ -39,6 +43,32 @@ defmodule Obscura.Anonymizer.Privacy do
   defp access(%{type: :mask} = op), do: Map.get(op, :keep_last, 0)
   defp access(%{type: type}) when type in [:custom, :pseudonymize], do: :all
   defp access(_), do: 0
+
+  # A partial postal parse is not evidence that the remaining city belongs
+  # to another field. Avoid granting a fallback reader (or weaker mask)
+  # access to it. Keep the original offsets for all subsequent decisions.
+  defp protect_uncertain_locations(claims, text) do
+    addresses = Enum.filter(claims, &(&1.explicit and &1.component == :location))
+
+    Enum.map(claims, fn
+      %{explicit: false, span: %{entity: :location}, access: access} = city when access != 0 ->
+        if Enum.any?(addresses, &uncertain?(&1, city, text)) do
+          replacement = %{type: :replace}
+          span = Map.put(city.span, :coverage_operator, replacement)
+          %{city | span: span, op: replacement, access: 0, explicit: true}
+        else
+          city
+        end
+
+      other ->
+        other
+    end)
+  end
+
+  defp uncertain?(address, city, text) do
+    encloses?(address, city) and city.last > address.field_end and
+      not Fields.separate_field?(text, address.field_end, city.first)
+  end
 
   defp sweep(claims) do
     claims

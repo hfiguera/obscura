@@ -27,6 +27,23 @@ defmodule Obscura.Eval.OperatorPrivacy do
   ]
   @policies [:implicit, :prefer_longer, :prefer_higher_confidence]
   @operators [:replace, :redact, :mask, :hash, :custom, :pseudonymize, :inherited, :fallback]
+  @units [street: "", apartment: ", Apt #4", suite: ", Suite #405", wrapped_suite: ",\nSuite B"]
+  @breaks [inline: " ", lf: "\n", crlf: "\r\n  "]
+  @localities [
+    short: "Lima",
+    multiword: "New York",
+    state: "Denver, Colorado",
+    zip: "Denver, CO 80202",
+    other_zip: "Denver, CO 80203",
+    unpunctuated: "Seattle WA 98101"
+  ]
+  @routes [
+    replace: :default,
+    mask: :mask,
+    mask: :custom,
+    pseudonymize: :fallback,
+    pseudonymize: :inherited
+  ]
 
   def run(runtime) do
     fields =
@@ -51,35 +68,131 @@ defmodule Obscura.Eval.OperatorPrivacy do
     {:ok, inner} = Memory.start_link()
 
     try do
-      for {entity, prefix, value} <- fields,
-          address <- [:mask, :pseudonymize],
-          operator <- @operators,
-          policy <- @policies do
-        scenario = %{
-          entity: entity,
-          prefix: prefix,
-          value: value,
-          address: address,
-          operator: operator,
-          policy: policy
-        }
-
-        failures = check(runtime, scenario, outer, inner)
-
-        %{
-          entity: entity,
-          address: address,
-          operator: operator,
-          policy: policy,
-          failures: failures
-        }
-      end
-      |> summarize()
+      identifiers = identifier_cases(runtime, fields, outer, inner)
+      postal = if runtime == :supplied, do: [], else: postal_cases(runtime, outer, inner)
+      summarize(identifiers ++ postal)
     after
       GenServer.stop(outer)
       GenServer.stop(inner)
     end
   end
+
+  defp identifier_cases(runtime, fields, outer, inner) do
+    for {entity, prefix, value} <- fields,
+        address <- [:mask, :pseudonymize],
+        operator <- @operators,
+        policy <- @policies do
+      scenario = %{
+        entity: entity,
+        prefix: prefix,
+        value: value,
+        address: address,
+        operator: operator,
+        policy: policy
+      }
+
+      failures = check(runtime, scenario, outer, inner)
+
+      %{
+        suite: :identifiers,
+        entity: entity,
+        address: address,
+        operator: operator,
+        policy: policy,
+        failures: failures
+      }
+    end
+  end
+
+  # Build the expected whole address independently of the recognizers.
+  # Only format identifiers and failed check names leave the benchmark.
+  defp postal_cases(runtime, outer, inner) do
+    for {unit_id, unit} <- @units,
+        {break_id, gap} <- @breaks,
+        {locality_id, locality} <- @localities,
+        {address, operator} <- @routes do
+      value = "123 Oak Street" <> unit <> "," <> gap <> locality
+
+      scenario = %{
+        suite: :postal,
+        unit: unit_id,
+        separator: break_id,
+        locality: locality_id,
+        address: address,
+        operator: operator
+      }
+
+      Map.put(scenario, :failures, check_postal(runtime, scenario, value, outer, inner))
+    end
+  end
+
+  defp check_postal(runtime, scenario, value, outer, inner) do
+    :ok = Vault.clear(outer)
+    :ok = Vault.clear(inner)
+    ref = make_ref()
+    ops = postal_operators(scenario, outer, inner, ref)
+    input = "Address: " <> value
+    opts = [profile: runtime, operators: ops, include_text: false, telemetry: false]
+    result = Obscura.redact(input, opts)
+    token? = scenario.address == :pseudonymize
+
+    checks = [
+      callback: collect(ref) == [],
+      address_vault: vault_exact?(outer, token?, :street_address, value),
+      fallback_vault: empty_vault?(inner),
+      output: postal_output?(result, scenario.address, value, outer),
+      rehydration: postal_restored?(result, input, token?, outer, inner)
+    ]
+
+    for {check, false} <- checks, do: check
+  end
+
+  defp postal_operators(%{operator: :default}, _, _, _), do: %{}
+
+  defp postal_operators(scenario, outer, inner, ref) do
+    base = %{street_address: config(scenario.address, outer, 1, ref)}
+
+    case scenario.operator do
+      :fallback -> base
+      :inherited -> Map.put(base, :default, config(:pseudonymize, inner, 4, ref))
+      op -> Map.put(base, :default, config(op, inner, 4, ref))
+    end
+  end
+
+  # Default replacement can cover an address with one or several labels.
+  # The only permitted gaps between placeholders are whitespace.
+  defp postal_output?({:ok, %{items: items, text: text}}, :replace, _, _) do
+    Regex.match?(~r/\AAddress: (?:\[REDACTED\]\s*)+\z/u, text) and
+      Enum.all?(items, &(&1.operator == :replace))
+  end
+
+  defp postal_output?(
+         {:ok, %{items: [%{entity: :street_address} = item], text: text}},
+         op,
+         value,
+         vault
+       ) do
+    text == "Address: " <> item.replacement and item.operator == op and
+      case op do
+        :mask ->
+          item.replacement ==
+            String.duplicate("*", String.length(value) - 1) <> String.last(value)
+
+        :pseudonymize ->
+          valid?(item, op, value, vault)
+      end
+  end
+
+  defp postal_output?(_, _, _, _), do: false
+
+  defp postal_restored?({:ok, %{text: text}}, input, token?, outer, inner) do
+    expected = if token?, do: input, else: text
+
+    Obscura.rehydrate(text, vault: outer) == {:ok, expected} and
+      Obscura.rehydrate(text, vault: inner) == {:ok, text}
+  end
+
+  defp postal_restored?(_, _, _, _, _), do: false
 
   defp check(runtime, scenario, outer, inner) do
     :ok = Vault.clear(outer)
@@ -160,7 +273,9 @@ defmodule Obscura.Eval.OperatorPrivacy do
     end
   end
 
-  defp vault_exact?(vault, false, _, _), do: match?({:ok, %{size: 0}}, Vault.info(vault))
+  defp empty_vault?(vault), do: match?({:ok, %{size: 0}}, Vault.info(vault))
+
+  defp vault_exact?(vault, false, _, _), do: empty_vault?(vault)
 
   defp vault_exact?(vault, true, entity, value) do
     match?({:ok, %{size: 1}}, Vault.info(vault)) and
@@ -210,17 +325,19 @@ defmodule Obscura.Eval.OperatorPrivacy do
   defp summarize(rows) do
     failures = Enum.reject(rows, &(&1.failures == []))
 
-    per_operator =
-      Map.new(Enum.group_by(rows, & &1.operator), fn {op, cases} ->
-        {op, %{total: length(cases), passed: Enum.count(cases, &(&1.failures == []))}}
-      end)
-
     %{
       total: length(rows),
       passed: length(rows) - length(failures),
-      per_operator: per_operator,
+      per_operator: counts_by(rows, :operator),
+      per_suite: counts_by(rows, :suite),
       failed_checks: Enum.frequencies(Enum.flat_map(failures, & &1.failures)),
       failures: failures
     }
+  end
+
+  defp counts_by(rows, key) do
+    Map.new(Enum.group_by(rows, &Map.fetch!(&1, key)), fn {group, cases} ->
+      {group, %{total: length(cases), passed: Enum.count(cases, &(&1.failures == []))}}
+    end)
   end
 end

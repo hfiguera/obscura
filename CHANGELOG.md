@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Protect cities wrapped after an address comma. Keep apartment and suite
+  numbers, cities, states and ZIP codes under the configured street address
+  mask or vault when a location match uses the fallback operator.
 - Resolve operator permissions using original span boundaries. Conflicting
   callback configurations now fail with `:overlapping_spans` before any
   callback or vault write for that string.

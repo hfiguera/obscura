@@ -14,6 +14,17 @@ defmodule Obscura.Recognizer.Fields do
 
   def describe(span, _), do: {span.byte_end, nil}
 
+  # A comma or a line break alone can still be part of a postal block.
+  def separate_field?(text, stop, start) when start > stop do
+    gap = binary_part(text, stop, start - stop)
+
+    # The street pattern can consume the period ending the sentence.
+    Regex.match?(~r/[|;:=]|[.!?]\s/u, gap) or
+      (stop > 0 and :binary.at(text, stop - 1) == ?. and Regex.match?(~r/^\s+\p{L}[^,]*$/u, gap))
+  end
+
+  def separate_field?(_, _, _), do: false
+
   # A model may label a whole composite range as one of its components.
   # Prefer the precise built-in match only with evidence for BOTH fields.
   # The composite detection still covers every byte of the model match.

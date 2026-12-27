@@ -13,7 +13,7 @@ defmodule Obscura.Recognizer.Location do
   alias Obscura.Recognizer.Deterministic
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
-  @inline_address ~r/address:\s*\d+\s+[^|;\n]+?,\h*([^\n,|;:=]+?)\h*(?=[|;]|\s*$)/iu
+  @inline_address ~r/address:\s*\d+\s+[^|;\n]+?,\h*(?:\R\h*)?([^\r\n,|;:=]+?)\h*(?=[|;]|\s*$)/iu
   @location_field ~r/[|;,]\h*(?:birthplace|country|destination)\h*[:=]\h*([^\n,|;:=]+?)\h*(?=[|;,\n]|$)/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
   @lives_at_city ~r/\blives at\s+\d+\s+[^,\n]+,\s*([^\n,]+)/iu

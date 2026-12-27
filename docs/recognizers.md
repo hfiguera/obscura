@@ -265,12 +265,23 @@ When a street address is pseudonymized, a default placeholder, mask or
 hash keeps the city with the street address. For example, restoring the
 address in `Address: 123 Oak Street, Denver | Birthplace: Toronto` with
 the default placeholder recovers Denver and leaves Toronto redacted.
+The street address can include a unit such as `Apt #4` or `Suite #405`,
+a city wrapped after a comma, a state and a five-digit ZIP or ZIP+4.
+For example, a street address token for `123 Oak Street, Denver, CO 80202`
+restores the state and ZIP even if a location rule also matched `CO 80202`.
+The default vault and default callback receive no part of that address.
 The same separation applies to detected locations in nearby prose,
 including a sentence that begins on the address line.
 The location rule recognizes `Birthplace`, `Country` and `Destination`
 fields after a pipe, semicolon or comma.
 An explicit domain or location operator still applies, and deletions
 retain priority.
+
+If a location inside a configured address extends past the recognized
+postal components, the anonymizer checks for a field or sentence boundary.
+A comma or line break alone is ambiguous. When the fallback would expose a
+suffix or send the location to a callback or vault, the anonymizer uses
+`[REDACTED]` for the uncertain location. That part cannot be restored.
 
 If a street address contains a separately tokenized SSN, the address
 vault receives only the surrounding text. This also applies when the SSN

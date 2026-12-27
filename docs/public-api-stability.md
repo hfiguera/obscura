@@ -307,6 +307,9 @@ from the default operator. A custom operator on an identifier inside a
 pseudonymized span receives the complete identifier. The enclosing vault
 receives only the surrounding text. A partial street address mask also
 respects a custom operator on a separately detected following field.
+When a nested location is ambiguous, a configured street address can
+cause a fallback partial mask, callback or vault to be replaced with
+a non-reversible placeholder for that location.
 Unresolved overlaps between different vaults or different callback
 configurations return `:overlapping_spans` before any writes or callbacks
 for that string.
