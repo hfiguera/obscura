@@ -13,7 +13,12 @@ Elixir minor with one representative Erlang/OTP generation:
 | Minimum | 1.17.3 | 27.3.4.15 | Compatibility gate and unpacked Hex-package validation |
 | Intermediate | 1.18.4 | 27.3.4.15 | Compatibility gate |
 | Intermediate | 1.19.5 | 28.5 | Compatibility gate |
-| Current | 1.20.2 | 29.0.3 | Complete dependency-light quality and evidence gates |
+| Current | 1.20.5 | 29.2.1 | Complete dependency-light quality and evidence gates |
+
+When changing `.tool-versions`, update the current row above and the runtime
+pins in `ci.yml`, `optional-compatibility.yml`, `pages.yml`, and
+`model-validation.yml` together. Run `mix test test/obscura/ci_toolchain_test.exs`
+to check them against the development toolchain.
 
 Elixir 1.17 officially supports OTP 25 through 27. OTP 27 is used for the
 minimum lane because it is the newest supported OTP generation for that Elixir
