@@ -143,6 +143,156 @@ defmodule Obscura.Recognizer.PostalTest do
     end
   end
 
+  test "split and compact unit values retain the locality after a failed unit parse" do
+    for unit <- ["Apt.\n3C", "Suite\n205", "AptPH", "SuitePH1"] do
+      text = "Address: 42 Oak Street\n#{unit}\nDenver, CO 80203\nEnd"
+      assert_workflows(text, String.split(unit, "\n") ++ ["Denver, CO 80203"])
+      assert {:ok, result} = Obscura.redact(text, profile: :fast)
+      assert String.ends_with?(result.text, "\nEnd")
+    end
+  end
+
+  test "carriage returns separate credential and postal values from the street reader", ctx do
+    for lines <- [
+          ["PIN 81924"],
+          ["Security Code 81924"],
+          ["Toronto, ON, M5V 2T6"],
+          ["Flat 9", "London SW1A 1AA"]
+        ] do
+      text = Enum.join(["Address: 42 Oak Street" | lines], "\r")
+      assert_workflows(text, lines)
+      assert_workflows(text, lines, entities: [:street_address])
+      for line <- lines, do: assert_protected(text, line, ctx)
+    end
+  end
+
+  test "a location-only selection protects postal prefixes, qualifiers and separate postcodes",
+       ctx do
+    for {street, tail, city} <- [
+          {"42 Hauptstraße", "10115 Berlin", "Berlin"},
+          {"42 Oak Street", "Paris (France)", "Paris"},
+          {"42 High Street", "London, SW1A 1AA", "London"},
+          {"42 Oak Street", "Denver, 80203", "Denver"},
+          {"42 Oak Street", "Toronto, ON, M5V 2T6", "Toronto"}
+        ] do
+      text = "Address: " <> street <> ", " <> tail
+      assert_workflows(text, [tail], entities: [:location])
+      assert_location_only(text, city, ctx, entities: [:location])
+      assert {:ok, result} = Obscura.redact(text, profile: :fast, entities: [:location])
+      assert String.starts_with?(result.text, "Address: " <> street <> ", ")
+    end
+  end
+
+  test "a place label cannot authorize reads of a name or secret phrase", ctx do
+    for tail <- [
+          "Full Name Jane Smith",
+          "Mother's Maiden Name Baker",
+          "Secret Phrase amber green purple"
+        ],
+        filter <- [[], [entities: [:location]]] do
+      text = "Address: 42 Oak Street | Country: Canada " <> tail
+      assert_workflows(text, ["Canada", tail], filter)
+      assert_location_only(text, "Canada", ctx, filter)
+
+      assert {:ok, result} =
+               Obscura.redact(
+                 text,
+                 [profile: :fast, operators: %{location: %{type: :mask, keep_last: 4}}] ++ filter
+               )
+
+      refute String.ends_with?(result.text, String.slice(tail, -4..-1))
+    end
+  end
+
+  test "an ambiguous location remains covered even when no reader can own it", ctx do
+    for tail <- [
+          "Canada Unknown Detail Jane Smith",
+          "Canada Jane Smith",
+          "80203",
+          String.duplicate("界", 710)
+        ] do
+      text = "Address: 42 Oak Street, " <> tail
+      assert_workflows(text, [tail], entities: [:location])
+
+      for config <- [
+            %{type: :custom, module: Probe},
+            %{type: :pseudonymize, vault: ctx.vault},
+            %{type: :mask, keep_last: 4}
+          ] do
+        assert {:ok, result} =
+                 Obscura.redact(text,
+                   profile: :fast,
+                   entities: [:location],
+                   operators: %{location: config}
+                 )
+
+        assert [%{operator: :replace}] = result.items
+      end
+
+      refute_received {:location, _}
+      assert {:ok, %{size: 0}} = Vault.info(ctx.vault)
+    end
+  end
+
+  test "an unverified free-form address answer stays out of raw operators", ctx do
+    prefix = "What is your address? It is "
+
+    for answer <- ["42 Oak Street Alice Green", "Full Name Alice Green", "Unknown Details"] do
+      text = prefix <> answer
+      assert_workflows(text, [answer], entities: [:street_address])
+      assert_protected(text, answer, ctx)
+
+      assert {:ok, _} =
+               Obscura.redact(text,
+                 profile: :fast,
+                 operators: %{street_address: %{type: :custom, module: Probe}}
+               )
+
+      refute_received {:location, _}
+    end
+
+    assert_protected(
+      "Postal address: 42 Oak Street — Confirmation number 7365921",
+      "7365921",
+      ctx
+    )
+  end
+
+  property "wrapped units and CR-only continuations stay covered under street filters" do
+    check all(
+            br <- member_of(["\r", "\n", "\r\n  "]),
+            label <- member_of(["Apt.", "Suite", "Flat", "Unit #", "Ste"]),
+            value <- member_of(["3C", "205", "PH1", "B-12"]),
+            region <- member_of(["Denver, CO 80203", "Toronto, ON, M5V 2T6", "London SW1A 1AA"]),
+            code <- integer(10_000..99_999)
+          ) do
+      lines = [label, value, region, "Security Code #{code}"]
+      text = Enum.join(["📬", "Address: 42 Oak Street" | lines], br)
+      assert_workflows(text, lines, entities: [:street_address])
+    end
+  end
+
+  property "postal decorations and adjacent personal fields cannot expand a city reader", ctx do
+    check all(
+            city <- member_of(["Montréal", "London", "São Paulo", "New York"]),
+            extra <-
+              member_of([
+                "Full Name Ana Smith",
+                "Secret Phrase amber green",
+                "Mother’s Maiden Name Baker"
+              ]),
+            postal <- member_of(["10115 ", "80203 ", "1012 AB "]),
+            suffix <- member_of([" (France)", ", ON, M5V 2T6", ", 80203"]),
+            filter <- member_of([[:location], [:location, :email]])
+          ) do
+      for tail <- [postal <> city, city <> suffix, city <> " " <> extra] do
+        text = "📪 Address: 42 Érable Lane, " <> tail
+        assert_workflows(text, [tail], entities: filter)
+        assert_location_only(text, city, ctx, entities: filter)
+      end
+    end
+  end
+
   test "a location operator cannot recover a neighboring PIN or verification code", ctx do
     for tail <- [" PIN 81924", " - Security Code 81924", " - Verification Code 81924", " 81924"],
         filter <- [[], [entities: [:location]]] do

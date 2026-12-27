@@ -138,6 +138,13 @@ postal codes under different entity selections. Lost coverage fell from
 1,961 cases to zero out of 6,144. All 512 explicit location selections
 on credential records kept the code out of the location callback.
 
+The field isolation changes preserved all 35,732 coverage classifications
+and exact-span precision relative to `6823c0e`. The
+[version 3 differential check](../privacy_differential/README.md#version-3-comparison)
+also exercises wrapped units, international localities and adjacent fields
+in legacy templates. Cases with lost protection fell from 2,048 to zero
+out of 12,288. All 3,328 callback cases passed across three workflows.
+
 ## Exact-span precision
 
 A separate pass called `Obscura.analyze/2` with the same eight requested

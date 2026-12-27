@@ -9,9 +9,9 @@ defmodule Obscura.Recognizer.Location do
   @behaviour Obscura.Recognizer
 
   alias Obscura.Analyzer.Result
-  alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
@@ -72,8 +72,7 @@ defmodule Obscura.Recognizer.Location do
   end
 
   defp postal_result(text, field, pattern, opts) do
-    location = result(text, field.span, pattern, opts)
-    %{location | coverage: Enum.map(field.coverage, fn {a, b} -> CoverageSpan.new(a, b) end)}
+    text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
   end
 
   defp prefixed_contact_block_results(text, opts) do
@@ -126,7 +125,11 @@ defmodule Obscura.Recognizer.Location do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  defp result(text, {start, byte_length}, pattern, opts) do
+  defp result(text, span, pattern, opts) do
+    postal_result(text, Postal.capture(text, span, :location), pattern, opts)
+  end
+
+  defp build_result(text, {start, byte_length}, pattern, opts) do
     %Result{
       entity: :location,
       start: start,

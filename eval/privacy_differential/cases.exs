@@ -15,7 +15,8 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
 
     # Append variants without changing the draws or IDs of the v1 corpus.
     extra = Enum.flat_map(0..(div(count, 8) - 1), &filtered_records(&1, picker(seed, &1)))
-    Enum.with_index(original ++ extra, fn row, id -> Map.put(row, :id, id) end)
+    ownership = Enum.flat_map(0..(div(count, 8) - 1), &ownership_records(&1, picker(seed, &1)))
+    Enum.with_index(original ++ extra ++ ownership, fn row, id -> Map.put(row, :id, id) end)
   end
 
   defp picker(seed, id) do
@@ -27,6 +28,7 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
 
   defp build(family, parts, entities, reader) do
     {text, positions} = Enum.reduce(parts, {"", []}, &append/2)
+    reader = if is_binary(reader), do: %{entity: :location, values: [reader]}, else: reader
     %{family: family, text: text, positions: positions, entities: entities, reader: reader}
   end
 
@@ -65,6 +67,81 @@ defmodule Obscura.Eval.PrivacyDifferential.Cases do
     for {family, parts, filters, name} <- records, entities <- filters ++ [[:email]] do
       reader = if entities && :location in entities, do: name
       build(family, parts, entities, reader)
+    end
+  end
+
+  # Keep the earlier rows stable. Generate both the sensitive bytes and
+  # the exact values each raw reader may receive from the original pieces.
+  defp ownership_records(id, pick) do
+    number = to_string(42 + id)
+    road = pick.(:road, ["Oak Street", "Érable Lane", "Birch Road"])
+    street = number <> " " <> road
+    prefix = "Address: " <> street
+    br = pick.(:wrap, ["\n", "\r\n  ", "\r"])
+    unit = pick.(:split, ["Suite" <> br <> "205", "Apt." <> br <> "3C", "AptPH", "SuitePH1"])
+
+    continuation =
+      pick.(:continuation, [
+        "PIN #{81_924 + id}",
+        "Security Code #{81_924 + id}",
+        "Toronto, ON, M5V 2T6",
+        "Flat 9\rLondon SW1A 1AA"
+      ])
+
+    {city, region} =
+      pick.(:region, [
+        {"Berlin", "10115 Berlin"},
+        {"Paris", "Paris (France)"},
+        {"London", "London, SW1A 1AA"},
+        {"Toronto", "Toronto, ON, M5V 2T6"},
+        {"Denver", "Denver, 80203"}
+      ])
+
+    country = pick.(:nation, ["Canada", "New Zealand", "France"])
+
+    personal =
+      pick.(:personal, [
+        "Full Name Jane Smith",
+        "Mother's Maiden Name Baker",
+        "Secret Phrase amber green purple"
+      ])
+
+    passport = {:pii, "K#{74_200_000 + id}"}
+    sep = pick.(:separator, [" | ", "；", " — "])
+    lives = "Jane lives at " <> street
+
+    {template, values} =
+      pick.(:template, [
+        {["Here's Jane's address:\n", {:pii, street}, "\nPassport: ", passport], [street]},
+        {["What is your address? It is ", {:pii, street}, sep, "Passport: ", passport], [street]},
+        {[
+           "Jane Smith\nAcme Inc\n",
+           {:pii, street},
+           "\nPassport: ",
+           passport,
+           "\nMobile: 202-555-0188"
+         ], [street]},
+        {["Jane lives at ", {:pii, street}, sep, "Passport: ", passport, ", Denver"],
+         [number, road]}
+      ])
+
+    records = [
+      {:wrapped_unit, [prefix, br, {:pii, unit}, br, {:pii, "Denver, CO 80203"}], :street_address,
+       nil},
+      {:cr_field, [prefix, "\r", {:pii, continuation}], :street_address, nil},
+      {:locality, [prefix, ", ", {:pii, region}], :location, [city]},
+      {:personal, [prefix, " | Country: ", {:pii, country}, " ", {:pii, personal}], :location,
+       [country]},
+      {:legacy_city, [lives, ", ", {:pii, city}, sep, "Passport: ", passport], :location, [city]},
+      {:legacy_street, template, :street_address, values}
+    ]
+
+    for {family, parts, entity, values} <- records,
+        filter <- [nil, [entity], [entity, :email], [:email]] do
+      reader =
+        if values && filter != [:email] && filter != nil, do: %{entity: entity, values: values}
+
+      build(family, parts, filter, reader)
     end
   end
 

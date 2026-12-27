@@ -8,9 +8,9 @@ defmodule Obscura.Eval.PrivacyDifferential do
     @behaviour Obscura.Operator.Custom
 
     @impl true
-    def apply(value, _, opts) do
-      send(opts.pid, {:location_read, value})
-      {:ok, "[LOCATION]"}
+    def apply(value, context, opts) do
+      send(opts.pid, {:read, context.entity, value})
+      {:ok, "[FIELD]"}
     end
   end
 
@@ -44,7 +44,7 @@ defmodule Obscura.Eval.PrivacyDifferential do
       |> Base.encode16()
 
     header = %{
-      "protocol" => "privacy_differential_v2",
+      "protocol" => "privacy_differential_v3",
       "profile" => name,
       "seed" => seed,
       "count" => length(cases),
@@ -86,35 +86,38 @@ defmodule Obscura.Eval.PrivacyDifferential do
   end
 
   # Output coverage cannot detect disclosure to a callback. The generator
-  # supplies the independently chosen city for this absolute check.
+  # supplies the independently chosen field values for this absolute check.
   defp check_readers(cases, options) do
     reader = %{type: :custom, module: Reader, options: %{pid: self()}}
-    ops = [operators: %{street_address: %{type: :replace}, location: reader}]
 
-    for %{id: id, text: text, reader: city} = row <- cases, city != nil do
-      options = options(options, row)
-      {:ok, spans} = Obscura.analyze(text, options)
-      {:ok, _} = Obscura.redact(text, ops ++ options)
-      assert_reader(id, city)
-      {:ok, _} = Obscura.anonymize(text, spans, ops)
-      assert_reader(id, city)
-      {:ok, [batch]} = Obscura.analyze_many([text], options)
-      {:ok, _} = Obscura.anonymize(text, batch, ops)
-      assert_reader(id, city)
-    end
+    checks =
+      for %{id: id, text: text, reader: %{entity: entity, values: values}} = row <- cases do
+        ops = [operators: Map.put(%{street_address: %{type: :replace}}, entity, reader)]
+        options = options(options, row)
+        {:ok, spans} = Obscura.analyze(text, options)
+        {:ok, _} = Obscura.redact(text, ops ++ options)
+        assert_reader(id, entity, values)
+        {:ok, _} = Obscura.anonymize(text, spans, ops)
+        assert_reader(id, entity, values)
+        {:ok, [batch]} = Obscura.analyze_many([text], options)
+        {:ok, _} = Obscura.anonymize(text, batch, ops)
+        assert_reader(id, entity, values)
+      end
 
-    IO.puts("Location callback isolation passed")
+    IO.puts("Callback isolation passed in #{length(checks)} cases across three workflows")
   end
 
-  defp assert_reader(id, city) do
-    receive do
-      {:location_read, ^city} -> :ok
-    after
-      0 -> Mix.raise("Missing location read in case #{id}")
+  defp assert_reader(id, entity, values) do
+    for value <- values do
+      receive do
+        {:read, ^entity, ^value} -> :ok
+      after
+        0 -> Mix.raise("Incorrect #{entity} read in case #{id}")
+      end
     end
 
     receive do
-      {:location_read, _} -> Mix.raise("Additional location read in case #{id}")
+      {:read, _, _} -> Mix.raise("Additional #{entity} read in case #{id}")
     after
       0 -> :ok
     end

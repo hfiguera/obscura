@@ -3,6 +3,12 @@ defmodule Obscura.Recognizer.Fields do
   alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Postal
 
+  def attach(result, field) do
+    ranges = Enum.map(field.coverage, fn {a, b} -> CoverageSpan.new(a, b) end)
+    result = %{result | coverage: ranges}
+    if field[:mixed], do: put_in(result.metadata[:mixed_field], true), else: result
+  end
+
   # Describe the actual field separately from its fallback coverage.
   # Supplied metadata must never grant access to additional source bytes.
   def describe(%{entity: :street_address} = span, text) do
@@ -31,7 +37,7 @@ defmodule Obscura.Recognizer.Fields do
   def mark_mixed(results, text) do
     locations =
       for %{recognizer: :location, metadata: %{pattern: pattern}} = r <- results,
-          pattern == :location_field or (pattern == :inline_address_city and r.coverage != []),
+          pattern == :location_field or r.coverage != [],
           do: r
 
     if locations == [] do
@@ -53,14 +59,17 @@ defmodule Obscura.Recognizer.Fields do
 
   defp mark_mixed(result, _, _), do: result
 
-  def mixed?(%{recognizer: :ner, metadata: %{mixed_field: true}}), do: true
+  def mixed?(%{recognizer: source, metadata: %{mixed_field: true}})
+      when source in [:ner, :location, :address], do: true
+
   def mixed?(_), do: false
 
   defp crosses?(model, field, text) do
     # A model can also predict the postal suffix alone as a location.
     # A coverage request on that suffix grants no location reader access.
     (model.entity == :location and
-       Enum.any?(field.coverage, &Obscura.Conflict.overlaps?(model, &1))) or
+       (Enum.any?(field.coverage, &Obscura.Conflict.overlaps?(model, &1)) or
+          Postal.adjacent_identifier?(text, field.byte_end, model))) or
       (model.byte_start < field.byte_end and model.byte_end > field.byte_start and
          Postal.boundary?(binary_part(text, model.byte_start, model.byte_end - model.byte_start)))
   end

@@ -1,5 +1,6 @@
 defmodule Obscura.Profile.HybridRulesTest do
   use ExUnit.Case, async: true
+  use ExUnitProperties
 
   alias Obscura.Operator.Hash
   alias Obscura.Recognizer.NER.FakeServing
@@ -606,6 +607,105 @@ defmodule Obscura.Profile.HybridRulesTest do
 
       assert out.text =~ "****ce"
       refute out.text =~ "46"
+    end
+  end
+
+  test "legacy address templates keep credentials out of location and street operators" do
+    {:ok, vault} = Memory.start_link()
+
+    cases = [
+      {"Jane lives at 42 Oak Street, Denver | Passport: K74200000", :location, ["Denver"]},
+      {"Jane lives at 42 Oak Street | Passport: K74200000, Denver", :street_address,
+       ["42", "Oak Street"]},
+      {"Here's Jane's address:\n42 Oak Street\nPassport: K74200000", :street_address,
+       ["42 Oak Street"]},
+      {"What is your address? It is 42 Oak Street | Passport: K74200000", :street_address,
+       ["42 Oak Street"]},
+      {"Jane Smith\nAcme Inc\n42 Oak Street\nPassport: K74200000\nMobile: 202-555-0188",
+       :street_address, ["42 Oak Street"]}
+    ]
+
+    for profile <- [:fast, :balanced, :accurate], {text, entity, expected} <- cases do
+      opts = [include_text: false, entities: [entity]] ++ options(profile)
+      assert {:ok, spans} = Obscura.analyze(text, opts)
+      assert {:ok, [batch]} = Obscura.analyze_many([text], opts)
+
+      for config <- [
+            %{type: :custom, module: PrivateField, options: %{pid: self()}},
+            %{type: :pseudonymize, vault: vault},
+            %{type: :mask, keep_last: 4},
+            %{type: :hash}
+          ] do
+        :ok = Vault.clear(vault)
+        ops = [operators: %{entity => config}]
+        assert {:ok, direct} = Obscura.redact(text, ops ++ opts)
+        assert {:ok, staged} = Obscura.anonymize(text, spans, ops)
+        assert {:ok, batched} = Obscura.anonymize(text, batch, ops)
+
+        for result <- [direct, staged, batched] do
+          actual =
+            for item <- result.items, item.operator == config.type do
+              value =
+                binary_part(
+                  text,
+                  item.source_byte_start,
+                  item.source_byte_end - item.source_byte_start
+                )
+
+              if config.type == :custom, do: assert_received({:private_field, ^entity, ^value})
+              if config.type == :hash, do: assert(Hash.verify(value, item.replacement))
+
+              if config.type == :pseudonymize,
+                do: assert({:ok, %{value: ^value}} = Vault.lookup_token(vault, item.replacement))
+
+              value
+            end
+
+          assert actual == expected
+          {first, size} = :binary.match(text, "K74200000")
+
+          assert Enum.any?(
+                   result.items,
+                   &(&1.operator == :replace and &1.source_byte_start <= first and
+                       &1.source_byte_end >= first + size)
+                 )
+        end
+
+        refute_received {:private_field, _, _}
+      end
+    end
+  end
+
+  property "a model cannot reclaim a legacy city's neighbor or a personal field" do
+    check all(
+            profile <- member_of([:balanced, :accurate]),
+            prefix <-
+              member_of(["Jane lives at 42 Oak Street, ", "Address: 42 Oak Street | Country: "]),
+            city <- member_of(["Canada", "Montréal", "São Paulo"]),
+            tail <-
+              member_of([
+                " | Passport: K74200000",
+                " Full Name Jane Smith",
+                " Secret Phrase amber green"
+              ]),
+            whole? <- boolean()
+          ) do
+      text = prefix <> city <> tail
+      start = if whole?, do: prefix, else: prefix <> city <> " "
+      prediction = binary_part(text, byte_size(start), byte_size(text) - byte_size(start))
+      opts = model_options(profile, "LOC", start, prediction)
+      op = %{type: :custom, module: PrivateField, options: %{pid: self()}}
+      ops = [operators: %{location: op}]
+      assert {:ok, spans} = Obscura.analyze(text, opts)
+      assert {:ok, direct} = Obscura.redact(text, ops ++ opts)
+      assert {:ok, staged} = Obscura.anonymize(text, spans, ops)
+
+      for result <- [direct, staged] do
+        assert_received {:private_field, :location, ^city}
+        refute String.ends_with?(result.text, String.slice(tail, -4..-1))
+      end
+
+      refute_received {:private_field, _, _}
     end
   end
 

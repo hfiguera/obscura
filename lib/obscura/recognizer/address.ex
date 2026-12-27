@@ -12,6 +12,7 @@ defmodule Obscura.Recognizer.Address do
   alias Obscura.Internal.CoverageSpan
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*(\d+)\s+(.+? road)\s+(suite \d+)\n\s*([^\n]+)\n\s*(nan)\n\s*(\d{5})/iu
@@ -108,7 +109,7 @@ defmodule Obscura.Recognizer.Address do
   end
 
   defp inline_result(text, span, partial?, opts) do
-    text |> result(span, :inline_address, opts) |> mark_partial(partial?)
+    text |> build_result(span, :inline_address, opts) |> mark_partial(partial?)
   end
 
   defp lives_on_street_spans(text, opts) do
@@ -142,7 +143,7 @@ defmodule Obscura.Recognizer.Address do
 
       case Postal.parse(text, first) do
         {stop, fields, cut?} ->
-          address = result(text, {first, stop - first}, pattern, opts)
+          address = build_result(text, {first, stop - first}, pattern, opts)
           address = mark_partial(address, cut?)
           [with_coverage(address, [{first, stop} | fields])]
 
@@ -225,7 +226,12 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
-  defp result(text, {start, byte_length}, pattern, opts) do
+  defp result(text, span, pattern, opts) do
+    field = Postal.capture(text, span, :street_address)
+    text |> build_result(field.span, pattern, opts) |> Fields.attach(field)
+  end
+
+  defp build_result(text, {start, byte_length}, pattern, opts) do
     %Result{
       entity: :street_address,
       start: start,
