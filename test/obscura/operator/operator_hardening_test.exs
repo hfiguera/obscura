@@ -140,6 +140,22 @@ defmodule Obscura.OperatorHardeningTest do
     refute_received {:custom_called, _context}
   end
 
+  test "crossing detections never send fragments to a custom callback" do
+    spans = [span(:person, 0, 9), span(:email, 6, 22)]
+
+    custom = %{
+      type: :custom,
+      module: SuccessfulCustom,
+      options: %{prefix: "full", test_pid: self()}
+    }
+
+    assert {:ok, %{text: "[REDACTED]<full:16>"}} =
+             Obscura.anonymize("Alice jane@example.com", spans, operators: %{default: custom})
+
+    assert_received {:custom_called, %{entity: :email}}
+    refute_received {:custom_called, _}
+  end
+
   test "replace and redact validate options and preserve valid behavior" do
     assert {:replace, "[EMAIL]", %{}} =
              Operator.apply("jane@example.com", %{type: :replace, value: "[EMAIL]"})

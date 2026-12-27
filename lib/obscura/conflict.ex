@@ -12,7 +12,7 @@ defmodule Obscura.Conflict do
 
   def resolve(spans, strategy) when strategy in [:aggressive, :prefer_longer] do
     spans
-    |> Enum.sort_by(&{-span_length(&1), -score(&1), start(&1), end_offset(&1), entity(&1)})
+    |> Enum.sort_by(&longest_first/1)
     |> keep_non_overlapping([], false)
     |> maybe_tag_policy(:prefer_longer, %{})
   end
@@ -41,6 +41,17 @@ defmodule Obscura.Conflict do
       })
     end
   end
+
+  @doc false
+  def select_crossing_spans(spans) do
+    spans
+    |> Enum.sort_by(&{not structured_deterministic?(&1), longest_first(&1)})
+    |> keep_non_overlapping([], false)
+    |> maybe_tag_policy(:structured_first, %{})
+  end
+
+  defp longest_first(span),
+    do: {-span_length(span), -score(span), start(span), end_offset(span), entity(span)}
 
   @spec overlaps?(map() | struct(), map() | struct()) :: boolean()
   def overlaps?(left, right),

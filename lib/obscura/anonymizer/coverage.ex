@@ -30,9 +30,9 @@ defmodule Obscura.Anonymizer.Coverage do
   defp resolve_groups([], _operators, _strategy, acc), do: {:ok, Enum.reverse(acc)}
 
   defp resolve_groups([first | rest], operators, strategy, acc) do
-    {group, remaining} = take_group(rest, first.byte_end, [first])
+    {group, stop, remaining} = take_group(rest, first.byte_end, [first])
 
-    with {:ok, resolved} <- resolve_group(group, operators, strategy) do
+    with {:ok, resolved} <- resolve_group(group, stop, operators, strategy) do
       resolve_groups(remaining, operators, strategy, Enum.reverse(resolved, acc))
     end
   end
@@ -40,50 +40,84 @@ defmodule Obscura.Anonymizer.Coverage do
   defp take_group([span | rest], stop, acc) when span.byte_start < stop,
     do: take_group(rest, max(stop, span.byte_end), [span | acc])
 
-  defp take_group(rest, _stop, acc), do: {Enum.reverse(acc), rest}
+  defp take_group(rest, stop, acc), do: {Enum.reverse(acc), stop, rest}
 
-  defp resolve_group([single], _operators, _strategy), do: {:ok, [single]}
+  defp resolve_group([single], _stop, _operators, _strategy), do: {:ok, [single]}
 
-  defp resolve_group(group, operators, strategy) do
-    types = Enum.map(group, &operator_for(&1, operators).type)
+  defp resolve_group([first | _] = group, stop, operators, strategy) do
+    configs = group |> Enum.map(&operator_for(&1, operators)) |> Enum.uniq()
+    full? = Enum.all?(configs, &(&1.type in [:replace, :redact]))
 
     cond do
-      Enum.all?(types, &(&1 in [:replace, :redact])) ->
-        {:ok, [merge(group, types, operators)]}
-
-      strategy == :implicit ->
-        # Preserve structured precedence and original boundaries for masks,
-        # hashes, pseudonyms and custom operators.
-        {:ok, group |> Conflict.resolve(:default) |> Conflict.resolve(:aggressive)}
-
-      true ->
+      strategy != :implicit and not full? ->
         {:error,
          Error.new(:invalid_operator_option,
            field: :conflict_strategy,
            reason: :overlapping_spans
          )}
+
+      # Never reapply analyzer filtering to caller-supplied results. A nested
+      # domain, for example, must not discard the name that encloses it.
+      first.byte_end == stop ->
+        metadata = Map.put_new(first.metadata || %{}, :conflict_policy, :prefer_longer)
+        {:ok, [%{first | metadata: metadata}]}
+
+      full? ->
+        {:ok, [merge(group, configs, operators)]}
+
+      true ->
+        {:ok, cover_crossings(group, first.byte_start, stop, fallback(configs, operators))}
     end
   end
 
-  defp merge([first | rest], types, operators) do
+  # Keep operators on their original spans. Cover the remaining bytes of
+  # this connected group without passing fragments to masks or callbacks.
+  defp cover_crossings(group, start, stop, operator) do
+    {covered, cursor} =
+      group
+      |> Conflict.select_crossing_spans()
+      |> Enum.reduce({[], start}, fn span, {acc, cursor} ->
+        {[span | fill_gap(acc, cursor, span.byte_start, operator)], span.byte_end}
+      end)
+
+    covered |> fill_gap(cursor, stop, operator) |> Enum.reverse()
+  end
+
+  defp fill_gap(acc, pos, pos, _operator), do: acc
+
+  defp fill_gap(acc, first, last, operator) do
+    gap = %{
+      entity: :redacted,
+      start: first,
+      end: last,
+      byte_start: first,
+      byte_end: last,
+      coverage_operator: operator,
+      metadata: %{conflict_policy: :union}
+    }
+
+    [gap | acc]
+  end
+
+  # Preserve round trips when the entire group shares a vault operator.
+  defp fallback([%{type: :pseudonymize} = config], _operators), do: config
+
+  defp fallback(configs, operators) do
+    cond do
+      Enum.any?(configs, &(&1.type == :redact)) -> %{type: :redact}
+      operators.default.type == :replace -> operators.default
+      true -> %{type: :replace}
+    end
+  end
+
+  defp merge([first | rest], configs, operators) do
     merged = Enum.reduce(rest, first, &extend/2)
 
-    cond do
-      merged.byte_end == first.byte_end ->
-        %{first | metadata: Map.put_new(first.metadata || %{}, :conflict_policy, :prefer_longer)}
-
-      :redact in types ->
-        Map.put(merged, :coverage_operator, %{type: :redact})
-
-      operator_for(merged, operators).type == :replace ->
-        merged
-
-      true ->
-        # A synthetic mixed-entity span must never invoke a partial default.
-        operator =
-          if operators.default.type == :replace, do: operators.default, else: %{type: :replace}
-
-        Map.put(merged, :coverage_operator, operator)
+    if Enum.any?(configs, &(&1.type == :redact)) or
+         operator_for(merged, operators).type != :replace do
+      Map.put(merged, :coverage_operator, fallback(configs, operators))
+    else
+      merged
     end
   end
 

@@ -87,6 +87,71 @@ defmodule Obscura.Profile.HybridRulesTest do
     end
   end
 
+  test "email masks cover the whole email after a titled or billing name" do
+    email = "Bob.Smith@example.com"
+    mask = String.duplicate("*", String.length(email))
+
+    for profile <- [:balanced, :accurate],
+        sep <- [" ", "\t", "\n", "\r\n"],
+        {label, replacement} <- [
+          {"Dr. ", "[REDACTED] [REDACTED]"},
+          {"Billing address: ", "Billing address: [REDACTED]"}
+        ] do
+      prefix = label <> "Elizabeth Anderson" <> sep
+      text = prefix <> email
+      opts = [operators: %{email: %{type: :mask}}] ++ options(profile)
+      expected = replacement <> sep <> mask
+
+      assert {:ok, %{text: ^expected, items: items}} = Obscura.redact(text, opts)
+      assert %{entity: :email, operator: :mask} = item = List.last(items)
+
+      assert {item.source_byte_start, item.source_byte_end} ==
+               {byte_size(prefix), byte_size(text)}
+
+      assert {:ok, %{data: %{note: ^expected}}} = Obscura.redact(%{note: text}, opts)
+    end
+  end
+
+  test "fast protects line-wrapped names without swallowing a following email or field" do
+    for break <- ["\n", "\r\n"] do
+      for {text, expected} <- [
+            {"Dear Dr.#{break}Elizabeth Anderson,", "Dear [REDACTED]#{break}[REDACTED],"},
+            {"Dear Dr. Elizabeth#{break}Anderson,", "Dear [REDACTED] [REDACTED],"},
+            {"Dear Dr. Alice Mary#{break}Anderson,", "Dear [REDACTED] [REDACTED],"},
+            {"Dr. Alice Mary#{break}Acme Industries",
+             "[REDACTED] [REDACTED]#{break}Acme Industries"},
+            {"Billing address: Mary#{break}Bob.Smith@example.com",
+             "Billing address: [REDACTED]#{break}[EMAIL]"},
+            {"Consulted Dr. Alice#{break}Smith yesterday.",
+             "Consulted [REDACTED] [REDACTED] yesterday."},
+            {"Dr. Alice#{break}Smith#{break}Bob.Smith@acme.co",
+             "[REDACTED] [REDACTED]#{break}[EMAIL]"},
+            {"Mr. Smith#{break}Buyer: pending", "[REDACTED] [REDACTED]#{break}Buyer: pending"}
+          ] do
+        assert {:ok, %{text: ^expected}} = Obscura.redact(text, profile: :fast)
+      end
+    end
+  end
+
+  test "anonymizing retained model results masks the whole name containing a domain" do
+    for {text, first, last, expected} <- [
+          {"John Paul Smith.Jr", 0, 18, "******************"},
+          {"I spoke to Alice B.Smith at noon.", 11, 24, "I spoke to ************* at noon."}
+        ] do
+      serving = FakeServing.new([%{label: "PERSON", start: first, end: last, score: 0.99}])
+      opts = [profile: :balanced, serving: serving, conflict_strategy: :none]
+      assert {:ok, [%{entity: :person}, %{entity: :domain}] = spans} = Obscura.analyze(text, opts)
+
+      for detections <- [spans, Enum.reverse(spans)] do
+        assert {:ok, %{text: ^expected, items: [item]}} =
+                 Obscura.anonymize(text, detections, operators: %{default: %{type: :mask}})
+
+        assert {item.entity, item.source_byte_start, item.source_byte_end} ==
+                 {:person, first, last}
+      end
+    end
+  end
+
   test "an address containing a city can be redacted with overlap-preserving policies" do
     text = "Address: 123 Oak Street, Denver"
 

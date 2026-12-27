@@ -9,8 +9,11 @@ All notable changes to Obscura are documented in this file.
   lists still control the scope.
 - Fixed partial exposure from overlapping detections. Redaction merges
   overlapping replacements and deletions even when other fields use masks.
-  Titled names stop at line breaks so they cannot absorb part of an email
-  on the next line.
+- Restored detection of line-wrapped names after a title. Title and billing
+  name rules stop before an email, including on the same line.
+- Fixed masking when a name overlaps an email or contains a domain.
+  Anonymization keeps enclosing spans and protects any remaining bytes
+  when crossing detections require separate operators.
 - Fixed a crash when `:none`, `false` or `:presidio_like` leaves overlapping
   detections. Incompatible operators now return an `:overlapping_spans` error.
 

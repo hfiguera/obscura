@@ -12,8 +12,36 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
 
-  @title_name ~r/\b(?i:mr|mrs|ms|miss|dr)\.\h+([\p{Lu}][\p{L}'-]+(?:\h+[\p{Lu}][\p{L}'-]+){0,2})/u
-  @billing_name ~r/billing address:\s*([a-z][a-z'-]+(?:\s+[a-z][a-z'-]+){1,3})/iu
+  # A title or name can wrap onto the next line. Reject a new field label
+  # and check the whole email local part before consuming any name token.
+  @wrap ~S"\h*\R\h*(?![\p{L}'-]+:)"
+  @name_gap "(?:\\h+|#{@wrap})"
+  @email_prefix ~S"[A-Za-z0-9._%+-]+@"
+  @title_word "(?!#{@email_prefix})" <> ~S"[\p{Lu}][\p{L}'-]+"
+  @billing_word "(?!#{@email_prefix})" <> ~S"[a-z][a-z'-]+"
+
+  # After two words, allow a wrapped surname but don't take just the first
+  # word of a separate capitalized line (e.g. a company name).
+  @title_name ~r"""
+  \b(?i:mr|mrs|ms|miss|dr)\.#{@name_gap}
+  (
+    #{@title_word}
+    (?: #{@name_gap} #{@title_word}
+      (?: (?:\h+|#{@wrap}(?!#{@title_word}\h+#{@title_word})) #{@title_word} )?
+    )?
+  )
+  """ux
+
+  @billing_name ~r"""
+  billing\ address:\s*
+  (
+    #{@billing_word}
+    (?: (?:#{@name_gap}#{@billing_word}){1,3}
+      | (?=#{@name_gap}#{@email_prefix})
+    )
+  )
+  """iux
+
   @account_address ~r/\A([\p{L}'-]+)\s+had given\s+([\p{L}'-]+)\s+his address/iu
   @lives_context ~r/\A([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+)?)\s+lives\s+(?:on|at)\b/u
   @prefixed_contact_name ~r/\A\?\?\?\s+([^\n]+)\n\?\?\?/u

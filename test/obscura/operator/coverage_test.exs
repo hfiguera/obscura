@@ -2,6 +2,8 @@ defmodule Obscura.Anonymizer.CoverageTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Vault.Memory
+
   defp span(entity, first, last), do: %{entity: entity, byte_start: first, byte_end: last}
 
   test "crossing chains merge transitively without absorbing adjacent spans or gaps" do
@@ -99,24 +101,81 @@ defmodule Obscura.Anonymizer.CoverageTest do
     end
   end
 
-  test "partial masks keep their original boundaries" do
+  test "an email mask keeps the full identifier when a longer person span crosses it" do
+    text = "Elizabeth Anderson Bob.Smith@acme.co"
+    spans = [span(:person, 0, 22), span(:email, 19, 36), span(:domain, 19, 28)]
+    opts = [operators: %{email: %{type: :mask}}]
+
+    for input <- [spans, Enum.reverse(spans)] do
+      assert {:ok, %{text: "[REDACTED]*****************", items: [prefix, email]}} =
+               Obscura.anonymize(text, input, opts)
+
+      assert {prefix.source_byte_start, prefix.source_byte_end} == {0, 19}
+
+      assert {email.entity, email.operator, email.source_byte_start, email.source_byte_end} ==
+               {:email, :mask, 19, 36}
+    end
+  end
+
+  test "a deletion bridging two masks removes only the uncovered bytes between them" do
+    spans = [span(:email, 0, 5), span(:person, 3, 10), span(:phone, 8, 11)]
+    operators = %{person: %{type: :redact}, default: %{type: :mask}}
+
+    assert {:ok, %{text: "********!", items: [_, gap, last]}} =
+             Obscura.anonymize("a@b.c東123!", spans, operators: operators)
+
+    assert {gap.operator, gap.source_byte_start, gap.source_byte_end} == {:redact, 5, 8}
+    assert {last.replacement_byte_start, last.replacement_byte_end} == {5, 8}
+  end
+
+  test "crossing pseudonyms protect the entire source and can be rehydrated" do
+    text = "Alice alice@example.com"
+    spans = [span(:person, 0, 11), span(:email, 6, 23)]
+    assert {:ok, vault} = Memory.start_link()
+
+    assert {:ok, %{text: safe, items: [prefix, email]}} =
+             Obscura.anonymize(text, spans,
+               operators: %{default: %{type: :pseudonymize}},
+               vault: vault
+             )
+
+    assert prefix.operator == :pseudonymize
+    assert email.operator == :pseudonymize
+    refute safe =~ "Alice"
+    refute safe =~ "alice@example.com"
+    assert {:ok, ^text} = Obscura.rehydrate(safe, vault: vault)
+  end
+
+  test "partial masks keep their original boundaries and cover the remaining tail separately" do
     spans = [span(:email, 0, 5), span(:phone, 3, 6)]
+
+    assert {:ok, %{text: "****e[REDACTED]!", items: [mask, tail]}} =
+             Obscura.anonymize("abcdef!", spans,
+               operators: %{email: %{type: :mask, keep_last: 1}}
+             )
+
+    assert {mask.source_byte_start, mask.source_byte_end} == {0, 5}
+    assert {tail.source_byte_start, tail.source_byte_end} == {5, 6}
 
     assert {:ok, %{text: "****ef!"}} =
              Obscura.anonymize("abcdef!", spans,
+               conflict_strategy: :prefer_longer,
                operators: %{email: %{type: :mask, keep_last: 1}}
              )
   end
 
-  property "full replacements preserve exactly the union of requested bytes" do
-    check all(ranges <- list_of(tuple({integer(0..24), integer(1..8)}), max_length: 20)) do
-      spans = for {a, n} <- ranges, do: span(:person, a, a + n)
-      expected = for {a, n} <- ranges, i <- a..(a + n - 1), into: MapSet.new(), do: i
+  property "implicit operators and full replacements preserve the union of requested bytes" do
+    range = tuple({member_of([:person, :phone, :email]), integer(0..24), integer(1..8)})
+
+    check all(ranges <- list_of(range, max_length: 20)) do
+      spans = for {entity, a, n} <- ranges, do: span(entity, a, a + n)
+      expected = for {_, a, n} <- ranges, i <- a..(a + n - 1), into: MapSet.new(), do: i
 
       for opts <- [
             [],
             [operators: %{default: %{type: :redact}}],
             [operators: %{phone: %{type: :mask}}],
+            [operators: %{default: %{type: :mask}}],
             [conflict_strategy: :none],
             [conflict_strategy: :presidio_like]
           ] do

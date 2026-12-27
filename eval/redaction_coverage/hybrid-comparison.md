@@ -35,11 +35,16 @@ both hybrids preserved every byte replaced by the original baseline.
 
 Compared with `eadcb37`, the fixes preserved every fully covered annotation
 in all four profiles. The title rule previously treated the first word
-of an organization on the next line as part of the person's name. Stopping
-at the line break moved two organization spans from partial to exposed in
+of an organization on the next line as part of the person's name. Excluding
+that word moved two organization spans from partial to exposed in
 each of `:fast` and `:efficient`, and one in each hybrid. No other span
-changed coverage category. The default benchmark uses placeholders, so
-separate regression tests cover mixed operators and explicit conflict policies.
+changed coverage category.
+
+Compared with `7eaebde`, the wrapped-name and masking fixes preserved
+the coverage category of every annotation and the exact-span precision
+of all four profiles. The benchmark uses default placeholders. Separate
+regression tests exercise email masks, line breaks, retained model spans,
+and overlapping vault tokens.
 
 ## Exact-span precision
 

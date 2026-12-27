@@ -230,10 +230,19 @@ uses its configured placeholder, then the default placeholder, then
 `[REDACTED]` if neither operator is a replacement. Adjacent spans remain
 separate by default.
 
-Groups involving a mask, hash, pseudonym or custom operator keep their
-original boundaries. By default, structured identifiers take precedence
-over overlapping model results, then the longest spans win. Explicit
-`:prefer_longer`, `:aggressive` and `:prefer_higher_confidence` policies
+For masks, hashes, pseudonyms and custom operators, the default policy
+keeps an enclosing span intact. A domain detected inside a person's name
+cannot shorten the name mask. If no single span covers the group, structured
+identifiers such as emails take priority, then longer spans win. Selected
+operators receive their original spans.
+
+The anonymizer covers any remaining bytes in that group separately, using
+the default placeholder or `[REDACTED]`. It deletes those bytes if the group
+includes a deletion. If all spans share one pseudonymization configuration,
+the remaining bytes get their own vault tokens so the text can be restored.
+The `keep_last` setting still applies to the original mask range.
+
+Explicit `:prefer_longer`, `:aggressive` and `:prefer_higher_confidence` policies
 select winners before replacement. If `:none`, `false` or `:presidio_like`
 leaves overlapping spans, the anonymizer merges full replacements and
 deletions as above. For unresolved groups involving other operators, it

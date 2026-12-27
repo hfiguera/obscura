@@ -297,8 +297,9 @@ minor release may return a structured configuration error after deprecation.
 `:merge_whitespace` (default `false`), `:vault`, token
 formatting options, and `:telemetry`. `redact/2` combines analyzer and
 anonymizer options. By default, each overlapping group that uses only
-`:replace` and `:redact` merges into one range. Other groups retain their
-original span boundaries. See [conflict resolution](recognizers.md#conflict-resolution)
+`:replace` and `:redact` merges into one range. Other groups keep selected
+operators on their original spans and protect remaining bytes separately.
+See [conflict resolution](recognizers.md#conflict-resolution)
 for explicit policies and the `:overlapping_spans` error.
 Unknown operator keys are errors.
 
