@@ -4,36 +4,50 @@ defmodule Obscura.Recognizer.Fields do
   alias Obscura.Recognizer.Email
   alias Obscura.Recognizer.Postal
 
-  @byline_email_gap ~r/\A\h*\R\s*(?:(?:e-?mail(?:\h+address)?|contact)\h*[:=：]\h*)?/iu
+  @field ~S"""
+  (?i:
+    (?:phone|mobile|fax|tel|telephone|office|contact)(?:\h+(?:number|phone|email))?
+    | e-?mail(?:\h+address)?
+    | address|buyer|seller|name|date|city|state|zip|company|organization|department|website
+  )\h*[:=：]
+  """
 
-  # Resolve this before entity filtering and conflict resolution. Otherwise a
-  # higher-scoring PERSON prediction can absorb the email even when the caller
-  # only requested people. A separate prediction for the local part is also
-  # part of the email, not a second person.
-  def isolate_byline_emails(results, text) do
-    if Enum.any?(results, &match?(%{recognizer: :ner, entity: :person}, &1)) and
-         String.contains?(text, "@") do
+  @byline_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field})\h*)?/ux
+
+  def byline_field_pattern, do: @field
+
+  # Resolve before entity filtering and conflict resolution. A model may
+  # extend just into a label, across the entire email, or predict the local
+  # part as a separate person even when only people were requested.
+  def isolate_byline_fields(results, text) do
+    if Enum.any?(results, &match?(%{recognizer: :ner, entity: :person}, &1)) do
       bylines =
         for %{recognizer: :person_name, metadata: %{pattern: :by_person}} = name <- results,
             do: name
 
-      separate_emails(results, text, bylines)
+      separate_fields(results, text, bylines)
     else
       results
     end
   end
 
-  defp separate_emails(results, _, []), do: results
+  defp separate_fields(results, _, []), do: results
 
-  defp separate_emails(results, text, bylines) do
-    emails = Map.new(Email.analyze(text, include_text: false), &{&1.byte_start, &1})
+  defp separate_fields(results, text, bylines) do
+    emails =
+      if String.contains?(text, "@") do
+        Map.new(Email.analyze(text, include_text: false), &{&1.byte_start, &1.byte_end})
+      else
+        %{}
+      end
 
     boundaries =
       for name <- bylines,
           tail = binary_part(text, name.byte_end, byte_size(text) - name.byte_end),
-          [{0, gap}] <- [Regex.run(@byline_email_gap, tail, return: :index)],
-          email = emails[name.byte_end + gap],
-          do: {name, email}
+          [{0, gap} | label] <- [Regex.run(@byline_gap, tail, return: :index)],
+          start = name.byte_end + gap,
+          label != [] or Map.has_key?(emails, start),
+          do: {name, Map.get(emails, start, start)}
 
     Enum.flat_map(results, fn
       %{recognizer: :ner, entity: :person} = model -> isolate_person(model, boundaries, text)
@@ -43,13 +57,15 @@ defmodule Obscura.Recognizer.Fields do
 
   defp isolate_person(model, boundaries, text) do
     boundary =
-      Enum.find(boundaries, fn {_, email} -> Obscura.Conflict.overlaps?(model, email) end)
+      Enum.find(boundaries, fn {name, stop} ->
+        model.byte_end > name.byte_end and model.byte_start < stop
+      end)
 
     case boundary do
       nil ->
         [model]
 
-      {name, email} when model.byte_start < name.byte_start or model.byte_end > email.byte_end ->
+      {name, stop} when model.byte_start < name.byte_start or model.byte_end > stop ->
         # The extra text has no verified owner. Keep its coverage but never
         # pass the combined value to a reader or reversible operator.
         [protect_mixed(model)]

@@ -54,6 +54,14 @@ operators mask the author, organization and email separately. With
 `entities: [:person]`, a validated email on the next line stays outside
 the author span even when a model combines the two.
 
+The same boundary applies after a space or tab. For example, in
+`Signed by Maya Patel E-mail: Jane.Smith@example.com`, the person
+operator receives `Maya Patel` and the email operator receives
+`Jane.Smith@example.com`. The label and its punctuation stay in the text.
+A label requires a delimiter such as `:` or `=`, so a surname like
+`City` can still be part of a name. A validated email can follow the
+author directly after whitespace without a label.
+
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain
 matches in generated "posted photo" text when both entities are requested.
 

@@ -98,3 +98,40 @@ profiles in the table above. All person-only predictions matched the
 baseline byte for byte. These checks cover the tested layouts and validated
 email syntax. They cannot establish the correct boundary for every unlabeled
 line of free text.
+
+## Inline bylines and operator isolation
+
+We replayed 75 synthetic examples per stable profile against PR #42
+(`fc5ecda`) and the inline boundary fix. Each set used 25 examples with
+a space, 25 with a tab and 25 with a newline. We checked the exact value
+sent to the person operator for “Signed by Maya Patel” followed by an
+email address, a labeled email or a labeled phone number.
+
+| Profile | Incorrect person-only callbacks on PR #42 | After the fix |
+| --- | ---: | ---: |
+| Fast | 42 / 75 | 0 / 75 |
+| Efficient | 43 / 75 | 0 / 75 |
+| Balanced | 42 / 75 | 0 / 75 |
+| Accurate | 42 / 75 | 0 / 75 |
+
+On PR #42 all four profiles included part of an inline label in 42 cases
+each. Efficient also passed the full address in “Signed by Maya Patel
+Jane.Smith@example.com” to the person callback and stored it in the person
+vault. With default redaction the overlapping predictions suppressed the
+author callback. All 25 newline controls passed on every profile.
+
+After the fix, all 300 person-only and 300 default checks passed. In each
+case the author callback received only `Maya Patel`. We also compared plain
+text and structured redaction across five separators or labels, two email
+addresses, three conflict policies and both entity selections. All 240
+pairs produced matching tokens. Person tokens restored only the author.
+Default redaction stored the complete address in the email vault, and
+person-only redaction left the address in the text.
+
+On the 2,648 frozen documents, the byte offsets and labels of all 27
+author and 14 organization matches were unchanged. Each profile kept
+exactly the same person-only predictions as PR #42, including the two
+Fast matches gained in PR #41. Strict precision and the counts of fully
+redacted, partially redacted and exposed annotations also matched the
+baseline. The callback and vault results above apply to the synthetic
+layouts tested.
