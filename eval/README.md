@@ -51,6 +51,8 @@ available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset
 The [generalization audit](generalization/README.md) compares v0.2.0
 with PR #54 on new documents, paired formatting changes and negative
 controls. It follows the [original release assessment](release_candidate/README.md).
+The [v0.3.0 risk review](release_governance/README.md) records the release
+decision separately from those frozen measurements.
 
 ## Detection error analysis
 

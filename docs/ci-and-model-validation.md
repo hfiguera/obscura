@@ -53,6 +53,12 @@ formatting, warnings, unit/fixture behavior, authoritative manifest integrity,
 static analysis, and documentation. Each compatibility lane compiles with
 warnings as errors, runs the ordinary test suite, and verifies documentation
 links. The minimum lane also compiles and smoke-tests the unpacked Hex package.
+
+The current lane also runs the standard-library Python tests and
+[release review verifier](release-governance.md#verification). CI checks
+that prior findings remain accounted for. The separate `--gate` command
+checks the disposition of the reviewed candidate before release.
+
 The unused dependency check resolves all conditional dependencies with
 `--check-locked` so enabling the accelerators cannot silently change the
 audited Nx version. This workflow skips model downloads
