@@ -10,6 +10,9 @@ defmodule Obscura.Recognizer.Title do
 
   @honorific ~r/\b(?:Dr|Mr|Mrs|Ms|Miss)\./
 
+  @doc false
+  def credential_pattern, do: ~S"(?i:MD|DO|PhD|MPH|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
+
   @impl true
   def name, do: :title
 

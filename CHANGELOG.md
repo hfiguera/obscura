@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep names such as “Alex Bank Smith” and “Riley Bank Jr.” together in
+  bylines. A title such as “Company Secretary” after a comma now stays
+  outside the author's redaction.
 - Classify names such as “North Ridge Bank” after “by” as `:organization`
   across the four stable profiles. Default redaction still masks them, now
   with the organization operator. Person-only requests no longer receive

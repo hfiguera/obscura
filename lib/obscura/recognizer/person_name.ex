@@ -23,7 +23,7 @@ defmodule Obscura.Recognizer.PersonName do
   @wrap "#{@line_break}(?!#{@field})"
   @name_gap "(?:\\h+|#{@wrap})"
   @title_word ~S"[\p{Lu}][\p{L}'-]+"
-  @credential ~S"(?i:MD|DO|PhD|MPH|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"
+  @credential Obscura.Recognizer.Title.credential_pattern()
   @company_line ~S"(?i:(?:[\p{L}'-]+\h+){1,6}(?:Industries|Technologies|Corporation|Company|Corp|Inc|Ltd|LLC))\.?\h*(?:\R|\z)"
 
   # A capitalized word following a wrapped surname can be a second
