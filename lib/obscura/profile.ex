@@ -341,7 +341,11 @@ defmodule Obscura.Profile do
        stability: if(name == :efficient, do: :stable, else: :experimental),
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
-       supported_entities: EntityMapping.deterministic_plus_supported_entities(),
+       supported_entities:
+         if(name == :efficient,
+           do: EntityMapping.deterministic_plus_supported_entities(),
+           else: EntityMapping.deterministic_base_supported_entities()
+         ),
        optional_dependencies: [:ex_phone_number],
        required_assets: [:spacy_serving, :native_binary, :spacy_model_dir],
        default_models: [:en_core_web_lg_3_8_0],

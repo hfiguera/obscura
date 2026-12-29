@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Classify names such as “North Ridge Bank” after “by” as `:organization`
+  across the four stable profiles. Default redaction still masks them, now
+  with the organization operator. Person-only requests no longer receive
+  those matches from the `:by_person` rule.
 - Compile fixed-shape NER models once during profile preparation with the
   default Emily compiler options. This avoids recompiling the model on
   each `:balanced` and `:accurate` request.

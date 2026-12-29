@@ -11,7 +11,7 @@ defmodule Obscura.Eval.ProfileTest do
       assert Profile.supported_entities(profile) == Profile.supported_entities(resolved)
 
       assert Profile.supported_entities(profile) ==
-               Enum.sort([:organization | Profile.supported_entities(:fast)])
+               Profile.supported_entities(:fast)
     end
 
     assert Profile.supported_entities(:openmed_pii) ==
@@ -50,7 +50,7 @@ defmodule Obscura.Eval.ProfileTest do
     assert :person in Profile.supported_entities(:deterministic_plus)
     assert :location in Profile.supported_entities(:deterministic_plus)
     assert :street_address in Profile.supported_entities(:deterministic_plus)
-    refute :organization in Profile.supported_entities(:deterministic_plus)
+    assert :organization in Profile.supported_entities(:deterministic_plus)
   end
 
   test "hybrid org profile is an explicit real-model benchmark variant" do

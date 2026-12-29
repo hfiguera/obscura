@@ -207,8 +207,8 @@ excludes. In a replay of that request, 16 of 21 new `:accurate` predictions
 came from the `:by_person` rule. None of the 21 exactly matched an annotation.
 Of the 16 matches after “by”, 14 overlapped a company name, one covered
 separate first and last name labels, and one overlapped no annotation.
-The shared request excludes organizations. Review this rule on independent
-data with both people and organizations before tuning it.
+The shared request excludes organizations. The [byline follow-up](by-person.md)
+reports the effect of separating company matches from person matches.
 
 As a secondary check, replaying each hybrid's default analyzer scope gave
 strict precision of 71.00% → 75.56% for `:accurate` and 70.96% → 75.67%

@@ -533,6 +533,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
              :iban,
              :ip_address,
              :location,
+             :organization,
              :person,
              :phone,
              :street_address,

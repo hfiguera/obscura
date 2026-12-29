@@ -28,9 +28,14 @@ compliance, or suitability for every deployment.
 
 All four stable profiles run the built-in rules for dates and times, labeled
 street addresses, honorifics, contextual names and locations, and local phone
-numbers. The rules work even when a model returns no candidates. The two
-TNER profiles also recognize organizations. Their model thresholds and
-location routing are unchanged.
+numbers. The rules work even when a model returns no candidates.
+
+All four also recognize organizations after “by” when the name ends with
+a suffix such as “Bank”, “University” or “LLC”. For example, `:fast` masks
+both names in “Written by Maya Patel and published by North Ridge Bank”
+by default. With `entities: [:person]` it masks only “Maya Patel”. This
+rule is the extent of organization support in `:fast` and `:efficient`.
+`:balanced` and `:accurate` also use TNER for general organization detection.
 
 Passing `entities:` restricts both the rules and model results. To retain the
 previous entity scope for `:balanced` or `:accurate`, omit `:date_time`,
