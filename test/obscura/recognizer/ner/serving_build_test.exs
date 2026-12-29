@@ -91,6 +91,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:ok, serving} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                dependency_checker: fn _module -> true end,
                bumblebee_module: FakeBumblebee,
                bumblebee_text_module: FakeBumblebeeText,
@@ -99,6 +100,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
              )
 
     assert %Serving{} = serving
+    assert serving.backend == :default
     assert serving.model_spec.id == :dslim_bert_base_ner
     assert {:fake_serving, opts} = serving.serving
     assert opts[:aggregation] == :same
@@ -110,6 +112,8 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
              Serving.build(
                model: :dslim_bert_base_ner,
                real_model_backend: :emily,
+               emily_device: :gpu,
+               emily_fallback: :raise,
                dependency_checker: fn _module -> true end,
                application_env_putter: fn :emily, :fallback, :raise -> :ok end,
                application_starter: fn :emily -> {:ok, [:emily]} end,
@@ -212,6 +216,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:error, {:missing_model_asset, :model_cache}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                dependency_checker: fn _module -> true end,
                bumblebee_module: OfflineMissBumblebee,
                telemetry: false
@@ -222,6 +227,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:error, {:model_download_interrupted, :model}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                asset_load_retry_delay: 0,
                dependency_checker: fn _module -> true end,
                bumblebee_module: InterruptedBumblebee,
@@ -236,6 +242,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:ok, %Serving{}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                asset_load_retry_delay: 0,
                dependency_checker: fn _module -> true end,
                bumblebee_module: RetryBumblebee,
@@ -255,6 +262,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert {:error, {:tokenizer_load_failed, :dependency_error}} =
              Serving.build(
                model: :dslim_bert_base_ner,
+               real_model_backend: :default,
                offline: true,
                dependency_checker: fn _module -> true end,
                bumblebee_module: RetryBumblebee,

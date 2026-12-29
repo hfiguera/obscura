@@ -236,6 +236,8 @@ defmodule Obscura.PrivacyFilter.ServingTest do
              Serving.build(
                config: config(),
                backend: :emily,
+               emily_device: :gpu,
+               emily_fallback: :raise,
                dependency_checker: fn module ->
                  send(parent, {:checked, module})
                  true
