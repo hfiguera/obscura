@@ -8,13 +8,15 @@ defmodule Obscura.Recognizer.Organization do
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Fields
 
   # Match the complete organization first. Rejecting only the last word in
   # the person regex would let it backtrack and claim a shorter prefix.
+  @field Fields.byline_field_pattern()
   @word ~S"[A-Z][\p{L}'-]+"
   @name_word ~S"[\p{Lu}][\p{L}'-]+"
   @credential "(?:#{Obscura.Recognizer.Title.credential_pattern()}|M\\.D\\b|Ph\\.D\\b)"
-  @legal ~S"(?=[A-Z])(?i:Inc|Incorporated|LLC|LLP|Ltd|Limited|Corp|Corporation|Company|PLC)"
+  @legal ~S"(?=[A-Z])(?i:Inc|Incorporated|LLC|LLP|Ltd|Limited|Corp|Corporation|Company(?!\h*[:=：])|PLC)"
   @institution ~S"Bank|University|Hospital|College|Foundation|Institute|Association"
   @business ~S"Consulting|Management|Partners|Logistics|Insurance|Media|Marketing|Brokerage|Services|Solutions|Group|Industries|Technologies"
   @sector "(?=[A-Z])(?i:#{@institution}|#{@business})"
@@ -28,7 +30,7 @@ defmodule Obscura.Recognizer.Organization do
   (?>
     (?:\h+#{@word}){1,4} (?: ,?\h+ #{@legal} | \h+ #{@sector} )\b
     | ,?\h+ #{@legal}\b
-    | \h+ #{@sector} (?!\h+#{@name_word})
+    | \h+ #{@sector} (?!\h+(?!#{@field})#{@name_word})
   )
   (?![-']|,?\h+(?=[A-Z])#{@credential})\b
   """ux
@@ -36,16 +38,12 @@ defmodule Obscura.Recognizer.Organization do
   # A line break may wrap a surname or start a separate field. Require a
   # complete, suffix-qualified company line before treating it as an affiliation.
   @affiliation ~r/#{Regex.source(@company)}(?=\.?\h*(?:\R|\z))/ux
-  @field ~r"""
-  (?i:
-    (?:phone|mobile|fax|tel|telephone|office|contact)(?:\h+(?:number|phone|email))?
-    | e-?mail(?:\h+address)?
-    | address|buyer|seller|name|date|city|state|zip|company|organization|department|website
-  )\h*[:=：]
-  """ux
   @wrap ~S"\h*\R\h*"
-  @boundary "(?:#{Regex.source(@field)}|#{Regex.source(@affiliation)})"
-  @gap "(?:\\h+|#{@wrap}(?!#{@boundary}))"
+  @boundary "(?:#{@field}|#{Regex.source(@affiliation)})"
+  # Field labels can follow a space or tab. Only line breaks can separate
+  # an affiliation, since an inline suffix may belong to the author.
+  @inline_field "\\h+#{@field}"
+  @gap "(?:\\h+(?!#{@field})|#{@wrap}(?!#{@boundary}))"
   @person_only ~r/\bby\s+(?<person>#{@word}(?:#{@gap}#{@word}){1,2}(?:\h+MD)?)\b/ux
   @by_name ~r"""
   \bby\s+
@@ -58,7 +56,7 @@ defmodule Obscura.Recognizer.Organization do
         #{@gap}#{@name_word}
         (?:#{@gap}(?!Ph\.D\b)#{@name_word})?
         (?:\h+(?=[A-Z])#{@credential})?
-        | (?=#{@wrap}#{@boundary})
+        | (?=#{@inline_field}|#{@wrap}#{@boundary})
       )
     )\b
     (?:#{@wrap}(?<affiliation>#{Regex.source(@affiliation)}))?

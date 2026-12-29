@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep inline field labels and email addresses out of byline author
+  callbacks and person vaults, including when a model predicts a longer
+  name. Preserve the label and route detected emails to their own operator.
+
 - Keep following email addresses, contact labels and company lines out
   of byline author spans and person operators. Preserve wrapped surnames
   and redact recognized affiliations with the organization operator.
