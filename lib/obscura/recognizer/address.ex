@@ -1,9 +1,9 @@
 defmodule Obscura.Recognizer.Address do
   @moduledoc """
-  Context-limited address recognizer for generated Presidio-Research address blocks.
+  Context-limited recognizer for street addresses and postal components.
 
-  This recognizer intentionally handles only address-like spans found in explicit
-  address contexts. It is a deterministic bridge, not a general postal parser.
+  Uses explicit address fields, street suffixes and structured postal blocks
+  to distinguish address components from unrelated names and numbers.
   """
 
   @behaviour Obscura.Recognizer
@@ -13,12 +13,13 @@ defmodule Obscura.Recognizer.Address do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
+  alias Obscura.Recognizer.Postal.Components
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*(\d+)\s+(.+? road)\s+(suite \d+)\n\s*([^\n]+)\n\s*(nan)\n\s*(\d{5})/iu
   @billing_address_with ~r/billing address with\s+(.+?)\s+for this card:/isu
   @lives_on_street ~r/\blives on\s+(.+?)\s+street\b/iu
   @lives_at_address ~r/\blives at\s+(\d+)\s+([^,\n]+),\s*([^\n,]+)/iu
-  @zip_context ~r/\bZIP:\s*(\d{5})\b/u
+  @zip_context ~r/\bZIP:\s*(\d{5}(?:-\d{4})?)\b/u
   @labeled_address ~r/(?:\A|[\r\n])\h*(?:address|shipping address|billing address|mailing address|postal address):\s*(?=\d)/iu
   @contact_card_address ~r/(?:\A|[\r\n])\h*(?:name|full name):\h*[^\r\n]+\R\h*(?:email|phone|mobile|tel):\h*[^\r\n]+\R\h*address:\s*(?=\d)/iu
   @prefixed_contact_block ~r/\A\?\?\?\s+[^\n]+\n\?\?\?\s+[^\n]+\n\?\?\?\s+(\d+)\s+(.+?)\n\?\?\?\s+((?:Apt\.|Suite)\s+\d+)\n\?\?\?\s+[^\n]+\n\?\?\?\s+[^\s]+\s+(\d{5})\s*\z/isu
@@ -54,6 +55,12 @@ defmodule Obscura.Recognizer.Address do
   end
 
   defp do_analyze(text, opts) do
+    fields = address_fields(text, opts)
+    components = Components.scan(text, fields)
+    fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
+  end
+
+  defp address_fields(text, opts) do
     billing_spans(text, opts) ++
       billing_address_with_spans(text, opts) ++
       inline_spans(text, opts) ++

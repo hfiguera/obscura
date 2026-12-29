@@ -6,6 +6,9 @@ purpose is to identify which recognition changes could protect more source
 text and which would mainly change labels or boundaries. These are synthetic
 benchmarks. A count of gaps does not estimate risk in a particular deployment.
 
+The [street address comparison](street-addresses.md) measures the first
+recognizer change against this baseline.
+
 ## Findings on the PR #44 baseline
 
 All profiles requested the same 14 labels. Of 8,933 annotations, 7,378 fell

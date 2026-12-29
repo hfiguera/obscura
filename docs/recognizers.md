@@ -82,6 +82,27 @@ postal blocks retain their separate coverage checks.
 These rules depend on a recognized name and evidence for the adjacent
 field. An `@` alone can introduce a time, as in `Dr. Smith@10:30`.
 
+## Street address components
+
+All four stable profiles recognize a numbered street with a capitalized
+name or ordinal and a common street suffix at the beginning of a line or
+after a cue such as “at”, “ship to” or “street address”. In
+`Ship to 77 Elm St., Suite 201, Boston, MA 02108`, the new rule returns
+`77 Elm St`, `Suite 201` and `02108` as separate `:street_address` spans.
+The location recognizer can independently identify the city.
+
+A multiline block can also establish a street without a standard suffix
+when a unit and locality with a ZIP follow it. Quoted replies can use
+`>` at the start of each line. ZIP code labels, P.O. boxes and military
+mailing addresses provide their own context. A bare five-digit number
+or a unit number alone is insufficient.
+
+These additional matches fill gaps in existing address rules. A field
+already protected by a broader address match keeps its operator policy,
+including any bytes that must be replaced without passing them to a
+callback or reversible vault. These rules target common US postal formats
+and do not validate deliverability.
+
 ## Other deterministic rules
 
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain

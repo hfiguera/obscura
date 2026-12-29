@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Recognize more numbered streets, units, ZIP codes and postal boxes in
+  all four stable profiles. Keep new address components separate from
+  neighboring fields and preserve existing callback and vault boundaries.
+
 - Keep adjacent email addresses and field labels out of person callbacks
   and vaults across supported name contexts, including “Follow up with”.
   Separate verified titles from names before resolving model overlaps.
