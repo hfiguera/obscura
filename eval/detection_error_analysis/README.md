@@ -13,7 +13,9 @@ coverage and match boundaries against PR #47. The [date and time
 comparison](dates.md) measures the next change against PR #48. The
 [hybrid location comparison](hybrid-locations.md) revisits the coverage
 loss identified in PR #51. The [date and time precision analysis](date-time-precision.md)
-measures weekday and timestamp boundaries against PR #52.
+measures weekday and timestamp boundaries against PR #52. The
+[excess redaction analysis](excess-redaction.md) compares contact block
+coverage with PR #53 and the original release allowance.
 
 ## Findings on the PR #44 baseline
 
