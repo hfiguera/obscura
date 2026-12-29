@@ -4,7 +4,14 @@ defmodule Obscura.Recognizer.IPAddress do
 
   alias Obscura.Recognizer.Pattern
 
-  @ipv4 ~r/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/
+  @octets ~S"(?:[0-9]{1,3}\.){3}[0-9]{1,3}"
+  # Keep existing matches. Only standalone addresses can take a sentence period,
+  # and the period must not introduce another octet or domain label.
+  @ipv4 ~r"""
+  (?<![0-9.])#{@octets}(?![0-9.])
+  |
+  (?<![\w.])#{@octets}(?=\.(?:\z|[\s)\]}"'’”»,]))
+  """xu
   @ipv6 ~r/(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){1,7}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f:])/
 
   @impl true
