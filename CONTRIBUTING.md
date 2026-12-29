@@ -40,6 +40,16 @@ mix test
 The dependency-light test path does not require model downloads, EXLA, Emily,
 Ortex, a GPU, external services, or private datasets.
 
+By default, `mix test` excludes tests that need optional model assets.
+To include the `:spacy_model` tests on a supported platform with the
+[Efficient runtime](docs/efficient.md) installed, set the model directory
+for that run. For example, on macOS with the default installation, run
+
+```sh
+OBSCURA_SPACY_MODEL_DIR="$HOME/Library/Caches/obscura/efficient/v1/model" \
+  mix test --warnings-as-errors
+```
+
 ## Making A Change
 
 1. Create a focused branch from the latest `main`.

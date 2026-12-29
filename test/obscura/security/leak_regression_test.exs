@@ -12,6 +12,7 @@ defmodule Obscura.Security.LeakRegressionTest do
   alias Obscura.PrivacyFilter.Serving
   alias Obscura.Recognizer.PatternDefinition
   alias Obscura.Stream.Rehydrator
+  alias Obscura.Test.TelemetryHandler
   alias Obscura.Vault
   alias Obscura.Vault.Memory
 
@@ -305,19 +306,7 @@ defmodule Obscura.Security.LeakRegressionTest do
              )
 
     event = [:obscura, :security, :canary, :stop]
-    handler = "obscura-security-#{System.unique_integer([:positive])}"
-    test_pid = self()
-
-    :telemetry.attach(
-      handler,
-      event,
-      fn received_event, measurements, metadata, _config ->
-        send(test_pid, {:telemetry, received_event, measurements, metadata})
-      end,
-      nil
-    )
-
-    on_exit(fn -> :telemetry.detach(handler) end)
+    TelemetryHandler.attach([event])
 
     Obscura.Telemetry.execute(
       true,

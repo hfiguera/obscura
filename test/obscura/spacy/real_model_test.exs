@@ -3,11 +3,13 @@ defmodule Obscura.Spacy.RealModelTest do
   alias Obscura.Profile
   alias Obscura.Spacy.{Assets, Serving}
 
-  @model_dir System.get_env("OBSCURA_SPACY_MODEL_DIR")
-  @moduletag skip: is_nil(@model_dir) or not Assets.supported_platform?()
+  @moduletag :spacy_model
+  @moduletag skip: not Assets.supported_platform?()
+
+  defp model_dir, do: System.fetch_env!("OBSCURA_SPACY_MODEL_DIR")
 
   defp prepare(opts \\ []) do
-    {:ok, runtime} = Profile.prepare(:spacy_cpu, Keyword.merge([model_dir: @model_dir], opts))
+    {:ok, runtime} = Profile.prepare(:spacy_cpu, Keyword.merge([model_dir: model_dir()], opts))
 
     on_exit(fn ->
       if Process.alive?(runtime.resources.spacy), do: Serving.stop(runtime.resources.spacy)
@@ -49,7 +51,7 @@ defmodule Obscura.Spacy.RealModelTest do
 
     for workers <- 1..4 do
       assert {:ok, runtime} =
-               Profile.prepare("efficient", model_dir: @model_dir, workers: workers)
+               Profile.prepare("efficient", model_dir: model_dir(), workers: workers)
 
       try do
         assert runtime.profile == :efficient
@@ -74,7 +76,7 @@ defmodule Obscura.Spacy.RealModelTest do
 
   test "supervised preparer owns the native pool for its lifetime" do
     {:ok, preparer} =
-      Profile.Preparer.start_link(profile: :spacy_cpu, prepare_options: [model_dir: @model_dir])
+      Profile.Preparer.start_link(profile: :spacy_cpu, prepare_options: [model_dir: model_dir()])
 
     assert {:ok, runtime} = Profile.Preparer.await(preparer)
     assert Profile.available?(:spacy_cpu, serving: runtime.resources.spacy)
@@ -130,10 +132,12 @@ defmodule Obscura.Spacy.RealModelTest do
     File.mkdir_p!(dir)
     on_exit(fn -> File.rm_rf!(dir) end)
 
+    source = Path.expand(model_dir())
+
     for name <- Map.keys(Assets.hashes()) do
       if name == "model.json",
         do: File.write!(Path.join(dir, name), "{}"),
-        else: File.ln_s!(Path.join(@model_dir, name) |> Path.expand(), Path.join(dir, name))
+        else: File.ln_s!(Path.join(source, name), Path.join(dir, name))
     end
 
     assert {:error, %{code: :checkpoint_hash_mismatch}} =
