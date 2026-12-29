@@ -56,13 +56,16 @@ defmodule Mix.Tasks.Obscura.Profile.PrepareTest do
   test "human mode prints the TNER commercial restriction before preparation fails" do
     Mix.Task.reenable("obscura.profile.prepare")
 
-    output =
-      capture_io(fn ->
-        assert_raise Mix.Error, fn ->
-          Prepare.run(["--profile", "balanced"])
-        end
+    {error, output} =
+      with_io(fn ->
+        capture_io(:stderr, fn ->
+          assert_raise Mix.Error, fn ->
+            Prepare.run(["--profile", "balanced"])
+          end
+        end)
       end)
 
+    assert error =~ "status=error model_download_not_allowed"
     assert output =~ "license_notice asset=tner_roberta_large_ontonotes5"
     assert output =~ "commercial_use=requires_ldc_for_profit_membership"
     assert output =~ "requires an LDC for-profit membership"

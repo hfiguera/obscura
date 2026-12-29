@@ -5,6 +5,7 @@ defmodule Obscura.Profile.PreparationTest do
   alias Obscura.Profile
   alias Obscura.Profile.Cache
   alias Obscura.Recognizer.NER.FakeServing
+  alias Obscura.Test.TelemetryHandler
 
   @missing_cache %{status: :missing, bytes: 0, repositories: []}
   @present_cache %{status: :present, bytes: 1_024, repositories: []}
@@ -379,22 +380,11 @@ defmodule Obscura.Profile.PreparationTest do
   end
 
   test "preparation telemetry uses the safe allowlist" do
-    handler = "preparation-telemetry-#{System.unique_integer([:positive])}"
-    parent = self()
+    TelemetryHandler.attach([
+      [:obscura, :profile, :preparation, :preparation_started],
+      [:obscura, :profile, :preparation, :preparation_completed]
+    ])
 
-    :telemetry.attach_many(
-      handler,
-      [
-        [:obscura, :profile, :preparation, :preparation_started],
-        [:obscura, :profile, :preparation, :preparation_completed]
-      ],
-      fn event, measurements, metadata, _config ->
-        send(parent, {:telemetry, event, measurements, metadata})
-      end,
-      nil
-    )
-
-    on_exit(fn -> :telemetry.detach(handler) end)
     assert {:ok, _runtime} = Profile.prepare(:fast)
 
     assert_receive {:telemetry, _event, %{elapsed_ms: _elapsed}, metadata}

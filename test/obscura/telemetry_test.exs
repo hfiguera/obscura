@@ -1,6 +1,8 @@
 defmodule Obscura.TelemetryTest do
   use ExUnit.Case, async: false
 
+  alias Obscura.Test.TelemetryHandler
+
   describe "redact/2 telemetry" do
     setup do
       events = [
@@ -52,21 +54,12 @@ defmodule Obscura.TelemetryTest do
   end
 
   test "analyze emits telemetry without raw PII" do
-    test_pid = self()
-    handler_id = "obscura-test-#{System.unique_integer([:positive])}"
-
-    :telemetry.attach(
-      handler_id,
-      [:obscura, :analyze, :stop],
-      fn _event, _measurements, metadata, _config -> send(test_pid, {:metadata, metadata}) end,
-      nil
-    )
+    event = [:obscura, :analyze, :stop]
+    TelemetryHandler.attach([event])
 
     assert {:ok, _results} = Obscura.analyze("Contact jane@example.com", entities: [:email])
-    assert_receive {:metadata, metadata}
+    assert_receive {:telemetry, ^event, _measurements, metadata}
     refute Map.has_key?(metadata, :text)
     refute inspect(metadata) =~ "jane@example.com"
-
-    :telemetry.detach(handler_id)
   end
 end
