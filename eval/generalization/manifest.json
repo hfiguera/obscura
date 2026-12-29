@@ -1,0 +1,13 @@
+{
+  "revisions": {
+    "tag": "95c0290f29ed2846d81e5ffe8006182e0b29ff19",
+    "main": "9eba24a60e05e417d685452207987c58390fbf08"
+  },
+  "sample": "fad0d884a216c7b846f45f4033f8abde2c2d88ca395e5999622cc456f24fb059",
+  "sections": [
+    ["gretel", 2048, 443740, 8291],
+    ["urchade", 512, 288005, 4276],
+    ["pairs", 256, 12096, 256],
+    ["negative", 64, 2661, 0]
+  ]
+}

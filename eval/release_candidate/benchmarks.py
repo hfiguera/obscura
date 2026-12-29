@@ -10,10 +10,10 @@ from score import PROFILES, REVISIONS, check, ratios
 CORPUS = "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b"
 
 
-def development(folder):
+def development(folder, revisions=REVISIONS):
     reports = {}
     reference = None
-    for version, sha in REVISIONS.items():
+    for version, sha in revisions.items():
         inputs = []
         for name in ("detection_error_analysis", "redaction_coverage"):
             run = json.loads((folder / f"{name}-{version}.json").read_bytes())
@@ -26,7 +26,7 @@ def development(folder):
 
     checks = {}
     for p in PROFILES:
-        a, b = (reports[v][p] for v in REVISIONS)
+        a, b = (reports[v][p] for v in ("tag", "main"))
         checks[p] = dict(coverage=b["full"] >= a["full"],
                          precision=b["common_precision"] >= a["common_precision"])
     return {**reports, "checks": checks, "selections": {
@@ -58,10 +58,10 @@ def pool(detection, coverage):
     return {**counts, **ratios(counts), "common_precision": counts["common_exact"] / counts["common_predictions"]}
 
 
-def performance(folder, profile):
+def performance(folder, profile, revisions=REVISIONS):
     environment = None
     result = {}
-    for version, sha in REVISIONS.items():
+    for version, sha in revisions.items():
         rows = []
         for i in range(1, 5):
             run = json.loads((folder / f"{profile}-{version}-{i}.json").read_bytes())

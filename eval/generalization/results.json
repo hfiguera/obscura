@@ -1,0 +1,2189 @@
+{
+  "failed_checks": [
+    "fast/gretel/no_losses",
+    "efficient/gretel/no_losses",
+    "balanced/gretel/no_losses",
+    "balanced/gretel/outside",
+    "balanced/urchade/no_losses",
+    "accurate/gretel/no_losses",
+    "accurate/gretel/outside",
+    "accurate/urchade/no_losses"
+  ],
+  "profiles": {
+    "accurate": {
+      "gretel": {
+        "annotated_bytes": 115131,
+        "annotations_with_losses": {
+          "location": 2
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": false,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 2,
+        "input_bytes": 443740,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1546,
+              "exposed": 78,
+              "full": 1550,
+              "no_gold_overlap": 258,
+              "outside_under_prediction": 2945,
+              "partial": 2,
+              "predictions": 1808
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 84,
+              "exposed": 280,
+              "full": 121,
+              "no_gold_overlap": 52,
+              "outside_under_prediction": 672,
+              "partial": 324,
+              "predictions": 621
+            },
+            "other": {
+              "exposed": 2709,
+              "full": 141,
+              "partial": 76
+            },
+            "person": {
+              "exact": 794,
+              "exposed": 47,
+              "full": 814,
+              "no_gold_overlap": 142,
+              "outside_under_prediction": 1222,
+              "partial": 88,
+              "predictions": 1108
+            },
+            "phone": {
+              "exact": 179,
+              "exposed": 133,
+              "full": 181,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 18,
+              "predictions": 277
+            },
+            "street_address": {
+              "outside_under_prediction": 802
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 268,
+              "full": 461,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1849,
+          "exact": 3875,
+          "exposed": 3699,
+          "f1": 0.7392921873509491,
+          "full": 4084,
+          "outside": 7836,
+          "partial": 508,
+          "precision": 0.7571316920672138,
+          "predictions": 5118,
+          "recall": 0.7222739981360671,
+          "supported": 5365,
+          "uncovered": 50818
+        },
+        "newly_exposed": 34,
+        "newly_protected": 19901,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exposed": 1630
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 81,
+              "exposed": 317,
+              "full": 87,
+              "no_gold_overlap": 43,
+              "outside_under_prediction": 352,
+              "partial": 321,
+              "predictions": 595
+            },
+            "other": {
+              "exposed": 2727,
+              "full": 123,
+              "partial": 76
+            },
+            "person": {
+              "exact": 789,
+              "exposed": 51,
+              "full": 809,
+              "no_gold_overlap": 128,
+              "outside_under_prediction": 1062,
+              "partial": 89,
+              "predictions": 1089
+            },
+            "phone": {
+              "exact": 122,
+              "exposed": 171,
+              "full": 123,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 38,
+              "predictions": 241
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 272,
+              "full": 457,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 2009,
+          "exact": 2264,
+          "exposed": 5352,
+          "f1": 0.526879218059111,
+          "full": 2415,
+          "outside": 3193,
+          "partial": 524,
+          "precision": 0.7011458655930629,
+          "predictions": 3229,
+          "recall": 0.42199440820130474,
+          "supported": 5365,
+          "uncovered": 70685
+        }
+      },
+      "negative": {
+        "checks": {
+          "documents": true,
+          "replaced": true
+        },
+        "main": {
+          "documents": 0,
+          "replaced": 0
+        },
+        "tag": {
+          "documents": 0,
+          "replaced": 0
+        }
+      },
+      "pairs": {
+        "checks": {
+          "no_losses": true
+        },
+        "groups": {
+          "byline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "heading": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 96
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "markup": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 176
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "newline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 7
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 7
+            }
+          },
+          "phone": {
+            "main": {
+              "exact_both": 4,
+              "exact_left_only": 8,
+              "exact_neither": 4,
+              "full_both": 4,
+              "full_left_only": 8,
+              "full_neither": 4,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 4,
+              "exact_neither": 12,
+              "full_both": 4,
+              "full_neither": 12,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "postal": {
+            "main": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 80
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 80
+            }
+          },
+          "url": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "weekday": {
+            "main": {
+              "exact_left_only": 16,
+              "full_left_only": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          }
+        },
+        "newly_exposed": 0
+      },
+      "urchade": {
+        "annotated_bytes": 66151,
+        "annotations_with_losses": {
+          "location": 1,
+          "other": 1
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 2,
+        "input_bytes": 288005,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 13,
+              "exposed": 331,
+              "full": 13,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "predictions": 14
+            },
+            "email": {
+              "exposed": 160,
+              "partial": 2
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 139,
+              "exposed": 134,
+              "full": 142,
+              "no_gold_overlap": 454,
+              "outside_under_prediction": 3540,
+              "partial": 97,
+              "predictions": 775
+            },
+            "other": {
+              "exposed": 1743,
+              "full": 165,
+              "partial": 71
+            },
+            "person": {
+              "exact": 511,
+              "exposed": 138,
+              "full": 526,
+              "no_gold_overlap": 247,
+              "outside_under_prediction": 1880,
+              "partial": 190,
+              "predictions": 967
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 206,
+              "full": 7,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 42,
+              "predictions": 132
+            },
+            "street_address": {
+              "outside_under_prediction": 44
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 511,
+          "exact": 730,
+          "exposed": 2951,
+          "f1": 0.34208059981255856,
+          "full": 915,
+          "outside": 6304,
+          "partial": 410,
+          "precision": 0.37037037037037035,
+          "predictions": 1971,
+          "recall": 0.31780583369612536,
+          "supported": 2297,
+          "uncovered": 49048
+        },
+        "newly_exposed": 55,
+        "newly_protected": 406,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exposed": 344
+            },
+            "email": {
+              "exposed": 160,
+              "partial": 2
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 139,
+              "exposed": 135,
+              "full": 142,
+              "no_gold_overlap": 454,
+              "outside_under_prediction": 3544,
+              "partial": 96,
+              "predictions": 774
+            },
+            "other": {
+              "exposed": 1747,
+              "full": 165,
+              "partial": 67
+            },
+            "person": {
+              "exact": 511,
+              "exposed": 138,
+              "full": 526,
+              "no_gold_overlap": 247,
+              "outside_under_prediction": 1880,
+              "partial": 190,
+              "predictions": 966
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 212,
+              "full": 7,
+              "no_gold_overlap": 15,
+              "outside_under_prediction": 164,
+              "partial": 36,
+              "predictions": 121
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 511,
+          "exact": 717,
+          "exposed": 2975,
+          "f1": 0.3381278000471587,
+          "full": 902,
+          "outside": 6242,
+          "partial": 399,
+          "precision": 0.36882716049382713,
+          "predictions": 1944,
+          "recall": 0.31214627775359166,
+          "supported": 2297,
+          "uncovered": 49399
+        }
+      }
+    },
+    "balanced": {
+      "gretel": {
+        "annotated_bytes": 115131,
+        "annotations_with_losses": {
+          "location": 2
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": false,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 2,
+        "input_bytes": 443740,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1546,
+              "exposed": 78,
+              "full": 1550,
+              "no_gold_overlap": 258,
+              "outside_under_prediction": 2945,
+              "partial": 2,
+              "predictions": 1808
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 84,
+              "exposed": 280,
+              "full": 121,
+              "no_gold_overlap": 52,
+              "outside_under_prediction": 672,
+              "partial": 324,
+              "predictions": 621
+            },
+            "other": {
+              "exposed": 2709,
+              "full": 141,
+              "partial": 76
+            },
+            "person": {
+              "exact": 794,
+              "exposed": 47,
+              "full": 814,
+              "no_gold_overlap": 142,
+              "outside_under_prediction": 1222,
+              "partial": 88,
+              "predictions": 1108
+            },
+            "phone": {
+              "exact": 179,
+              "exposed": 133,
+              "full": 181,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 18,
+              "predictions": 277
+            },
+            "street_address": {
+              "outside_under_prediction": 802
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 268,
+              "full": 461,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1849,
+          "exact": 3875,
+          "exposed": 3699,
+          "f1": 0.7392921873509491,
+          "full": 4084,
+          "outside": 7836,
+          "partial": 508,
+          "precision": 0.7571316920672138,
+          "predictions": 5118,
+          "recall": 0.7222739981360671,
+          "supported": 5365,
+          "uncovered": 50818
+        },
+        "newly_exposed": 34,
+        "newly_protected": 19901,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exposed": 1630
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 81,
+              "exposed": 317,
+              "full": 87,
+              "no_gold_overlap": 43,
+              "outside_under_prediction": 352,
+              "partial": 321,
+              "predictions": 595
+            },
+            "other": {
+              "exposed": 2727,
+              "full": 123,
+              "partial": 76
+            },
+            "person": {
+              "exact": 789,
+              "exposed": 51,
+              "full": 809,
+              "no_gold_overlap": 128,
+              "outside_under_prediction": 1062,
+              "partial": 89,
+              "predictions": 1089
+            },
+            "phone": {
+              "exact": 122,
+              "exposed": 171,
+              "full": 123,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 38,
+              "predictions": 241
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 272,
+              "full": 457,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 2009,
+          "exact": 2264,
+          "exposed": 5352,
+          "f1": 0.526879218059111,
+          "full": 2415,
+          "outside": 3193,
+          "partial": 524,
+          "precision": 0.7011458655930629,
+          "predictions": 3229,
+          "recall": 0.42199440820130474,
+          "supported": 5365,
+          "uncovered": 70685
+        }
+      },
+      "negative": {
+        "checks": {
+          "documents": true,
+          "replaced": true
+        },
+        "main": {
+          "documents": 0,
+          "replaced": 0
+        },
+        "tag": {
+          "documents": 0,
+          "replaced": 0
+        }
+      },
+      "pairs": {
+        "checks": {
+          "no_losses": true
+        },
+        "groups": {
+          "byline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "heading": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 96
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "markup": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 176
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "newline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 7
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 7
+            }
+          },
+          "phone": {
+            "main": {
+              "exact_both": 4,
+              "exact_left_only": 8,
+              "exact_neither": 4,
+              "full_both": 4,
+              "full_left_only": 8,
+              "full_neither": 4,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 4,
+              "exact_neither": 12,
+              "full_both": 4,
+              "full_neither": 12,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "postal": {
+            "main": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 80
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 80
+            }
+          },
+          "url": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "weekday": {
+            "main": {
+              "exact_left_only": 16,
+              "full_left_only": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          }
+        },
+        "newly_exposed": 0
+      },
+      "urchade": {
+        "annotated_bytes": 66151,
+        "annotations_with_losses": {
+          "location": 1,
+          "other": 1
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 2,
+        "input_bytes": 288005,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 13,
+              "exposed": 331,
+              "full": 13,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "predictions": 14
+            },
+            "email": {
+              "exposed": 160,
+              "partial": 2
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 139,
+              "exposed": 134,
+              "full": 142,
+              "no_gold_overlap": 453,
+              "outside_under_prediction": 3528,
+              "partial": 97,
+              "predictions": 774
+            },
+            "other": {
+              "exposed": 1743,
+              "full": 165,
+              "partial": 71
+            },
+            "person": {
+              "exact": 511,
+              "exposed": 138,
+              "full": 526,
+              "no_gold_overlap": 247,
+              "outside_under_prediction": 1880,
+              "partial": 190,
+              "predictions": 967
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 206,
+              "full": 7,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 42,
+              "predictions": 132
+            },
+            "street_address": {
+              "outside_under_prediction": 44
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 511,
+          "exact": 730,
+          "exposed": 2951,
+          "f1": 0.3421607686899461,
+          "full": 915,
+          "outside": 6292,
+          "partial": 410,
+          "precision": 0.37055837563451777,
+          "predictions": 1970,
+          "recall": 0.31780583369612536,
+          "supported": 2297,
+          "uncovered": 49048
+        },
+        "newly_exposed": 55,
+        "newly_protected": 406,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exposed": 344
+            },
+            "email": {
+              "exposed": 160,
+              "partial": 2
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 139,
+              "exposed": 135,
+              "full": 142,
+              "no_gold_overlap": 453,
+              "outside_under_prediction": 3532,
+              "partial": 96,
+              "predictions": 773
+            },
+            "other": {
+              "exposed": 1747,
+              "full": 165,
+              "partial": 67
+            },
+            "person": {
+              "exact": 511,
+              "exposed": 138,
+              "full": 526,
+              "no_gold_overlap": 247,
+              "outside_under_prediction": 1880,
+              "partial": 190,
+              "predictions": 966
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 212,
+              "full": 7,
+              "no_gold_overlap": 15,
+              "outside_under_prediction": 164,
+              "partial": 36,
+              "predictions": 121
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 511,
+          "exact": 717,
+          "exposed": 2975,
+          "f1": 0.33820754716981133,
+          "full": 902,
+          "outside": 6230,
+          "partial": 399,
+          "precision": 0.36901698404529076,
+          "predictions": 1943,
+          "recall": 0.31214627775359166,
+          "supported": 2297,
+          "uncovered": 49399
+        }
+      }
+    },
+    "efficient": {
+      "gretel": {
+        "annotated_bytes": 115131,
+        "annotations_with_losses": {
+          "ip_address": 1
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 1,
+        "input_bytes": 443740,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1546,
+              "exposed": 78,
+              "full": 1550,
+              "no_gold_overlap": 258,
+              "outside_under_prediction": 2945,
+              "partial": 2,
+              "predictions": 1808
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 131,
+              "exposed": 152,
+              "full": 207,
+              "no_gold_overlap": 99,
+              "outside_under_prediction": 1243,
+              "partial": 366,
+              "predictions": 619
+            },
+            "other": {
+              "exposed": 2609,
+              "full": 234,
+              "partial": 83
+            },
+            "person": {
+              "exact": 768,
+              "exposed": 110,
+              "full": 808,
+              "no_gold_overlap": 256,
+              "outside_under_prediction": 2573,
+              "partial": 31,
+              "predictions": 1613
+            },
+            "phone": {
+              "exact": 179,
+              "exposed": 132,
+              "full": 182,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 18,
+              "predictions": 277
+            },
+            "street_address": {
+              "outside_under_prediction": 802
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 269,
+              "full": 460,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1814,
+          "exact": 3896,
+          "exposed": 3534,
+          "f1": 0.7092663389768796,
+          "full": 4257,
+          "outside": 8487,
+          "partial": 500,
+          "precision": 0.6931151040740082,
+          "predictions": 5621,
+          "recall": 0.7261882572227399,
+          "supported": 5365,
+          "uncovered": 45905
+        },
+        "newly_exposed": 6,
+        "newly_protected": 4449,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1314,
+              "exposed": 300,
+              "full": 1315,
+              "no_gold_overlap": 193,
+              "outside_under_prediction": 2146,
+              "partial": 15,
+              "predictions": 1523
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 84,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "partial": 1,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 134,
+              "exposed": 157,
+              "full": 181,
+              "no_gold_overlap": 93,
+              "outside_under_prediction": 1374,
+              "partial": 387,
+              "predictions": 624
+            },
+            "other": {
+              "exposed": 2609,
+              "full": 228,
+              "partial": 89
+            },
+            "person": {
+              "exact": 769,
+              "exposed": 110,
+              "full": 805,
+              "no_gold_overlap": 256,
+              "outside_under_prediction": 2557,
+              "partial": 34,
+              "predictions": 1616
+            },
+            "phone": {
+              "exact": 122,
+              "exposed": 165,
+              "full": 129,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 38,
+              "predictions": 241
+            },
+            "street_address": {
+              "outside_under_prediction": 1081
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 269,
+              "full": 460,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1859,
+          "exact": 3611,
+          "exposed": 3793,
+          "f1": 0.6766607326899653,
+          "full": 3934,
+          "outside": 7711,
+          "partial": 564,
+          "precision": 0.6802938960060286,
+          "predictions": 5308,
+          "recall": 0.6730661696178938,
+          "supported": 5365,
+          "uncovered": 50348
+        }
+      },
+      "negative": {
+        "checks": {
+          "documents": true,
+          "replaced": true
+        },
+        "main": {
+          "documents": 0,
+          "replaced": 0
+        },
+        "tag": {
+          "documents": 16,
+          "replaced": 272
+        }
+      },
+      "pairs": {
+        "checks": {
+          "no_losses": true
+        },
+        "groups": {
+          "byline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 21,
+              "pairs": 16,
+              "right_outside": 21
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 21,
+              "pairs": 16,
+              "right_outside": 21
+            }
+          },
+          "heading": {
+            "main": {
+              "exact_both": 8,
+              "exact_neither": 8,
+              "full_both": 16,
+              "left_outside": 22,
+              "pairs": 16,
+              "right_outside": 118
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 8,
+              "exact_neither": 8,
+              "full_both": 16,
+              "left_outside": 174,
+              "pairs": 16,
+              "right_outside": 206
+            }
+          },
+          "markup": {
+            "main": {
+              "exact_both": 8,
+              "exact_neither": 4,
+              "exact_right_only": 4,
+              "full_both": 16,
+              "left_outside": 22,
+              "pairs": 16,
+              "right_outside": 198
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 8,
+              "exact_neither": 4,
+              "exact_right_only": 4,
+              "full_both": 16,
+              "left_outside": 254,
+              "pairs": 16,
+              "right_outside": 190
+            }
+          },
+          "newline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 23,
+              "pairs": 16,
+              "right_outside": 14
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 7,
+              "pairs": 16,
+              "right_outside": 14
+            }
+          },
+          "phone": {
+            "main": {
+              "exact_both": 4,
+              "exact_left_only": 8,
+              "exact_neither": 4,
+              "full_both": 4,
+              "full_left_only": 8,
+              "full_neither": 4,
+              "left_outside": 37,
+              "pairs": 16,
+              "right_outside": 37
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 4,
+              "exact_neither": 12,
+              "full_both": 4,
+              "full_neither": 12,
+              "left_outside": 37,
+              "pairs": 16,
+              "right_outside": 37
+            }
+          },
+          "postal": {
+            "main": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 114,
+              "pairs": 16,
+              "right_outside": 94
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 114,
+              "pairs": 16,
+              "right_outside": 94
+            }
+          },
+          "url": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 59,
+              "pairs": 16,
+              "right_outside": 31
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 41,
+              "pairs": 16,
+              "right_outside": 31
+            }
+          },
+          "weekday": {
+            "main": {
+              "exact_left_only": 16,
+              "full_left_only": 16,
+              "left_outside": 21,
+              "pairs": 16,
+              "right_outside": 21
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 21,
+              "pairs": 16,
+              "right_outside": 21
+            }
+          }
+        },
+        "newly_exposed": 0
+      },
+      "urchade": {
+        "annotated_bytes": 66151,
+        "annotations_with_losses": {},
+        "checks": {
+          "no_losses": true,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 0,
+        "input_bytes": 288005,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 122,
+              "full": 32,
+              "outside_under_prediction": 0,
+              "partial": 6,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 13,
+              "exposed": 306,
+              "full": 31,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "partial": 7,
+              "predictions": 14
+            },
+            "email": {
+              "exposed": 41,
+              "partial": 121
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 83,
+              "exposed": 96,
+              "full": 115,
+              "no_gold_overlap": 530,
+              "outside_under_prediction": 5648,
+              "partial": 162,
+              "predictions": 929
+            },
+            "other": {
+              "exposed": 1607,
+              "full": 239,
+              "partial": 133
+            },
+            "person": {
+              "exact": 493,
+              "exposed": 81,
+              "full": 626,
+              "no_gold_overlap": 1354,
+              "outside_under_prediction": 26103,
+              "partial": 147,
+              "predictions": 2670
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 201,
+              "full": 10,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 44,
+              "predictions": 132
+            },
+            "street_address": {
+              "outside_under_prediction": 44
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 86,
+              "full": 44,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 512,
+          "exact": 656,
+          "exposed": 2552,
+          "f1": 0.21420408163265306,
+          "full": 1097,
+          "outside": 32207,
+          "partial": 627,
+          "precision": 0.17136886102403343,
+          "predictions": 3828,
+          "recall": 0.28558989986939487,
+          "supported": 2297,
+          "uncovered": 43523
+        },
+        "newly_exposed": 0,
+        "newly_protected": 114,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 122,
+              "full": 32,
+              "outside_under_prediction": 0,
+              "partial": 6,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 11,
+              "exposed": 308,
+              "full": 29,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "partial": 7,
+              "predictions": 12
+            },
+            "email": {
+              "exposed": 41,
+              "partial": 121
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 83,
+              "exposed": 98,
+              "full": 114,
+              "no_gold_overlap": 530,
+              "outside_under_prediction": 5648,
+              "partial": 161,
+              "predictions": 929
+            },
+            "other": {
+              "exposed": 1607,
+              "full": 239,
+              "partial": 133
+            },
+            "person": {
+              "exact": 493,
+              "exposed": 81,
+              "full": 626,
+              "no_gold_overlap": 1354,
+              "outside_under_prediction": 26103,
+              "partial": 147,
+              "predictions": 2671
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 202,
+              "full": 8,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 45,
+              "predictions": 132
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 86,
+              "full": 44,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 512,
+          "exact": 654,
+          "exposed": 2557,
+          "f1": 0.21358589157413455,
+          "full": 1092,
+          "outside": 31948,
+          "partial": 627,
+          "precision": 0.1708910373660831,
+          "predictions": 3827,
+          "recall": 0.2847191989551589,
+          "supported": 2297,
+          "uncovered": 43637
+        }
+      }
+    },
+    "fast": {
+      "gretel": {
+        "annotated_bytes": 115131,
+        "annotations_with_losses": {
+          "ip_address": 1
+        },
+        "checks": {
+          "no_losses": false,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 1,
+        "input_bytes": 443740,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1546,
+              "exposed": 78,
+              "full": 1550,
+              "no_gold_overlap": 258,
+              "outside_under_prediction": 2945,
+              "partial": 2,
+              "predictions": 1808
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 85,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 3,
+              "exposed": 603,
+              "full": 37,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 320,
+              "partial": 85,
+              "predictions": 40
+            },
+            "other": {
+              "exposed": 2797,
+              "full": 58,
+              "partial": 71
+            },
+            "person": {
+              "exact": 45,
+              "exposed": 868,
+              "full": 50,
+              "no_gold_overlap": 34,
+              "outside_under_prediction": 317,
+              "partial": 31,
+              "predictions": 111
+            },
+            "phone": {
+              "exact": 179,
+              "exposed": 133,
+              "full": 181,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 18,
+              "predictions": 277
+            },
+            "street_address": {
+              "outside_under_prediction": 802
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 269,
+              "full": 460,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1977,
+          "exact": 3045,
+          "exposed": 4932,
+          "f1": 0.6838854576080854,
+          "full": 3152,
+          "outside": 5486,
+          "partial": 207,
+          "precision": 0.8601694915254238,
+          "predictions": 3540,
+          "recall": 0.5675675675675675,
+          "supported": 5365,
+          "uncovered": 69655
+        },
+        "newly_exposed": 6,
+        "newly_protected": 4579,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 166,
+              "exposed": 99,
+              "full": 166,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 15,
+              "predictions": 178
+            },
+            "date_time": {
+              "exact": 1314,
+              "exposed": 300,
+              "full": 1315,
+              "no_gold_overlap": 193,
+              "outside_under_prediction": 2146,
+              "partial": 15,
+              "predictions": 1523
+            },
+            "email": {
+              "exact": 397,
+              "full": 397,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 71,
+              "predictions": 400
+            },
+            "ip_address": {
+              "exact": 253,
+              "exposed": 84,
+              "full": 253,
+              "no_gold_overlap": 5,
+              "outside_under_prediction": 62,
+              "partial": 1,
+              "predictions": 258
+            },
+            "location": {
+              "exact": 3,
+              "exposed": 629,
+              "full": 13,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 438,
+              "partial": 83,
+              "predictions": 42
+            },
+            "other": {
+              "exposed": 2797,
+              "full": 58,
+              "partial": 71
+            },
+            "person": {
+              "exact": 45,
+              "exposed": 868,
+              "full": 50,
+              "no_gold_overlap": 34,
+              "outside_under_prediction": 309,
+              "partial": 31,
+              "predictions": 112
+            },
+            "phone": {
+              "exact": 122,
+              "exposed": 167,
+              "full": 128,
+              "no_gold_overlap": 9,
+              "outside_under_prediction": 100,
+              "partial": 37,
+              "predictions": 241
+            },
+            "street_address": {
+              "outside_under_prediction": 1083
+            },
+            "us_ssn": {
+              "exact": 456,
+              "exposed": 269,
+              "full": 460,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "predictions": 468
+            }
+          },
+          "documents_with_gaps": 1997,
+          "exact": 2756,
+          "exposed": 5213,
+          "f1": 0.6419005473390008,
+          "full": 2840,
+          "outside": 4746,
+          "partial": 238,
+          "precision": 0.8553693358162632,
+          "predictions": 3222,
+          "recall": 0.5136999068033551,
+          "supported": 5365,
+          "uncovered": 74228
+        }
+      },
+      "negative": {
+        "checks": {
+          "documents": true,
+          "replaced": true
+        },
+        "main": {
+          "documents": 0,
+          "replaced": 0
+        },
+        "tag": {
+          "documents": 16,
+          "replaced": 272
+        }
+      },
+      "pairs": {
+        "checks": {
+          "no_losses": true
+        },
+        "groups": {
+          "byline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "heading": {
+            "main": {
+              "exact_neither": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 96
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_both": 16,
+              "left_outside": 160,
+              "pairs": 16,
+              "right_outside": 192
+            }
+          },
+          "markup": {
+            "main": {
+              "exact_neither": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 176
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_both": 16,
+              "left_outside": 240,
+              "pairs": 16,
+              "right_outside": 176
+            }
+          },
+          "newline": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "phone": {
+            "main": {
+              "exact_both": 4,
+              "exact_left_only": 8,
+              "exact_neither": 4,
+              "full_both": 4,
+              "full_left_only": 8,
+              "full_neither": 4,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_both": 4,
+              "exact_neither": 12,
+              "full_both": 4,
+              "full_neither": 12,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "postal": {
+            "main": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 80,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "url": {
+            "main": {
+              "exact_both": 16,
+              "full_both": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          },
+          "weekday": {
+            "main": {
+              "exact_left_only": 16,
+              "full_left_only": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            },
+            "newly_exposed": 0,
+            "tag": {
+              "exact_neither": 16,
+              "full_neither": 16,
+              "left_outside": 0,
+              "pairs": 16,
+              "right_outside": 0
+            }
+          }
+        },
+        "newly_exposed": 0
+      },
+      "urchade": {
+        "annotated_bytes": 66151,
+        "annotations_with_losses": {},
+        "checks": {
+          "no_losses": true,
+          "outside": true,
+          "precision": true,
+          "recall": true
+        },
+        "documents_with_losses": 0,
+        "input_bytes": 288005,
+        "main": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 13,
+              "exposed": 331,
+              "full": 13,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "predictions": 14
+            },
+            "email": {
+              "exposed": 162
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 0,
+              "exposed": 362,
+              "full": 1,
+              "outside_under_prediction": 0,
+              "partial": 10,
+              "predictions": 3
+            },
+            "other": {
+              "exposed": 1894,
+              "full": 54,
+              "partial": 31
+            },
+            "person": {
+              "exact": 1,
+              "exposed": 853,
+              "full": 1,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 35,
+              "predictions": 5
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 206,
+              "full": 7,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 42,
+              "predictions": 132
+            },
+            "street_address": {
+              "outside_under_prediction": 44
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 512,
+          "exact": 81,
+          "exposed": 4047,
+          "f1": 0.06393054459352802,
+          "full": 138,
+          "outside": 276,
+          "partial": 91,
+          "precision": 0.34177215189873417,
+          "predictions": 237,
+          "recall": 0.035263387026556375,
+          "supported": 2297,
+          "uncovered": 63299
+        },
+        "newly_exposed": 0,
+        "newly_protected": 187,
+        "tag": {
+          "by_label": {
+            "credit_card": {
+              "exact": 25,
+              "exposed": 134,
+              "full": 25,
+              "outside_under_prediction": 0,
+              "partial": 1,
+              "predictions": 38
+            },
+            "date_time": {
+              "exact": 11,
+              "exposed": 333,
+              "full": 11,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 10,
+              "predictions": 12
+            },
+            "email": {
+              "exposed": 162
+            },
+            "ip_address": {
+              "exposed": 12
+            },
+            "location": {
+              "exact": 0,
+              "exposed": 373,
+              "outside_under_prediction": 0,
+              "predictions": 3
+            },
+            "other": {
+              "exposed": 1895,
+              "full": 53,
+              "partial": 31
+            },
+            "person": {
+              "exact": 1,
+              "exposed": 853,
+              "full": 1,
+              "no_gold_overlap": 3,
+              "outside_under_prediction": 35,
+              "predictions": 6
+            },
+            "phone": {
+              "exact": 7,
+              "exposed": 206,
+              "full": 7,
+              "no_gold_overlap": 16,
+              "outside_under_prediction": 176,
+              "partial": 42,
+              "predictions": 132
+            },
+            "us_ssn": {
+              "exact": 35,
+              "exposed": 93,
+              "full": 37,
+              "no_gold_overlap": 1,
+              "outside_under_prediction": 11,
+              "partial": 7,
+              "predictions": 45
+            }
+          },
+          "documents_with_gaps": 512,
+          "exact": 79,
+          "exposed": 4061,
+          "f1": 0.062376628503750496,
+          "full": 134,
+          "outside": 232,
+          "partial": 81,
+          "precision": 0.3347457627118644,
+          "predictions": 236,
+          "recall": 0.034392686112320416,
+          "supported": 2297,
+          "uncovered": 63486
+        }
+      }
+    }
+  },
+  "revisions": {
+    "main": "9eba24a60e05e417d685452207987c58390fbf08",
+    "tag": "95c0290f29ed2846d81e5ffe8006182e0b29ff19"
+  },
+  "sample": "fad0d884a216c7b846f45f4033f8abde2c2d88ca395e5999622cc456f24fb059",
+  "sections": [
+    [
+      "gretel",
+      2048,
+      443740,
+      8291
+    ],
+    [
+      "urchade",
+      512,
+      288005,
+      4276
+    ],
+    [
+      "pairs",
+      256,
+      12096,
+      256
+    ],
+    [
+      "negative",
+      64,
+      2661,
+      0
+    ]
+  ]
+}

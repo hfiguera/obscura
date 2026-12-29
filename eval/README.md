@@ -46,6 +46,12 @@ covered and exposed annotations after overlap resolution, including entities
 outside each profile's default scope. A local run on one committed dataset is
 available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset synth_dataset_v2_all`.
 
+## Release audits
+
+The [generalization audit](generalization/README.md) compares v0.2.0
+with PR #54 on new documents, paired formatting changes and negative
+controls. It follows the [original release assessment](release_candidate/README.md).
+
 ## Detection error analysis
 
 The [detection error benchmark](detection_error_analysis/README.md) pairs
