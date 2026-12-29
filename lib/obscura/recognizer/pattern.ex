@@ -29,8 +29,8 @@ defmodule Obscura.Recognizer.Pattern do
     |> Regex.scan(text, return: :index)
     |> Enum.flat_map(fn [{start, match_length} | _captures] ->
       value = binary_part(text, start, match_length)
-      {trimmed_start, trimmed_value} = trim_leading(start, value)
-      {final_start, final_value} = trim_trailing(trimmed_start, trimmed_value)
+      {final_start, trimmed_value} = trim_leading(start, value)
+      final_value = Keyword.get(opts, :trim_trailing, &trim_trailing/1).(trimmed_value)
       final_end = final_start + byte_size(final_value)
 
       build_result(text, final_value, final_start, final_end,
@@ -115,10 +115,10 @@ defmodule Obscura.Recognizer.Pattern do
     {start + byte_size(value) - byte_size(trimmed), trimmed}
   end
 
-  defp trim_trailing(start, value) do
-    trimmed = String.trim_trailing(value)
-    trimmed = String.trim_trailing(trimmed, ".,;:")
-    trimmed = String.trim_trailing(trimmed, ")")
-    {start, trimmed}
+  defp trim_trailing(value) do
+    value
+    |> String.trim_trailing()
+    |> String.trim_trailing(".,;:")
+    |> String.trim_trailing(")")
   end
 end
