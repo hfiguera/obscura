@@ -436,7 +436,9 @@ defmodule Obscura.Recognizer.Postal do
 
     with %{mixed: true} <- field,
          true <- size <= @max_line,
-         ranges = Contact.protected_ranges(binary_part(text, start, size)),
+         value = binary_part(text, start, size),
+         true <- String.contains?(value, "**"),
+         ranges = Contact.protected_ranges(value),
          true <- length(ranges) <= @max_cells do
       for {first, last} <- ranges, do: unowned(start + first, start + last)
     else
