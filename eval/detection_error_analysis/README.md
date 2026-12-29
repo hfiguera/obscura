@@ -8,7 +8,8 @@ benchmarks. A count of gaps does not estimate risk in a particular deployment.
 
 The [street address comparison](street-addresses.md) measures PR #46
 against this baseline. The [phone comparison](phones.md) measures the
-next change against PR #46.
+next change against PR #46. The [URL comparison](urls.md) measures
+coverage and match boundaries against PR #47.
 
 ## Findings on the PR #44 baseline
 

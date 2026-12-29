@@ -103,10 +103,26 @@ including any bytes that must be replaced without passing them to a
 callback or reversible vault. These rules target common US postal formats
 and do not validate deliverability.
 
-## Other deterministic rules
+## URLs
 
-The `:deterministic_plus` implementation also suppresses duplicate URL/domain
-matches in generated "posted photo" text when both entities are requested.
+The `:url` recognizer matches HTTP, HTTPS and FTP links with a domain,
+IPv4 address or bracketed IPv6 address. An explicit port must be in
+`1..65535`. For example, in `See (https://[2001:db8::1]:8443/a(b)?id=7#top).`
+the URL ends at `#top`. The surrounding parentheses and period remain in
+the text. Invalid hosts and ports do not produce a shorter URL match.
+An independently requested domain or IP address can still match.
+
+The recognizer treats trailing sentence punctuation as prose and keeps
+balanced parentheses and square brackets in paths and queries. Use percent
+encoding when literal trailing punctuation is part of a sensitive value.
+Whitespace, double quotes, vertical bars and angle brackets delimit links.
+A comma or semicolon followed by a field label and colon can start a new
+field. URLs containing user information before the host are outside this
+rule. URL recognition alone does not guarantee credential removal.
+
+The `:deterministic_plus` implementation suppresses duplicate URL/domain
+matches for root links in generated "posted photo" text when both entities
+are requested. A longer path or query keeps its URL match.
 
 These additions are intentionally narrow. They improve supported Presidio-Research compatibility without making broad arbitrary name, organization, location, or free-form address regexes the default strategy.
 

@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Redact complete HTTP, HTTPS and FTP URLs, including IP hosts, ports,
+  paths, queries and fragments. Keep sentence punctuation and surrounding
+  delimiters outside the URL span.
+
 - Redact more international phone numbers, including dialing prefixes
   and extensions. Recognize additional local formats next to phone labels
   or call instructions in all four stable profiles.
