@@ -1,0 +1,4635 @@
+{
+  "architecture": "aarch64-apple-darwin27.2.0",
+  "datasets": {
+    "generated_large_template_heldout": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "generated_large",
+      "sample_count": 648,
+      "sample_ids_sha256": "abd254573ceacfd0a8472a48633db7a98e134c1be9e1c9301dda4e22ee372018",
+      "selection_sha256": "591a4eef654689b47e512ca8bb7b6c95553faad55535deb5c2a3ec021c825817",
+      "sha256": "b84d6553a3fc27a5c664a1c2f95be15291ea16b83501e109d411fe237e380e26",
+      "version": "presidio-research@2e9741154a3857712307b776cc2cd5f13c95c34b"
+    },
+    "nemotron_pii_test_subset_all": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "nemotron_pii_test_subset",
+      "sample_count": 500,
+      "sample_ids_sha256": "14206c51fbdafb0c28331bd07e74a26a6beede594c3edf4246163df32844972c",
+      "selection_sha256": "a38604f5ce5e556d0bc23aa0ac1f58a95948c1748f2f752e21f126e22d3468cd",
+      "sha256": "a36582d34f64ba871a604eabd53a8d92f0628b76ddb027105ac0f9d9a3042577",
+      "version": "nvidia-nemotron-pii-test-subset"
+    },
+    "synth_dataset_v2_all": {
+      "common_entities": [
+        "credit_card",
+        "email",
+        "ip_address",
+        "location",
+        "person",
+        "phone",
+        "url",
+        "us_ssn"
+      ],
+      "name": "synth_dataset_v2",
+      "sample_count": 1500,
+      "sample_ids_sha256": "4ae1a24321c77e5ec34560cfa25b5cecd3381f50fe4d69e5fc0ac69d0646b07c",
+      "selection_sha256": "aa765814466a01f05eae4fdce67d35d874dccb0c22b52561e12a1880bfb566cc",
+      "sha256": "ec08a771ba8135314cafb60752b2295212222ba3a4cd75d73811839c699e0012",
+      "version": "presidio-research@2e9741154a3857712307b776cc2cd5f13c95c34b"
+    }
+  },
+  "elixir": "1.20.5",
+  "otp": "29",
+  "profiles": {
+    "accurate": {
+      "implementation": "hybrid_ner_tner_jean_location_cascade",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "documents": 648,
+          "documents_with_uncovered_pii": 290,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1293
+            },
+            "missed": {
+              "exposed": 515,
+              "fully_covered": 4,
+              "partially_covered": 9
+            },
+            "offset_mismatch": {
+              "fully_covered": 35,
+              "partially_covered": 30
+            },
+            "unsupported": {
+              "exposed": 4,
+              "fully_covered": 9
+            },
+            "wrong_entity": {
+              "fully_covered": 29,
+              "partially_covered": 56
+            }
+          },
+          "per_entity": {
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 15
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 31
+                },
+                "missed": {
+                  "exposed": 15
+                }
+              },
+              "predictions": 31,
+              "uncovered_span_bytes": 103
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 6,
+                  "partially_covered": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 327
+                },
+                "missed": {
+                  "exposed": 57
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 12
+                },
+                "wrong_entity": {
+                  "fully_covered": 2
+                }
+              },
+              "predicted_as": {
+                "person": 2
+              },
+              "predictions": 464,
+              "uncovered_span_bytes": 741,
+              "unmatched": {
+                "overlapping": 77
+              }
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 43
+                },
+                "missed": {
+                  "exposed": 54,
+                  "fully_covered": 4
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 15,
+                  "partially_covered": 2
+                }
+              },
+              "predicted_as": {
+                "person": 12,
+                "street_address": 5
+              },
+              "predictions": 49,
+              "uncovered_span_bytes": 693,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 29
+                },
+                "threshold_sensitive": {
+                  "exposed": 2,
+                  "fully_covered": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 435
+                },
+                "missed": {
+                  "exposed": 14
+                },
+                "offset_mismatch": {
+                  "fully_covered": 32,
+                  "partially_covered": 8
+                },
+                "wrong_entity": {
+                  "fully_covered": 10
+                }
+              },
+              "predicted_as": {
+                "title": 10
+              },
+              "predictions": 524,
+              "uncovered_span_bytes": 159,
+              "unmatched": {
+                "overlapping": 18,
+                "unannotated": 11
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "partially_covered": 5
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 73
+                },
+                "missed": {
+                  "exposed": 44
+                },
+                "offset_mismatch": {
+                  "partially_covered": 5
+                }
+              },
+              "predictions": 78,
+              "uncovered_span_bytes": 501
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "partially_covered": 14
+                },
+                "digits_only": {
+                  "exposed": 147
+                },
+                "no_digits": {
+                  "exposed": 11
+                },
+                "number_last": {
+                  "exposed": 55,
+                  "partially_covered": 6
+                },
+                "number_then_word": {
+                  "exposed": 32,
+                  "partially_covered": 27
+                },
+                "other": {
+                  "exposed": 7,
+                  "partially_covered": 7
+                },
+                "postal_or_military": {
+                  "exposed": 12,
+                  "partially_covered": 1
+                },
+                "unit_prefix": {
+                  "exposed": 47,
+                  "partially_covered": 9
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 384
+                },
+                "missed": {
+                  "exposed": 311,
+                  "partially_covered": 9
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 2,
+                  "partially_covered": 51
+                }
+              },
+              "predicted_as": {
+                "location": 47,
+                "person": 6
+              },
+              "predictions": 400,
+              "uncovered_span_bytes": 5142,
+              "unmatched": {
+                "overlapping": 5
+              }
+            },
+            "title": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 20
+                },
+                "wrong_entity": {
+                  "partially_covered": 3
+                }
+              },
+              "predicted_as": {
+                "organization": 3
+              },
+              "predictions": 25,
+              "uncovered_span_bytes": 512,
+              "unmatched": {
+                "overlapping": 15
+              }
+            },
+            "unknown": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "fully_covered": 9
+                }
+              },
+              "uncovered_span_bytes": 16
+            }
+          },
+          "predictions": 1571,
+          "replaced_bytes": 17228,
+          "replaced_bytes_outside_annotations": 238,
+          "uncovered_bytes": 7867,
+          "unmatched_predictions": 128
+        },
+        "nemotron_pii_test_subset_all": {
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "documents": 500,
+          "documents_with_uncovered_pii": 495,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1333
+            },
+            "missed": {
+              "exposed": 902,
+              "fully_covered": 156
+            },
+            "offset_mismatch": {
+              "fully_covered": 246,
+              "partially_covered": 24
+            },
+            "unsupported": {
+              "exposed": 1223,
+              "fully_covered": 103,
+              "partially_covered": 45
+            },
+            "wrong_entity": {
+              "fully_covered": 7,
+              "partially_covered": 47
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 54,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 108
+            },
+            "api_key": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 9
+                }
+              },
+              "uncovered_span_bytes": 553
+            },
+            "biometric_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 19,
+                  "fully_covered": 1,
+                  "partially_covered": 27
+                }
+              },
+              "uncovered_span_bytes": 331
+            },
+            "blood_type": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 20
+                }
+              },
+              "uncovered_span_bytes": 90
+            },
+            "credit_card": {
+              "evidence": {
+                "mapped_cvv": {
+                  "exposed": 31
+                },
+                "validator_rejected": {
+                  "exposed": 67
+                }
+              },
+              "gap_shapes": {
+                "invalid_luhn": {
+                  "exposed": 67
+                },
+                "short_code": {
+                  "exposed": 31
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 9
+                },
+                "missed": {
+                  "exposed": 98
+                }
+              },
+              "predictions": 11,
+              "uncovered_span_bytes": 1337,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "evidence": {
+                "mapped_time": {
+                  "exposed": 124
+                }
+              },
+              "gap_shapes": {
+                "clock": {
+                  "exposed": 116
+                },
+                "contains_letters": {
+                  "exposed": 73
+                },
+                "four_digits": {
+                  "exposed": 14
+                },
+                "numeric_separator": {
+                  "exposed": 37
+                },
+                "other": {
+                  "exposed": 34
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 343
+                },
+                "missed": {
+                  "exposed": 274
+                }
+              },
+              "predictions": 346,
+              "uncovered_span_bytes": 2947,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "device_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 7,
+                  "fully_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 186
+            },
+            "domain": {
+              "predictions": 220,
+              "unmatched": {
+                "overlapping": 192,
+                "unannotated": 4
+              }
+            },
+            "education_level": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 69
+                }
+              },
+              "uncovered_span_bytes": 895
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 172
+                },
+                "missed": {
+                  "exposed": 2
+                }
+              },
+              "predictions": 172,
+              "uncovered_span_bytes": 18
+            },
+            "employment_status": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44
+                }
+              },
+              "uncovered_span_bytes": 413
+            },
+            "gender": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 225
+            },
+            "iban": {
+              "evidence": {
+                "mapped_swift_bic": {
+                  "exposed": 25
+                }
+              },
+              "outcomes": {
+                "missed": {
+                  "exposed": 25
+                }
+              },
+              "uncovered_span_bytes": 271
+            },
+            "id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 266,
+                  "fully_covered": 39,
+                  "partially_covered": 12
+                }
+              },
+              "uncovered_span_bytes": 2761
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 25
+                },
+                "missed": {
+                  "exposed": 4
+                }
+              },
+              "predictions": 43,
+              "uncovered_span_bytes": 71
+            },
+            "language": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31
+                }
+              },
+              "uncovered_span_bytes": 217
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 13
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 223
+                },
+                "missed": {
+                  "exposed": 173,
+                  "fully_covered": 2
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 5
+                }
+              },
+              "predicted_as": {
+                "organization": 5
+              },
+              "predictions": 230,
+              "uncovered_span_bytes": 1885
+            },
+            "mac_address": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24
+                }
+              },
+              "uncovered_span_bytes": 408
+            },
+            "occupation": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 213,
+                  "fully_covered": 6,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 4403
+            },
+            "organization": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 138
+                },
+                "missed": {
+                  "exposed": 107
+                },
+                "offset_mismatch": {
+                  "fully_covered": 4,
+                  "partially_covered": 3
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 177,
+              "uncovered_span_bytes": 2109,
+              "unmatched": {
+                "overlapping": 3,
+                "unannotated": 24
+              }
+            },
+            "password": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 70,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 655
+            },
+            "patient_id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 91,
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 1071
+            },
+            "person": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 6
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 198
+                },
+                "missed": {
+                  "exposed": 133,
+                  "fully_covered": 154
+                },
+                "offset_mismatch": {
+                  "fully_covered": 173
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 395,
+              "uncovered_span_bytes": 808,
+              "unmatched": {
+                "overlapping": 20,
+                "unannotated": 4
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 130
+                },
+                "missed": {
+                  "exposed": 1
+                }
+              },
+              "predictions": 215,
+              "uncovered_span_bytes": 13,
+              "unmatched": {
+                "overlapping": 82,
+                "unannotated": 3
+              }
+            },
+            "political_view": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 28,
+                  "fully_covered": 1,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 347
+            },
+            "race_ethnicity": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 64
+                }
+              },
+              "uncovered_span_bytes": 396
+            },
+            "religious_belief": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 35
+                }
+              },
+              "uncovered_span_bytes": 345
+            },
+            "secret": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 1944
+            },
+            "sexuality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 17
+                }
+              },
+              "uncovered_span_bytes": 142
+            },
+            "street_address": {
+              "gap_shapes": {
+                "number_then_word": {
+                  "exposed": 82,
+                  "partially_covered": 7
+                },
+                "other": {
+                  "exposed": 3
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 1
+                },
+                "missed": {
+                  "exposed": 85
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "partially_covered": 5
+                }
+              },
+              "predicted_as": {
+                "location": 4,
+                "title": 1
+              },
+              "predictions": 8,
+              "uncovered_span_bytes": 1470,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "title": {
+              "predictions": 14,
+              "unmatched": {
+                "overlapping": 5,
+                "unannotated": 8
+              }
+            },
+            "url": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 38
+                },
+                "offset_mismatch": {
+                  "fully_covered": 67,
+                  "partially_covered": 18
+                },
+                "wrong_entity": {
+                  "partially_covered": 42
+                }
+              },
+              "predicted_as": {
+                "domain": 24,
+                "ip_address": 18
+              },
+              "predictions": 123,
+              "uncovered_span_bytes": 1432
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 56
+                }
+              },
+              "predictions": 58,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "username": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24,
+                  "fully_covered": 48
+                }
+              },
+              "uncovered_span_bytes": 259
+            },
+            "vehicle_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 42
+                }
+              },
+              "uncovered_span_bytes": 518
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 28,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 140
+            }
+          },
+          "predictions": 2012,
+          "replaced_bytes": 28482,
+          "replaced_bytes_outside_annotations": 1156,
+          "uncovered_bytes": 28768,
+          "unmatched_predictions": 355
+        },
+        "synth_dataset_v2_all": {
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "documents": 1500,
+          "documents_with_uncovered_pii": 542,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1895
+            },
+            "missed": {
+              "exposed": 529,
+              "fully_covered": 2,
+              "partially_covered": 4
+            },
+            "offset_mismatch": {
+              "fully_covered": 98,
+              "partially_covered": 46
+            },
+            "unsupported": {
+              "exposed": 158,
+              "fully_covered": 11,
+              "partially_covered": 2
+            },
+            "wrong_entity": {
+              "fully_covered": 18,
+              "partially_covered": 100
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 74
+                }
+              },
+              "uncovered_span_bytes": 148
+            },
+            "credit_card": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 10
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 126
+                },
+                "missed": {
+                  "exposed": 10
+                }
+              },
+              "predictions": 129,
+              "uncovered_span_bytes": 120,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 18
+                },
+                "four_digits": {
+                  "exposed": 53
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 48
+                },
+                "missed": {
+                  "exposed": 71
+                }
+              },
+              "predictions": 48,
+              "uncovered_span_bytes": 338
+            },
+            "domain": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 7
+                },
+                "offset_mismatch": {
+                  "fully_covered": 30
+                }
+              },
+              "predictions": 37
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 49
+                }
+              },
+              "predictions": 49
+            },
+            "iban": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 15
+                },
+                "missed": {
+                  "exposed": 5
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "credit_card": 1
+              },
+              "predictions": 15,
+              "uncovered_span_bytes": 118
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 14
+                }
+              },
+              "predictions": 14
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 11
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 318
+                },
+                "missed": {
+                  "exposed": 69
+                },
+                "offset_mismatch": {
+                  "fully_covered": 10,
+                  "partially_covered": 10
+                },
+                "wrong_entity": {
+                  "fully_covered": 4
+                }
+              },
+              "predicted_as": {
+                "organization": 4
+              },
+              "predictions": 518,
+              "uncovered_span_bytes": 738,
+              "unmatched": {
+                "overlapping": 88
+              }
+            },
+            "nationality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 49,
+                  "fully_covered": 6
+                }
+              },
+              "uncovered_span_bytes": 372
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 156
+                },
+                "missed": {
+                  "exposed": 48,
+                  "fully_covered": 1
+                },
+                "offset_mismatch": {
+                  "fully_covered": 22,
+                  "partially_covered": 9
+                },
+                "wrong_entity": {
+                  "fully_covered": 11,
+                  "partially_covered": 3
+                }
+              },
+              "predicted_as": {
+                "location": 2,
+                "person": 8,
+                "street_address": 4
+              },
+              "predictions": 242,
+              "uncovered_span_bytes": 624,
+              "unmatched": {
+                "overlapping": 15,
+                "unannotated": 35
+              }
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 20
+                },
+                "threshold_sensitive": {
+                  "exposed": 4
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 794
+                },
+                "missed": {
+                  "exposed": 13
+                },
+                "offset_mismatch": {
+                  "fully_covered": 35,
+                  "partially_covered": 15
+                }
+              },
+              "predictions": 902,
+              "uncovered_span_bytes": 223,
+              "unmatched": {
+                "overlapping": 19,
+                "unannotated": 23
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "exposed": 6,
+                  "partially_covered": 8
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 34
+                },
+                "missed": {
+                  "exposed": 50
+                },
+                "offset_mismatch": {
+                  "partially_covered": 8
+                }
+              },
+              "predictions": 42,
+              "uncovered_span_bytes": 642
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 3,
+                  "partially_covered": 20
+                },
+                "digits_only": {
+                  "exposed": 73
+                },
+                "no_digits": {
+                  "exposed": 9
+                },
+                "number_last": {
+                  "exposed": 48,
+                  "partially_covered": 10
+                },
+                "number_then_word": {
+                  "exposed": 35,
+                  "partially_covered": 55
+                },
+                "other": {
+                  "exposed": 15,
+                  "partially_covered": 12
+                },
+                "postal_or_military": {
+                  "exposed": 17,
+                  "partially_covered": 2
+                },
+                "unit_prefix": {
+                  "exposed": 33,
+                  "partially_covered": 4
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 259
+                },
+                "missed": {
+                  "exposed": 233,
+                  "partially_covered": 4
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 2,
+                  "partially_covered": 95
+                }
+              },
+              "predicted_as": {
+                "location": 90,
+                "person": 7
+              },
+              "predictions": 276,
+              "uncovered_span_bytes": 8035,
+              "unmatched": {
+                "overlapping": 8
+              }
+            },
+            "title": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 59
+                },
+                "missed": {
+                  "exposed": 30,
+                  "fully_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 1,
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "organization": 1,
+                "person": 1
+              },
+              "predictions": 61,
+              "uncovered_span_bytes": 568,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "url": {
+              "predictions": 37,
+              "unmatched": {
+                "overlapping": 37
+              }
+            },
+            "us_driver_license": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 40
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 16
+                }
+              },
+              "predictions": 16
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31,
+                  "fully_covered": 5,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 154
+            }
+          },
+          "predictions": 2386,
+          "replaced_bytes": 28596,
+          "replaced_bytes_outside_annotations": 1185,
+          "uncovered_bytes": 12120,
+          "unmatched_predictions": 229
+        }
+      },
+      "runtime": {
+        "location": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "Jean-Baptiste/roberta-large-ner-english",
+          "model_revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548",
+          "sequence_length": 128,
+          "tokenizer": "FacebookAI/roberta-large",
+          "tokenizer_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59"
+        },
+        "primary": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "tner/roberta-large-ontonotes5",
+          "model_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4",
+          "sequence_length": 128,
+          "tokenizer": "tner/roberta-large-ontonotes5",
+          "tokenizer_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+        }
+      }
+    },
+    "balanced": {
+      "implementation": "hybrid_ner_tner_conservative",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "documents": 648,
+          "documents_with_uncovered_pii": 290,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1286
+            },
+            "missed": {
+              "exposed": 524,
+              "fully_covered": 4,
+              "partially_covered": 9
+            },
+            "offset_mismatch": {
+              "fully_covered": 35,
+              "partially_covered": 30
+            },
+            "unsupported": {
+              "exposed": 4,
+              "fully_covered": 9
+            },
+            "wrong_entity": {
+              "fully_covered": 29,
+              "partially_covered": 54
+            }
+          },
+          "per_entity": {
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 15
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 31
+                },
+                "missed": {
+                  "exposed": 15
+                }
+              },
+              "predictions": 31,
+              "uncovered_span_bytes": 103
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 7,
+                  "partially_covered": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 320
+                },
+                "missed": {
+                  "exposed": 64
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 12
+                },
+                "wrong_entity": {
+                  "fully_covered": 2
+                }
+              },
+              "predicted_as": {
+                "person": 2
+              },
+              "predictions": 453,
+              "uncovered_span_bytes": 801,
+              "unmatched": {
+                "overlapping": 75
+              }
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 43
+                },
+                "missed": {
+                  "exposed": 54,
+                  "fully_covered": 4
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 15,
+                  "partially_covered": 2
+                }
+              },
+              "predicted_as": {
+                "person": 12,
+                "street_address": 5
+              },
+              "predictions": 49,
+              "uncovered_span_bytes": 693,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 29
+                },
+                "threshold_sensitive": {
+                  "exposed": 2,
+                  "fully_covered": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 435
+                },
+                "missed": {
+                  "exposed": 14
+                },
+                "offset_mismatch": {
+                  "fully_covered": 32,
+                  "partially_covered": 8
+                },
+                "wrong_entity": {
+                  "fully_covered": 10
+                }
+              },
+              "predicted_as": {
+                "title": 10
+              },
+              "predictions": 524,
+              "uncovered_span_bytes": 159,
+              "unmatched": {
+                "overlapping": 18,
+                "unannotated": 11
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "partially_covered": 5
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 73
+                },
+                "missed": {
+                  "exposed": 44
+                },
+                "offset_mismatch": {
+                  "partially_covered": 5
+                }
+              },
+              "predictions": 78,
+              "uncovered_span_bytes": 501
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 1,
+                  "partially_covered": 13
+                },
+                "digits_only": {
+                  "exposed": 147
+                },
+                "no_digits": {
+                  "exposed": 11
+                },
+                "number_last": {
+                  "exposed": 55,
+                  "partially_covered": 6
+                },
+                "number_then_word": {
+                  "exposed": 33,
+                  "partially_covered": 26
+                },
+                "other": {
+                  "exposed": 7,
+                  "partially_covered": 7
+                },
+                "postal_or_military": {
+                  "exposed": 12,
+                  "partially_covered": 1
+                },
+                "unit_prefix": {
+                  "exposed": 47,
+                  "partially_covered": 9
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 384
+                },
+                "missed": {
+                  "exposed": 313,
+                  "partially_covered": 9
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 2,
+                  "partially_covered": 49
+                }
+              },
+              "predicted_as": {
+                "location": 45,
+                "person": 6
+              },
+              "predictions": 400,
+              "uncovered_span_bytes": 5157,
+              "unmatched": {
+                "overlapping": 5
+              }
+            },
+            "title": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 20
+                },
+                "wrong_entity": {
+                  "partially_covered": 3
+                }
+              },
+              "predicted_as": {
+                "organization": 3
+              },
+              "predictions": 25,
+              "uncovered_span_bytes": 512,
+              "unmatched": {
+                "overlapping": 15
+              }
+            },
+            "unknown": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "fully_covered": 9
+                }
+              },
+              "uncovered_span_bytes": 16
+            }
+          },
+          "predictions": 1560,
+          "replaced_bytes": 17153,
+          "replaced_bytes_outside_annotations": 238,
+          "uncovered_bytes": 7942,
+          "unmatched_predictions": 126
+        },
+        "nemotron_pii_test_subset_all": {
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "documents": 500,
+          "documents_with_uncovered_pii": 495,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1330
+            },
+            "missed": {
+              "exposed": 905,
+              "fully_covered": 156
+            },
+            "offset_mismatch": {
+              "fully_covered": 246,
+              "partially_covered": 24
+            },
+            "unsupported": {
+              "exposed": 1223,
+              "fully_covered": 103,
+              "partially_covered": 45
+            },
+            "wrong_entity": {
+              "fully_covered": 7,
+              "partially_covered": 47
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 54,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 108
+            },
+            "api_key": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 9
+                }
+              },
+              "uncovered_span_bytes": 553
+            },
+            "biometric_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 19,
+                  "fully_covered": 1,
+                  "partially_covered": 27
+                }
+              },
+              "uncovered_span_bytes": 331
+            },
+            "blood_type": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 20
+                }
+              },
+              "uncovered_span_bytes": 90
+            },
+            "credit_card": {
+              "evidence": {
+                "mapped_cvv": {
+                  "exposed": 31
+                },
+                "validator_rejected": {
+                  "exposed": 67
+                }
+              },
+              "gap_shapes": {
+                "invalid_luhn": {
+                  "exposed": 67
+                },
+                "short_code": {
+                  "exposed": 31
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 9
+                },
+                "missed": {
+                  "exposed": 98
+                }
+              },
+              "predictions": 11,
+              "uncovered_span_bytes": 1337,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "evidence": {
+                "mapped_time": {
+                  "exposed": 124
+                }
+              },
+              "gap_shapes": {
+                "clock": {
+                  "exposed": 116
+                },
+                "contains_letters": {
+                  "exposed": 73
+                },
+                "four_digits": {
+                  "exposed": 14
+                },
+                "numeric_separator": {
+                  "exposed": 37
+                },
+                "other": {
+                  "exposed": 34
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 343
+                },
+                "missed": {
+                  "exposed": 274
+                }
+              },
+              "predictions": 346,
+              "uncovered_span_bytes": 2947,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "device_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 7,
+                  "fully_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 186
+            },
+            "domain": {
+              "predictions": 220,
+              "unmatched": {
+                "overlapping": 192,
+                "unannotated": 4
+              }
+            },
+            "education_level": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 69
+                }
+              },
+              "uncovered_span_bytes": 895
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 172
+                },
+                "missed": {
+                  "exposed": 2
+                }
+              },
+              "predictions": 172,
+              "uncovered_span_bytes": 18
+            },
+            "employment_status": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44
+                }
+              },
+              "uncovered_span_bytes": 413
+            },
+            "gender": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 225
+            },
+            "iban": {
+              "evidence": {
+                "mapped_swift_bic": {
+                  "exposed": 25
+                }
+              },
+              "outcomes": {
+                "missed": {
+                  "exposed": 25
+                }
+              },
+              "uncovered_span_bytes": 271
+            },
+            "id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 266,
+                  "fully_covered": 39,
+                  "partially_covered": 12
+                }
+              },
+              "uncovered_span_bytes": 2761
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 25
+                },
+                "missed": {
+                  "exposed": 4
+                }
+              },
+              "predictions": 43,
+              "uncovered_span_bytes": 71
+            },
+            "language": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31
+                }
+              },
+              "uncovered_span_bytes": 217
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 13
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 220
+                },
+                "missed": {
+                  "exposed": 176,
+                  "fully_covered": 2
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 5
+                }
+              },
+              "predicted_as": {
+                "organization": 5
+              },
+              "predictions": 227,
+              "uncovered_span_bytes": 1894
+            },
+            "mac_address": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24
+                }
+              },
+              "uncovered_span_bytes": 408
+            },
+            "occupation": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 213,
+                  "fully_covered": 6,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 4403
+            },
+            "organization": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 138
+                },
+                "missed": {
+                  "exposed": 107
+                },
+                "offset_mismatch": {
+                  "fully_covered": 4,
+                  "partially_covered": 3
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 177,
+              "uncovered_span_bytes": 2109,
+              "unmatched": {
+                "overlapping": 3,
+                "unannotated": 24
+              }
+            },
+            "password": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 70,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 655
+            },
+            "patient_id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 91,
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 1071
+            },
+            "person": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 6
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 198
+                },
+                "missed": {
+                  "exposed": 133,
+                  "fully_covered": 154
+                },
+                "offset_mismatch": {
+                  "fully_covered": 173
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 395,
+              "uncovered_span_bytes": 808,
+              "unmatched": {
+                "overlapping": 20,
+                "unannotated": 4
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 130
+                },
+                "missed": {
+                  "exposed": 1
+                }
+              },
+              "predictions": 215,
+              "uncovered_span_bytes": 13,
+              "unmatched": {
+                "overlapping": 82,
+                "unannotated": 3
+              }
+            },
+            "political_view": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 28,
+                  "fully_covered": 1,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 347
+            },
+            "race_ethnicity": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 64
+                }
+              },
+              "uncovered_span_bytes": 396
+            },
+            "religious_belief": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 35
+                }
+              },
+              "uncovered_span_bytes": 345
+            },
+            "secret": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 1944
+            },
+            "sexuality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 17
+                }
+              },
+              "uncovered_span_bytes": 142
+            },
+            "street_address": {
+              "gap_shapes": {
+                "number_then_word": {
+                  "exposed": 82,
+                  "partially_covered": 7
+                },
+                "other": {
+                  "exposed": 3
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 1
+                },
+                "missed": {
+                  "exposed": 85
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "partially_covered": 5
+                }
+              },
+              "predicted_as": {
+                "location": 4,
+                "title": 1
+              },
+              "predictions": 8,
+              "uncovered_span_bytes": 1470,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "title": {
+              "predictions": 14,
+              "unmatched": {
+                "overlapping": 5,
+                "unannotated": 8
+              }
+            },
+            "url": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 38
+                },
+                "offset_mismatch": {
+                  "fully_covered": 67,
+                  "partially_covered": 18
+                },
+                "wrong_entity": {
+                  "partially_covered": 42
+                }
+              },
+              "predicted_as": {
+                "domain": 24,
+                "ip_address": 18
+              },
+              "predictions": 123,
+              "uncovered_span_bytes": 1432
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 56
+                }
+              },
+              "predictions": 58,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "username": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24,
+                  "fully_covered": 48
+                }
+              },
+              "uncovered_span_bytes": 259
+            },
+            "vehicle_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 42
+                }
+              },
+              "uncovered_span_bytes": 518
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 28,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 140
+            }
+          },
+          "predictions": 2009,
+          "replaced_bytes": 28473,
+          "replaced_bytes_outside_annotations": 1156,
+          "uncovered_bytes": 28777,
+          "unmatched_predictions": 355
+        },
+        "synth_dataset_v2_all": {
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "documents": 1500,
+          "documents_with_uncovered_pii": 545,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1886
+            },
+            "missed": {
+              "exposed": 546,
+              "fully_covered": 2,
+              "partially_covered": 4
+            },
+            "offset_mismatch": {
+              "fully_covered": 98,
+              "partially_covered": 45
+            },
+            "unsupported": {
+              "exposed": 158,
+              "fully_covered": 11,
+              "partially_covered": 2
+            },
+            "wrong_entity": {
+              "fully_covered": 18,
+              "partially_covered": 93
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 74
+                }
+              },
+              "uncovered_span_bytes": 148
+            },
+            "credit_card": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 10
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 126
+                },
+                "missed": {
+                  "exposed": 10
+                }
+              },
+              "predictions": 129,
+              "uncovered_span_bytes": 120,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 18
+                },
+                "four_digits": {
+                  "exposed": 53
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 48
+                },
+                "missed": {
+                  "exposed": 71
+                }
+              },
+              "predictions": 48,
+              "uncovered_span_bytes": 338
+            },
+            "domain": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 7
+                },
+                "offset_mismatch": {
+                  "fully_covered": 30
+                }
+              },
+              "predictions": 37
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 49
+                }
+              },
+              "predictions": 49
+            },
+            "iban": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 15
+                },
+                "missed": {
+                  "exposed": 5
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "credit_card": 1
+              },
+              "predictions": 15,
+              "uncovered_span_bytes": 118
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 14
+                }
+              },
+              "predictions": 14
+            },
+            "location": {
+              "evidence": {
+                "threshold_sensitive": {
+                  "exposed": 15
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 309
+                },
+                "missed": {
+                  "exposed": 79
+                },
+                "offset_mismatch": {
+                  "fully_covered": 10,
+                  "partially_covered": 9
+                },
+                "wrong_entity": {
+                  "fully_covered": 4
+                }
+              },
+              "predicted_as": {
+                "organization": 4
+              },
+              "predictions": 498,
+              "uncovered_span_bytes": 805,
+              "unmatched": {
+                "overlapping": 85
+              }
+            },
+            "nationality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 49,
+                  "fully_covered": 6
+                }
+              },
+              "uncovered_span_bytes": 372
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 156
+                },
+                "missed": {
+                  "exposed": 48,
+                  "fully_covered": 1
+                },
+                "offset_mismatch": {
+                  "fully_covered": 22,
+                  "partially_covered": 9
+                },
+                "wrong_entity": {
+                  "fully_covered": 11,
+                  "partially_covered": 3
+                }
+              },
+              "predicted_as": {
+                "location": 2,
+                "person": 8,
+                "street_address": 4
+              },
+              "predictions": 242,
+              "uncovered_span_bytes": 624,
+              "unmatched": {
+                "overlapping": 15,
+                "unannotated": 35
+              }
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 20
+                },
+                "threshold_sensitive": {
+                  "exposed": 4
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 794
+                },
+                "missed": {
+                  "exposed": 13
+                },
+                "offset_mismatch": {
+                  "fully_covered": 35,
+                  "partially_covered": 15
+                }
+              },
+              "predictions": 902,
+              "uncovered_span_bytes": 223,
+              "unmatched": {
+                "overlapping": 19,
+                "unannotated": 23
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "exposed": 6,
+                  "partially_covered": 8
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 34
+                },
+                "missed": {
+                  "exposed": 50
+                },
+                "offset_mismatch": {
+                  "partially_covered": 8
+                }
+              },
+              "predictions": 42,
+              "uncovered_span_bytes": 642
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 4,
+                  "partially_covered": 19
+                },
+                "digits_only": {
+                  "exposed": 73
+                },
+                "no_digits": {
+                  "exposed": 9
+                },
+                "number_last": {
+                  "exposed": 48,
+                  "partially_covered": 10
+                },
+                "number_then_word": {
+                  "exposed": 41,
+                  "partially_covered": 49
+                },
+                "other": {
+                  "exposed": 15,
+                  "partially_covered": 12
+                },
+                "postal_or_military": {
+                  "exposed": 17,
+                  "partially_covered": 2
+                },
+                "unit_prefix": {
+                  "exposed": 33,
+                  "partially_covered": 4
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 259
+                },
+                "missed": {
+                  "exposed": 240,
+                  "partially_covered": 4
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 2,
+                  "partially_covered": 88
+                }
+              },
+              "predicted_as": {
+                "location": 83,
+                "person": 7
+              },
+              "predictions": 276,
+              "uncovered_span_bytes": 8097,
+              "unmatched": {
+                "overlapping": 8
+              }
+            },
+            "title": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 59
+                },
+                "missed": {
+                  "exposed": 30,
+                  "fully_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 1,
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "organization": 1,
+                "person": 1
+              },
+              "predictions": 61,
+              "uncovered_span_bytes": 568,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "url": {
+              "predictions": 37,
+              "unmatched": {
+                "overlapping": 37
+              }
+            },
+            "us_driver_license": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 40
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 16
+                }
+              },
+              "predictions": 16
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31,
+                  "fully_covered": 5,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 154
+            }
+          },
+          "predictions": 2366,
+          "replaced_bytes": 28467,
+          "replaced_bytes_outside_annotations": 1185,
+          "uncovered_bytes": 12249,
+          "unmatched_predictions": 226
+        }
+      },
+      "runtime": {
+        "primary": {
+          "backend": {
+            "actual_backend": "emily",
+            "actual_device": "gpu",
+            "fallback_occurred": false
+          },
+          "model": "tner/roberta-large-ontonotes5",
+          "model_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4",
+          "sequence_length": 128,
+          "tokenizer": "tner/roberta-large-ontonotes5",
+          "tokenizer_revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+        }
+      }
+    },
+    "efficient": {
+      "implementation": "deterministic_plus",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "documents": 648,
+          "documents_with_uncovered_pii": 312,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1183
+            },
+            "missed": {
+              "exposed": 554,
+              "fully_covered": 14,
+              "partially_covered": 3
+            },
+            "offset_mismatch": {
+              "fully_covered": 49,
+              "partially_covered": 24
+            },
+            "unsupported": {
+              "exposed": 4,
+              "fully_covered": 9
+            },
+            "wrong_entity": {
+              "fully_covered": 59,
+              "partially_covered": 85
+            }
+          },
+          "per_entity": {
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 15
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 31
+                },
+                "missed": {
+                  "exposed": 15
+                }
+              },
+              "predictions": 31,
+              "uncovered_span_bytes": 103
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 291
+                },
+                "missed": {
+                  "exposed": 76,
+                  "fully_covered": 1
+                },
+                "offset_mismatch": {
+                  "fully_covered": 4,
+                  "partially_covered": 13
+                },
+                "wrong_entity": {
+                  "fully_covered": 12,
+                  "partially_covered": 2
+                }
+              },
+              "predicted_as": {
+                "person": 14
+              },
+              "predictions": 417,
+              "uncovered_span_bytes": 990,
+              "unmatched": {
+                "overlapping": 59,
+                "unannotated": 6
+              }
+            },
+            "organization": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 78,
+                  "fully_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 31,
+                  "partially_covered": 6
+                }
+              },
+              "predicted_as": {
+                "location": 7,
+                "person": 26,
+                "street_address": 4
+              },
+              "uncovered_span_bytes": 1140
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 28
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 404
+                },
+                "missed": {
+                  "exposed": 32,
+                  "fully_covered": 5
+                },
+                "offset_mismatch": {
+                  "fully_covered": 43,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "fully_covered": 13
+                }
+              },
+              "predicted_as": {
+                "location": 3,
+                "title": 10
+              },
+              "predictions": 622,
+              "uncovered_span_bytes": 224,
+              "unmatched": {
+                "overlapping": 86,
+                "unannotated": 1
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "partially_covered": 5
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 73
+                },
+                "missed": {
+                  "exposed": 44
+                },
+                "offset_mismatch": {
+                  "partially_covered": 5
+                }
+              },
+              "predictions": 78,
+              "uncovered_span_bytes": 501
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 5,
+                  "partially_covered": 9
+                },
+                "digits_only": {
+                  "exposed": 144
+                },
+                "no_digits": {
+                  "exposed": 10
+                },
+                "number_last": {
+                  "exposed": 47,
+                  "partially_covered": 15
+                },
+                "number_then_word": {
+                  "exposed": 26,
+                  "partially_covered": 33
+                },
+                "other": {
+                  "exposed": 5,
+                  "partially_covered": 7
+                },
+                "postal_or_military": {
+                  "exposed": 7,
+                  "partially_covered": 6
+                },
+                "unit_prefix": {
+                  "exposed": 45,
+                  "partially_covered": 11
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 384
+                },
+                "missed": {
+                  "exposed": 289,
+                  "fully_covered": 4,
+                  "partially_covered": 1
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 3,
+                  "partially_covered": 76
+                }
+              },
+              "predicted_as": {
+                "location": 33,
+                "person": 46
+              },
+              "predictions": 400,
+              "uncovered_span_bytes": 4919,
+              "unmatched": {
+                "overlapping": 6
+              }
+            },
+            "title": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 20,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 25,
+              "uncovered_span_bytes": 508,
+              "unmatched": {
+                "overlapping": 15
+              }
+            },
+            "unknown": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "fully_covered": 9
+                }
+              },
+              "uncovered_span_bytes": 16
+            }
+          },
+          "predictions": 1573,
+          "replaced_bytes": 16571,
+          "replaced_bytes_outside_annotations": 115,
+          "uncovered_bytes": 8401,
+          "unmatched_predictions": 173
+        },
+        "nemotron_pii_test_subset_all": {
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "documents": 500,
+          "documents_with_uncovered_pii": 493,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1221
+            },
+            "missed": {
+              "exposed": 878,
+              "fully_covered": 198
+            },
+            "offset_mismatch": {
+              "fully_covered": 300,
+              "partially_covered": 21
+            },
+            "unsupported": {
+              "exposed": 1212,
+              "fully_covered": 109,
+              "partially_covered": 50
+            },
+            "wrong_entity": {
+              "fully_covered": 24,
+              "partially_covered": 73
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 54,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 108
+            },
+            "api_key": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 9
+                }
+              },
+              "uncovered_span_bytes": 553
+            },
+            "biometric_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 19,
+                  "fully_covered": 7,
+                  "partially_covered": 21
+                }
+              },
+              "uncovered_span_bytes": 307
+            },
+            "blood_type": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 20
+                }
+              },
+              "uncovered_span_bytes": 90
+            },
+            "credit_card": {
+              "evidence": {
+                "mapped_cvv": {
+                  "exposed": 30,
+                  "fully_covered": 1
+                },
+                "validator_rejected": {
+                  "exposed": 67
+                }
+              },
+              "gap_shapes": {
+                "invalid_luhn": {
+                  "exposed": 67
+                },
+                "short_code": {
+                  "exposed": 30
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 9
+                },
+                "missed": {
+                  "exposed": 97
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 11,
+              "uncovered_span_bytes": 1334,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "evidence": {
+                "mapped_time": {
+                  "exposed": 124
+                }
+              },
+              "gap_shapes": {
+                "clock": {
+                  "exposed": 116
+                },
+                "contains_letters": {
+                  "exposed": 73
+                },
+                "four_digits": {
+                  "exposed": 14
+                },
+                "numeric_separator": {
+                  "exposed": 37
+                },
+                "other": {
+                  "exposed": 34
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 343
+                },
+                "missed": {
+                  "exposed": 274
+                }
+              },
+              "predictions": 346,
+              "uncovered_span_bytes": 2947,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "device_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 7,
+                  "fully_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 186
+            },
+            "domain": {
+              "predictions": 220,
+              "unmatched": {
+                "overlapping": 192,
+                "unannotated": 4
+              }
+            },
+            "education_level": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 69
+                }
+              },
+              "uncovered_span_bytes": 895
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 172
+                },
+                "missed": {
+                  "exposed": 2
+                }
+              },
+              "predictions": 172,
+              "uncovered_span_bytes": 18
+            },
+            "employment_status": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44
+                }
+              },
+              "uncovered_span_bytes": 413
+            },
+            "gender": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 225
+            },
+            "iban": {
+              "evidence": {
+                "mapped_swift_bic": {
+                  "exposed": 23,
+                  "fully_covered": 2
+                }
+              },
+              "outcomes": {
+                "missed": {
+                  "exposed": 23
+                },
+                "wrong_entity": {
+                  "fully_covered": 2
+                }
+              },
+              "predicted_as": {
+                "location": 2
+              },
+              "uncovered_span_bytes": 248
+            },
+            "id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 261,
+                  "fully_covered": 44,
+                  "partially_covered": 12
+                }
+              },
+              "uncovered_span_bytes": 2727
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 25
+                },
+                "missed": {
+                  "exposed": 3
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "person": 1
+              },
+              "predictions": 43,
+              "uncovered_span_bytes": 57
+            },
+            "language": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31
+                }
+              },
+              "uncovered_span_bytes": 217
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 265
+                },
+                "missed": {
+                  "exposed": 121,
+                  "fully_covered": 7
+                },
+                "offset_mismatch": {
+                  "fully_covered": 5,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "fully_covered": 4
+                }
+              },
+              "predicted_as": {
+                "person": 4
+              },
+              "predictions": 352,
+              "uncovered_span_bytes": 1391,
+              "unmatched": {
+                "overlapping": 26,
+                "unannotated": 22
+              }
+            },
+            "mac_address": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24
+                }
+              },
+              "uncovered_span_bytes": 408
+            },
+            "occupation": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 213,
+                  "fully_covered": 7
+                }
+              },
+              "uncovered_span_bytes": 4421
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 13
+                },
+                "missed": {
+                  "exposed": 238
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "person": 1
+              },
+              "predictions": 14,
+              "uncovered_span_bytes": 4686
+            },
+            "password": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 70,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 660
+            },
+            "patient_id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 91,
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 1071
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 7
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 169
+                },
+                "missed": {
+                  "exposed": 72,
+                  "fully_covered": 189
+                },
+                "offset_mismatch": {
+                  "fully_covered": 224
+                },
+                "wrong_entity": {
+                  "fully_covered": 5
+                }
+              },
+              "predicted_as": {
+                "location": 5
+              },
+              "predictions": 466,
+              "uncovered_span_bytes": 447,
+              "unmatched": {
+                "overlapping": 22,
+                "unannotated": 29
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 130
+                },
+                "missed": {
+                  "exposed": 1
+                }
+              },
+              "predictions": 215,
+              "uncovered_span_bytes": 13,
+              "unmatched": {
+                "overlapping": 82,
+                "unannotated": 3
+              }
+            },
+            "political_view": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 30,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 362
+            },
+            "race_ethnicity": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 64
+                }
+              },
+              "uncovered_span_bytes": 396
+            },
+            "religious_belief": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 34,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 336
+            },
+            "secret": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 11,
+                  "partially_covered": 14
+                }
+              },
+              "uncovered_span_bytes": 1774
+            },
+            "sexuality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 16,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 133
+            },
+            "street_address": {
+              "gap_shapes": {
+                "number_then_word": {
+                  "exposed": 45,
+                  "partially_covered": 32
+                },
+                "other": {
+                  "exposed": 2
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 1
+                },
+                "missed": {
+                  "exposed": 47,
+                  "fully_covered": 2
+                },
+                "offset_mismatch": {
+                  "fully_covered": 3,
+                  "partially_covered": 1
+                },
+                "wrong_entity": {
+                  "fully_covered": 10,
+                  "partially_covered": 31
+                }
+              },
+              "predicted_as": {
+                "location": 24,
+                "person": 16,
+                "title": 1
+              },
+              "predictions": 8,
+              "uncovered_span_bytes": 929,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "title": {
+              "predictions": 14,
+              "unmatched": {
+                "overlapping": 5,
+                "unannotated": 8
+              }
+            },
+            "url": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 38
+                },
+                "offset_mismatch": {
+                  "fully_covered": 68,
+                  "partially_covered": 17
+                },
+                "wrong_entity": {
+                  "partially_covered": 42
+                }
+              },
+              "predicted_as": {
+                "domain": 24,
+                "ip_address": 18
+              },
+              "predictions": 123,
+              "uncovered_span_bytes": 1373
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 56
+                }
+              },
+              "predictions": 58,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "username": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 38,
+                  "fully_covered": 34
+                }
+              },
+              "uncovered_span_bytes": 438
+            },
+            "vehicle_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 37,
+                  "fully_covered": 5
+                }
+              },
+              "uncovered_span_bytes": 462
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 26,
+                  "fully_covered": 3
+                }
+              },
+              "uncovered_span_bytes": 130
+            }
+          },
+          "predictions": 2042,
+          "replaced_bytes": 27596,
+          "replaced_bytes_outside_annotations": 1257,
+          "uncovered_bytes": 29755,
+          "unmatched_predictions": 403
+        },
+        "synth_dataset_v2_all": {
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "documents": 1500,
+          "documents_with_uncovered_pii": 633,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1568
+            },
+            "missed": {
+              "exposed": 701,
+              "fully_covered": 10,
+              "partially_covered": 4
+            },
+            "offset_mismatch": {
+              "fully_covered": 146,
+              "partially_covered": 26
+            },
+            "unsupported": {
+              "exposed": 165,
+              "fully_covered": 4,
+              "partially_covered": 2
+            },
+            "wrong_entity": {
+              "fully_covered": 104,
+              "partially_covered": 133
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 74
+                }
+              },
+              "uncovered_span_bytes": 148
+            },
+            "credit_card": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 10
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 126
+                },
+                "missed": {
+                  "exposed": 10
+                }
+              },
+              "predictions": 129,
+              "uncovered_span_bytes": 120,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 18
+                },
+                "four_digits": {
+                  "exposed": 53
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 48
+                },
+                "missed": {
+                  "exposed": 71
+                }
+              },
+              "predictions": 48,
+              "uncovered_span_bytes": 338
+            },
+            "domain": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 7
+                },
+                "offset_mismatch": {
+                  "fully_covered": 30
+                }
+              },
+              "predictions": 37
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 49
+                }
+              },
+              "predictions": 49
+            },
+            "iban": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 15
+                },
+                "missed": {
+                  "exposed": 5
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "credit_card": 1
+              },
+              "predictions": 15,
+              "uncovered_span_bytes": 118
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 14
+                }
+              },
+              "predictions": 14
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 281
+                },
+                "missed": {
+                  "exposed": 81,
+                  "fully_covered": 1
+                },
+                "offset_mismatch": {
+                  "fully_covered": 17,
+                  "partially_covered": 6
+                },
+                "wrong_entity": {
+                  "fully_covered": 22,
+                  "partially_covered": 3
+                }
+              },
+              "predicted_as": {
+                "person": 25
+              },
+              "predictions": 515,
+              "uncovered_span_bytes": 854,
+              "unmatched": {
+                "overlapping": 81,
+                "unannotated": 20
+              }
+            },
+            "nationality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 53,
+                  "fully_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 396
+            },
+            "organization": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 178,
+                  "fully_covered": 2
+                },
+                "wrong_entity": {
+                  "fully_covered": 55,
+                  "partially_covered": 15
+                }
+              },
+              "predicted_as": {
+                "location": 18,
+                "person": 48,
+                "street_address": 4
+              },
+              "uncovered_span_bytes": 2510
+            },
+            "person": {
+              "evidence": {
+                "conflict_filtered": {
+                  "fully_covered": 78
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 660
+                },
+                "missed": {
+                  "exposed": 73,
+                  "fully_covered": 4
+                },
+                "offset_mismatch": {
+                  "fully_covered": 98,
+                  "partially_covered": 8
+                },
+                "wrong_entity": {
+                  "fully_covered": 14
+                }
+              },
+              "predicted_as": {
+                "location": 14
+              },
+              "predictions": 989,
+              "uncovered_span_bytes": 878,
+              "unmatched": {
+                "overlapping": 86,
+                "unannotated": 15
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "exposed": 6,
+                  "partially_covered": 8
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 34
+                },
+                "missed": {
+                  "exposed": 50
+                },
+                "offset_mismatch": {
+                  "partially_covered": 8
+                }
+              },
+              "predictions": 42,
+              "uncovered_span_bytes": 642
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 6,
+                  "partially_covered": 17
+                },
+                "digits_only": {
+                  "exposed": 71
+                },
+                "no_digits": {
+                  "exposed": 1
+                },
+                "number_last": {
+                  "exposed": 40,
+                  "partially_covered": 16
+                },
+                "number_then_word": {
+                  "exposed": 35,
+                  "partially_covered": 54
+                },
+                "other": {
+                  "exposed": 9,
+                  "partially_covered": 18
+                },
+                "postal_or_military": {
+                  "exposed": 13,
+                  "partially_covered": 6
+                },
+                "unit_prefix": {
+                  "exposed": 30,
+                  "partially_covered": 7
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 259
+                },
+                "missed": {
+                  "exposed": 205,
+                  "fully_covered": 2
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 13,
+                  "partially_covered": 114
+                }
+              },
+              "predicted_as": {
+                "location": 78,
+                "person": 49
+              },
+              "predictions": 276,
+              "uncovered_span_bytes": 7525,
+              "unmatched": {
+                "overlapping": 8
+              }
+            },
+            "title": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 59
+                },
+                "missed": {
+                  "exposed": 28,
+                  "fully_covered": 1,
+                  "partially_covered": 4
+                }
+              },
+              "predictions": 61,
+              "uncovered_span_bytes": 556,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "url": {
+              "predictions": 30,
+              "unmatched": {
+                "overlapping": 30
+              }
+            },
+            "us_driver_license": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 40
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 16
+                }
+              },
+              "predictions": 16
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 34,
+                  "fully_covered": 2,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 165
+            }
+          },
+          "predictions": 2221,
+          "replaced_bytes": 26045,
+          "replaced_bytes_outside_annotations": 804,
+          "uncovered_bytes": 14290,
+          "unmatched_predictions": 244
+        }
+      },
+      "runtime": {
+        "backend": "accelerate_cpu",
+        "model": "en_core_web_lg_3_8_0",
+        "workers": 1
+      }
+    },
+    "fast": {
+      "implementation": "deterministic_plus",
+      "requested_entities": [
+        "credit_card",
+        "date_time",
+        "domain",
+        "email",
+        "iban",
+        "ip_address",
+        "location",
+        "organization",
+        "person",
+        "phone",
+        "street_address",
+        "title",
+        "url",
+        "us_ssn"
+      ],
+      "results": {
+        "generated_large_template_heldout": {
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "documents": 648,
+          "documents_with_uncovered_pii": 404,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 918
+            },
+            "missed": {
+              "exposed": 975,
+              "fully_covered": 4,
+              "partially_covered": 9
+            },
+            "offset_mismatch": {
+              "fully_covered": 15,
+              "partially_covered": 25
+            },
+            "unsupported": {
+              "exposed": 4,
+              "fully_covered": 9
+            },
+            "wrong_entity": {
+              "fully_covered": 25
+            }
+          },
+          "per_entity": {
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 15
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 31
+                },
+                "missed": {
+                  "exposed": 15
+                }
+              },
+              "predictions": 31,
+              "uncovered_span_bytes": 103
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 223
+                },
+                "missed": {
+                  "exposed": 162
+                },
+                "offset_mismatch": {
+                  "partially_covered": 14
+                }
+              },
+              "predictions": 243,
+              "uncovered_span_bytes": 1900,
+              "unmatched": {
+                "overlapping": 6
+              }
+            },
+            "organization": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 100,
+                  "fully_covered": 4
+                },
+                "wrong_entity": {
+                  "fully_covered": 15
+                }
+              },
+              "predicted_as": {
+                "person": 10,
+                "street_address": 5
+              },
+              "uncovered_span_bytes": 1408
+            },
+            "person": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 207
+                },
+                "missed": {
+                  "exposed": 267
+                },
+                "offset_mismatch": {
+                  "fully_covered": 13,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "fully_covered": 10
+                }
+              },
+              "predicted_as": {
+                "title": 10
+              },
+              "predictions": 232,
+              "uncovered_span_bytes": 2467
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "partially_covered": 5
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 73
+                },
+                "missed": {
+                  "exposed": 44
+                },
+                "offset_mismatch": {
+                  "partially_covered": 5
+                }
+              },
+              "predictions": 78,
+              "uncovered_span_bytes": 501
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 11,
+                  "partially_covered": 3
+                },
+                "digits_only": {
+                  "exposed": 147
+                },
+                "no_digits": {
+                  "exposed": 12
+                },
+                "number_last": {
+                  "exposed": 62
+                },
+                "number_then_word": {
+                  "exposed": 58,
+                  "partially_covered": 1
+                },
+                "other": {
+                  "exposed": 14
+                },
+                "postal_or_military": {
+                  "exposed": 13
+                },
+                "unit_prefix": {
+                  "exposed": 47,
+                  "partially_covered": 9
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 384
+                },
+                "missed": {
+                  "exposed": 364,
+                  "partially_covered": 9
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 4
+                }
+              },
+              "predictions": 400,
+              "uncovered_span_bytes": 6041,
+              "unmatched": {
+                "overlapping": 5
+              }
+            },
+            "title": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 23
+                }
+              },
+              "predictions": 25,
+              "uncovered_span_bytes": 529,
+              "unmatched": {
+                "overlapping": 15
+              }
+            },
+            "unknown": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "fully_covered": 9
+                }
+              },
+              "uncovered_span_bytes": 16
+            }
+          },
+          "predictions": 1009,
+          "replaced_bytes": 11913,
+          "replaced_bytes_outside_annotations": 21,
+          "uncovered_bytes": 12965,
+          "unmatched_predictions": 26
+        },
+        "nemotron_pii_test_subset_all": {
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "documents": 500,
+          "documents_with_uncovered_pii": 499,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 796
+            },
+            "missed": {
+              "exposed": 1748,
+              "fully_covered": 22
+            },
+            "offset_mismatch": {
+              "fully_covered": 84,
+              "partially_covered": 21
+            },
+            "unsupported": {
+              "exposed": 1246,
+              "fully_covered": 83,
+              "partially_covered": 42
+            },
+            "wrong_entity": {
+              "fully_covered": 1,
+              "partially_covered": 43
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 54,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 108
+            },
+            "api_key": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 9
+                }
+              },
+              "uncovered_span_bytes": 553
+            },
+            "biometric_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 19,
+                  "fully_covered": 1,
+                  "partially_covered": 27
+                }
+              },
+              "uncovered_span_bytes": 331
+            },
+            "blood_type": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 20
+                }
+              },
+              "uncovered_span_bytes": 90
+            },
+            "credit_card": {
+              "evidence": {
+                "mapped_cvv": {
+                  "exposed": 31
+                },
+                "validator_rejected": {
+                  "exposed": 67
+                }
+              },
+              "gap_shapes": {
+                "invalid_luhn": {
+                  "exposed": 67
+                },
+                "short_code": {
+                  "exposed": 31
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 9
+                },
+                "missed": {
+                  "exposed": 98
+                }
+              },
+              "predictions": 11,
+              "uncovered_span_bytes": 1337,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "evidence": {
+                "mapped_time": {
+                  "exposed": 124
+                }
+              },
+              "gap_shapes": {
+                "clock": {
+                  "exposed": 116
+                },
+                "contains_letters": {
+                  "exposed": 73
+                },
+                "four_digits": {
+                  "exposed": 14
+                },
+                "numeric_separator": {
+                  "exposed": 37
+                },
+                "other": {
+                  "exposed": 34
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 343
+                },
+                "missed": {
+                  "exposed": 274
+                }
+              },
+              "predictions": 346,
+              "uncovered_span_bytes": 2947,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "device_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 7,
+                  "fully_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 186
+            },
+            "domain": {
+              "predictions": 220,
+              "unmatched": {
+                "overlapping": 192,
+                "unannotated": 4
+              }
+            },
+            "education_level": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 69
+                }
+              },
+              "uncovered_span_bytes": 895
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 172
+                },
+                "missed": {
+                  "exposed": 2
+                }
+              },
+              "predictions": 172,
+              "uncovered_span_bytes": 18
+            },
+            "employment_status": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44
+                }
+              },
+              "uncovered_span_bytes": 413
+            },
+            "gender": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 44,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 225
+            },
+            "iban": {
+              "evidence": {
+                "mapped_swift_bic": {
+                  "exposed": 25
+                }
+              },
+              "outcomes": {
+                "missed": {
+                  "exposed": 25
+                }
+              },
+              "uncovered_span_bytes": 271
+            },
+            "id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 266,
+                  "fully_covered": 39,
+                  "partially_covered": 12
+                }
+              },
+              "uncovered_span_bytes": 2761
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 25
+                },
+                "missed": {
+                  "exposed": 4
+                }
+              },
+              "predictions": 43,
+              "uncovered_span_bytes": 71
+            },
+            "language": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31
+                }
+              },
+              "uncovered_span_bytes": 217
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 1
+                },
+                "missed": {
+                  "exposed": 400,
+                  "fully_covered": 3
+                }
+              },
+              "predictions": 2,
+              "uncovered_span_bytes": 3581
+            },
+            "mac_address": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24
+                }
+              },
+              "uncovered_span_bytes": 408
+            },
+            "occupation": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 214,
+                  "fully_covered": 6
+                }
+              },
+              "uncovered_span_bytes": 4425
+            },
+            "organization": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 13
+                },
+                "missed": {
+                  "exposed": 239
+                },
+                "offset_mismatch": {
+                  "partially_covered": 1
+                }
+              },
+              "predictions": 14,
+              "uncovered_span_bytes": 4698
+            },
+            "password": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 71
+                }
+              },
+              "uncovered_span_bytes": 664
+            },
+            "patient_id": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 91,
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                }
+              },
+              "uncovered_span_bytes": 1071
+            },
+            "person": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 8
+                },
+                "missed": {
+                  "exposed": 616,
+                  "fully_covered": 19
+                },
+                "offset_mismatch": {
+                  "fully_covered": 15
+                },
+                "wrong_entity": {
+                  "fully_covered": 1
+                }
+              },
+              "predicted_as": {
+                "location": 1
+              },
+              "predictions": 27,
+              "uncovered_span_bytes": 3747,
+              "unmatched": {
+                "unannotated": 4
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 1
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 130
+                },
+                "missed": {
+                  "exposed": 1
+                }
+              },
+              "predictions": 215,
+              "uncovered_span_bytes": 13,
+              "unmatched": {
+                "overlapping": 82,
+                "unannotated": 3
+              }
+            },
+            "political_view": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 31
+                }
+              },
+              "uncovered_span_bytes": 374
+            },
+            "race_ethnicity": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 64
+                }
+              },
+              "uncovered_span_bytes": 396
+            },
+            "religious_belief": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 35
+                }
+              },
+              "uncovered_span_bytes": 345
+            },
+            "secret": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 24,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 1944
+            },
+            "sexuality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 17
+                }
+              },
+              "uncovered_span_bytes": 142
+            },
+            "street_address": {
+              "gap_shapes": {
+                "number_then_word": {
+                  "exposed": 86,
+                  "partially_covered": 3
+                },
+                "other": {
+                  "exposed": 3
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 1
+                },
+                "missed": {
+                  "exposed": 89
+                },
+                "offset_mismatch": {
+                  "fully_covered": 2,
+                  "partially_covered": 2
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "title": 1
+              },
+              "predictions": 8,
+              "uncovered_span_bytes": 1532,
+              "unmatched": {
+                "overlapping": 3
+              }
+            },
+            "title": {
+              "predictions": 14,
+              "unmatched": {
+                "overlapping": 5,
+                "unannotated": 8
+              }
+            },
+            "url": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 38
+                },
+                "offset_mismatch": {
+                  "fully_covered": 67,
+                  "partially_covered": 18
+                },
+                "wrong_entity": {
+                  "partially_covered": 42
+                }
+              },
+              "predicted_as": {
+                "domain": 24,
+                "ip_address": 18
+              },
+              "predictions": 123,
+              "uncovered_span_bytes": 1432
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 56
+                }
+              },
+              "predictions": 58,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "username": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 42,
+                  "fully_covered": 30
+                }
+              },
+              "uncovered_span_bytes": 481
+            },
+            "vehicle_identifier": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 42
+                }
+              },
+              "uncovered_span_bytes": 518
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 28,
+                  "fully_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 140
+            }
+          },
+          "predictions": 1253,
+          "replaced_bytes": 20310,
+          "replaced_bytes_outside_annotations": 550,
+          "uncovered_bytes": 36334,
+          "unmatched_predictions": 308
+        },
+        "synth_dataset_v2_all": {
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "documents": 1500,
+          "documents_with_uncovered_pii": 878,
+          "outcomes": {
+            "exact": {
+              "fully_covered": 1137
+            },
+            "missed": {
+              "exposed": 1470,
+              "fully_covered": 1,
+              "partially_covered": 4
+            },
+            "offset_mismatch": {
+              "fully_covered": 36,
+              "partially_covered": 32
+            },
+            "unsupported": {
+              "exposed": 168,
+              "fully_covered": 1,
+              "partially_covered": 2
+            },
+            "wrong_entity": {
+              "fully_covered": 11,
+              "partially_covered": 1
+            }
+          },
+          "per_entity": {
+            "age": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 74
+                }
+              },
+              "uncovered_span_bytes": 148
+            },
+            "credit_card": {
+              "gap_shapes": {
+                "other": {
+                  "exposed": 10
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 126
+                },
+                "missed": {
+                  "exposed": 10
+                }
+              },
+              "predictions": 129,
+              "uncovered_span_bytes": 120,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "date_time": {
+              "gap_shapes": {
+                "contains_letters": {
+                  "exposed": 18
+                },
+                "four_digits": {
+                  "exposed": 53
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 48
+                },
+                "missed": {
+                  "exposed": 71
+                }
+              },
+              "predictions": 48,
+              "uncovered_span_bytes": 338
+            },
+            "domain": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 7
+                },
+                "offset_mismatch": {
+                  "fully_covered": 30
+                }
+              },
+              "predictions": 37
+            },
+            "email": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 49
+                }
+              },
+              "predictions": 49
+            },
+            "iban": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 15
+                },
+                "missed": {
+                  "exposed": 5
+                },
+                "wrong_entity": {
+                  "partially_covered": 1
+                }
+              },
+              "predicted_as": {
+                "credit_card": 1
+              },
+              "predictions": 15,
+              "uncovered_span_bytes": 118
+            },
+            "ip_address": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 14
+                }
+              },
+              "predictions": 14
+            },
+            "location": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 156
+                },
+                "missed": {
+                  "exposed": 246
+                },
+                "offset_mismatch": {
+                  "partially_covered": 9
+                }
+              },
+              "predictions": 169,
+              "uncovered_span_bytes": 2317,
+              "unmatched": {
+                "overlapping": 4
+              }
+            },
+            "nationality": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 55
+                }
+              },
+              "uncovered_span_bytes": 413
+            },
+            "organization": {
+              "outcomes": {
+                "missed": {
+                  "exposed": 239
+                },
+                "wrong_entity": {
+                  "fully_covered": 11
+                }
+              },
+              "predicted_as": {
+                "person": 6,
+                "street_address": 5
+              },
+              "uncovered_span_bytes": 3204
+            },
+            "person": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 354
+                },
+                "missed": {
+                  "exposed": 487
+                },
+                "offset_mismatch": {
+                  "fully_covered": 5,
+                  "partially_covered": 11
+                }
+              },
+              "predictions": 378,
+              "uncovered_span_bytes": 5639,
+              "unmatched": {
+                "unannotated": 2
+              }
+            },
+            "phone": {
+              "gap_shapes": {
+                "international_prefix": {
+                  "exposed": 6,
+                  "partially_covered": 8
+                },
+                "other": {
+                  "exposed": 22
+                },
+                "short": {
+                  "exposed": 22
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 34
+                },
+                "missed": {
+                  "exposed": 50
+                },
+                "offset_mismatch": {
+                  "partially_covered": 8
+                }
+              },
+              "predictions": 42,
+              "uncovered_span_bytes": 642
+            },
+            "street_address": {
+              "gap_shapes": {
+                "comma_or_newline": {
+                  "exposed": 22,
+                  "partially_covered": 1
+                },
+                "digits_only": {
+                  "exposed": 73
+                },
+                "no_digits": {
+                  "exposed": 9
+                },
+                "number_last": {
+                  "exposed": 60
+                },
+                "number_then_word": {
+                  "exposed": 87,
+                  "partially_covered": 3
+                },
+                "other": {
+                  "exposed": 27
+                },
+                "postal_or_military": {
+                  "exposed": 19
+                },
+                "unit_prefix": {
+                  "exposed": 33,
+                  "partially_covered": 4
+                }
+              },
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 259
+                },
+                "missed": {
+                  "exposed": 330,
+                  "partially_covered": 4
+                },
+                "offset_mismatch": {
+                  "fully_covered": 1,
+                  "partially_covered": 4
+                }
+              },
+              "predictions": 276,
+              "uncovered_span_bytes": 9424,
+              "unmatched": {
+                "overlapping": 7
+              }
+            },
+            "title": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 59
+                },
+                "missed": {
+                  "exposed": 32,
+                  "fully_covered": 1
+                }
+              },
+              "predictions": 61,
+              "uncovered_span_bytes": 583,
+              "unmatched": {
+                "overlapping": 2
+              }
+            },
+            "url": {
+              "predictions": 30,
+              "unmatched": {
+                "overlapping": 30
+              }
+            },
+            "us_driver_license": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 4,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 40
+            },
+            "us_ssn": {
+              "outcomes": {
+                "exact": {
+                  "fully_covered": 16
+                }
+              },
+              "predictions": 16
+            },
+            "zip_code": {
+              "outcomes": {
+                "unsupported": {
+                  "exposed": 35,
+                  "fully_covered": 1,
+                  "partially_covered": 1
+                }
+              },
+              "uncovered_span_bytes": 170
+            }
+          },
+          "predictions": 1264,
+          "replaced_bytes": 16387,
+          "replaced_bytes_outside_annotations": 12,
+          "uncovered_bytes": 23156,
+          "unmatched_predictions": 47
+        }
+      },
+      "runtime": {
+        "backend": "beam",
+        "device": "cpu"
+      }
+    }
+  },
+  "protocol": "detection_error_analysis_v1",
+  "schema_version": 1,
+  "source_revision": "6521ef944ea82f47909f203d71a19e72e3a20ae0"
+}
