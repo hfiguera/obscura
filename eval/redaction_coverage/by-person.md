@@ -65,3 +65,36 @@ examples and left all 12 organizations untouched. Default redaction masked
 all 24 names. In “Signed by Jordan Bank, MD.”, the three model-backed
 profiles independently labeled “MD” as a location and masked it on both
 revisions. The byline rule itself stops at the comma.
+
+## Multiline bylines and operator isolation
+
+On the frozen selections, the 27 author matches and 14 organization matches
+from `bf159d1` (PR #41) all stayed on one line. We therefore checked operator
+inputs separately with synthetic multiline bylines and the four live stable
+profiles.
+
+Before the change, each profile included text from the next line in the
+person-only callback on all 24 examples with a following field, email or
+company. With default redaction an overlap with an email could also prevent
+the author callback from running.
+
+After the change each profile passed the following checks.
+
+- 37 byline examples, including LF, indented CRLF, wrapped names, credentials,
+  contact fields and company affiliations. We checked the exact callback
+  inputs with default and person-only redaction. A second person detected
+  in a labeled field could be handled separately.
+- 28 email examples using 14 addresses and two line endings, also tested
+  with both entity selections. No email content reached a person callback.
+  This included an Efficient prediction that combined the author and an
+  entire email in one person span.
+- 12 vault configurations using two email addresses, two line endings and
+  three conflict policies. Plain text and structured input produced the
+  same tokens. Looking up each token in its assigned vault returned exactly
+  the author or the email address.
+
+The full 2,648-document comparison retained the PR #41 results for all four
+profiles in the table above. All person-only predictions matched the
+baseline byte for byte. These checks cover the tested layouts and validated
+email syntax. They cannot establish the correct boundary for every unlabeled
+line of free text.

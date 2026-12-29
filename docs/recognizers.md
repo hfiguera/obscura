@@ -37,6 +37,23 @@ In “by Maya Patel, Company Secretary”, the comma separates the job title
 from the name. A credential after a comma also stays outside the person
 span. Model predictions are independent of these rules.
 
+An author's name can wrap across lines. In the following example, the
+person operator receives only the first and last name, including the line
+break between them.
+
+```text
+Written by Maya
+Patel
+North Ridge Bank
+Email: Alex@example.com
+```
+
+The stable profiles treat a standalone organization with a recognized
+suffix immediately after an author as a separate affiliation. The default
+operators mask the author, organization and email separately. With
+`entities: [:person]`, a validated email on the next line stays outside
+the author span even when a model combines the two.
+
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain
 matches in generated "posted photo" text when both entities are requested.
 

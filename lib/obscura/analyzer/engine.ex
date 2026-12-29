@@ -509,7 +509,11 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp post_process(results, text, options) do
-    filtered = results |> filter_and_enhance(text, options) |> Fields.mark_mixed(text)
+    filtered =
+      results
+      |> Fields.isolate_byline_emails(text)
+      |> filter_and_enhance(text, options)
+      |> Fields.mark_mixed(text)
 
     resolved =
       StageDiagnostics.measure(:conflict_resolution, fn ->

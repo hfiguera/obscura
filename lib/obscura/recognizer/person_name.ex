@@ -106,7 +106,6 @@ defmodule Obscura.Recognizer.PersonName do
         capture_results(text, @postal_block_name, :postal_block, opts) ++
         huge_fan_results(text, opts) ++
         capture_results(text, @listed_subject, :listed_subject, opts) ++
-        by_person_results(text, opts) ++
         capture_results(text, @my_name, :my_name, opts) ++
         capture_results(text, @called_name, :called_name, opts) ++
         capture_results(text, @partner_name, :partner_name, opts) ++
@@ -138,11 +137,6 @@ defmodule Obscura.Recognizer.PersonName do
     else
       []
     end
-  end
-
-  defp by_person_results(text, opts) do
-    for span <- Organization.by_names(text, :person, opts),
-        do: result(text, span, :by_person, opts)
   end
 
   defp account_address_results(text, opts) do
@@ -199,6 +193,9 @@ defmodule Obscura.Recognizer.PersonName do
           ],
           [_, capture] <- Regex.scan(regex, text, return: :index),
           do: {pattern, capture}
+
+    bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
+    matches = matches ++ bylines
 
     emails =
       if matches != [] and String.contains?(text, "@") do
