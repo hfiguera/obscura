@@ -22,7 +22,7 @@ recognizer configuration and is not enabled by default.
 
 The stable profiles share these conservative recognizers.
 
-- Presidio-style date formats, including ISO timestamps, timezone timestamps, slash/dash/dot dates, and abbreviated month dates.
+- Calendar dates, ISO timestamps and clock times with explicit markers or nearby context.
 - Explicit address contexts such as contact blocks, return-address requests, restaurant-address sentences, and moved/lived-at address prompts.
 - High-confidence person and location contexts where the surrounding words make boundaries clear.
 - Organization names after “by” with a recognized business, institution or legal suffix.
@@ -53,6 +53,26 @@ suffix immediately after an author as a separate affiliation. The default
 operators mask the author, organization and email separately. With
 `entities: [:person]`, a validated email on the next line stays outside
 the author span even when a model combines the two.
+
+## Dates and times
+
+All four stable profiles support `:date_time`. The recognizer checks
+calendar validity, including leap years. Slash and dash dates with a
+four-digit year can be month-first or day-first. The recognizer redacts
+the matched text without interpreting an ambiguous date for the caller.
+It also handles English month names such as `29 February 2024` and
+`Feb 29, 2024`. An ISO timestamp such as `2024-02-29T09:15:03.125` stays
+in one span, including a trailing `Z` or numeric offset when present.
+
+Compact dates need a cue such as `DOB: 20240229`. A single unmarked
+clock needs a nearby word such as `time`, `at` or `until` on the same line.
+Explicit markers and ranges such as `9:15 AM`, `14:00 UTC` and
+`09:00–17:00` work without a label. The cue stays outside the replacement
+and outside any callback or vault value.
+
+Bare years, unlabeled eight-digit numbers and isolated `HH:MM` values
+do not trigger this rule. The recognizer skips standard HTTP cookie
+expiry attributes. Use a separate policy to protect cookie values.
 
 ## Person and contact boundaries
 
