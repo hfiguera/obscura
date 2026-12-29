@@ -95,6 +95,14 @@ better on generated/synth phone F1. The complete exact, IoU, count, per-entity,
 repetition, environment, and artifact evidence is in
 `eval/authoritative/manifest.json` and `eval/authoritative/comparisons/`.
 
+## Release evaluation
+
+The [v0.3.0 readiness assessment](../eval/release_candidate/README.md)
+compares v0.2.0 and PR #50 main on all four stable profiles. It measures
+default redaction and exact matches on a fresh synthetic English sample
+alongside development and latency checks. Its labels and sampling differ
+from the Presidio matrix above.
+
 ## Regression Policy
 
 - Deterministic fixtures and operator outputs are blocking exact contracts.
