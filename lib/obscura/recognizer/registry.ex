@@ -4,6 +4,8 @@ defmodule Obscura.Recognizer.Registry do
   """
 
   alias Obscura.Recognizer.DenyList
+  alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Organization
   alias Obscura.Recognizer.PatternDefinition
 
   @recognizers %{
@@ -17,6 +19,7 @@ defmodule Obscura.Recognizer.Registry do
     domain: Obscura.Recognizer.Domain,
     date_time: Obscura.Recognizer.DateTime,
     person: Obscura.Recognizer.PersonName,
+    organization: Organization,
     location: Obscura.Recognizer.Location,
     street_address: Obscura.Recognizer.Address,
     title: Obscura.Recognizer.Title
@@ -41,6 +44,15 @@ defmodule Obscura.Recognizer.Registry do
       recognizers =
         built_ins_for_entities(entities, built_ins?) ++
           custom_recognizers ++ deny_recognizers(deny_lists)
+
+      # Keep unsupported organization requests explicit outside the byline
+      # profiles. Custom and model recognizers can still supply this entity.
+      recognizers =
+        if opts[:profile] && !Deterministic.enabled?(opts, :organization) do
+          Enum.reject(recognizers, &(&1 == Organization))
+        else
+          recognizers
+        end
 
       supported = Enum.flat_map(recognizers, &supported_entities/1)
       unsupported = Enum.reject(entities, &(&1 in supported))

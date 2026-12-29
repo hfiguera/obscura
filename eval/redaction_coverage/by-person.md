@@ -1,0 +1,39 @@
+# Person and organization matches after “by”
+
+Compared with `6be64ce`, each stable profile made 14 fewer incorrect person
+predictions. All 14 overlapped company annotations in the Nemotron selection.
+Each profile kept the same exact person matches and the same default
+redaction ranges across the 37 documents that triggered the original rule.
+
+## Results
+
+The [frozen selections](README.md#method) contain 2,648 documents, 2,015
+person annotations and 8,933 annotations overall. The first three counts
+in each row were unchanged.
+
+| Profile | Exact person matches (recall) | Person spans fully redacted | All spans fully redacted | Strict precision, eight entities |
+| --- | ---: | ---: | ---: | ---: |
+| `:fast` | 567 (28.14%) | 630 | 3,141 | 82.39% → 82.96% |
+| `:efficient` | 1,232 (61.14%) | 1,828 | 4,998 | 64.32% → 64.53% |
+| `:balanced` | 1,427 (70.82%) | 1,832 | 5,220 | 75.26% → 75.53% |
+| `:accurate` | 1,427 (70.82%) | 1,832 | 5,239 | 75.10% → 75.36% |
+
+## Method and limits
+
+- For exact person recall, call `Obscura.analyze/2` with `entities: [:person]`
+  on every document and compare both byte offsets with the person annotations.
+  The baseline replay used the original `PersonName` module. Each profile
+  matched exactly the same person annotations before and after the change.
+- For coverage and precision, run the [coverage runner](run.exs) with
+  `--with-precision`. The default redaction pass includes organizations in
+  all four profiles after this change. The separate precision pass requests
+  the same eight entities on both revisions and excludes organizations.
+  Strict precision divides pooled exact matches by all predictions.
+- In a separate check with 12 invented author names and 12 business or
+  institution names after “by”, each profile retained all 12 authors.
+  Company matches labeled as people fell from 12 to zero per profile.
+  Default redaction masked all 24 names after the change.
+
+These results address the [observed company matches](hybrid-comparison.md).
+The suffix rule can still miss organizations without a recognized ending,
+and a surname can coincide with a suffix. Model predictions are independent.

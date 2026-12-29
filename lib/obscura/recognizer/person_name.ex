@@ -13,6 +13,7 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Email
   alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Organization
   alias Obscura.Recognizer.Postal
 
   # A colon can introduce dialogue after a wrapped surname. Only treat
@@ -57,7 +58,6 @@ defmodule Obscura.Recognizer.PersonName do
   @postal_block_name ~r/\A(?![^\n]*address:)([^\n]+)\n\n\s*\d+\s+/iu
   @huge_fan ~r/\b([A-Z][\p{L}'-]+)\s+was a huge\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,2})\s+fan\b/u
   @listed_subject ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+listed\b/u
-  @by_person ~r/\bby\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2}(?:\s+MD)?)\b/u
   @my_name ~r/\bMy name is\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})(?=\s+but\b|[,.])/u
   @called_name ~r/\bcalls me\s+([A-Z][\p{L}'-]+)\b/u
   @partner_name ~r/\bpartner's name\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\b/u
@@ -106,7 +106,7 @@ defmodule Obscura.Recognizer.PersonName do
         capture_results(text, @postal_block_name, :postal_block, opts) ++
         huge_fan_results(text, opts) ++
         capture_results(text, @listed_subject, :listed_subject, opts) ++
-        capture_results(text, @by_person, :by_person, opts) ++
+        by_person_results(text, opts) ++
         capture_results(text, @my_name, :my_name, opts) ++
         capture_results(text, @called_name, :called_name, opts) ++
         capture_results(text, @partner_name, :partner_name, opts) ++
@@ -138,6 +138,11 @@ defmodule Obscura.Recognizer.PersonName do
     else
       []
     end
+  end
+
+  defp by_person_results(text, opts) do
+    for span <- Organization.by_names(text, :person, opts),
+        do: result(text, span, :by_person, opts)
   end
 
   defp account_address_results(text, opts) do

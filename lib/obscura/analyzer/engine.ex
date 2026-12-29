@@ -42,12 +42,7 @@ defmodule Obscura.Analyzer.Engine do
          {:ok, opts} <- Profile.configure_options(opts),
          {:ok, options} <- Options.new(opts),
          {:ok, options} <- maybe_detect_language(text, options),
-         {:ok, recognizers} <-
-           Registry.fetch(options.entities,
-             recognizers: options.recognizers,
-             deny_lists: options.deny_lists,
-             built_ins: options.built_ins
-           ),
+         {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, artifacts} <- artifacts_for_text(text, options),
          options = %{options | nlp_artifacts: artifacts},
          {:ok, raw_results} <-
@@ -88,12 +83,7 @@ defmodule Obscura.Analyzer.Engine do
     with :ok <- validate_texts(texts),
          {:ok, opts} <- Profile.configure_options(opts),
          {:ok, options} <- Options.new(opts),
-         {:ok, recognizers} <-
-           Registry.fetch(options.entities,
-             recognizers: options.recognizers,
-             deny_lists: options.deny_lists,
-             built_ins: options.built_ins
-           ),
+         {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, results} <- analyze_many_by_language(texts, options, recognizers) do
       Telemetry.execute(
         options.telemetry,
@@ -111,6 +101,16 @@ defmodule Obscura.Analyzer.Engine do
 
       {:ok, results}
     end
+  end
+
+  defp fetch_recognizers(options) do
+    Registry.fetch(options.entities,
+      profile: options.profile,
+      requested_profile: options.requested_profile,
+      recognizers: options.recognizers,
+      deny_lists: options.deny_lists,
+      built_ins: options.built_ins
+    )
   end
 
   defp validate_texts(texts) do

@@ -25,7 +25,14 @@ The stable profiles share these conservative recognizers.
 - Presidio-style date formats, including ISO timestamps, timezone timestamps, slash/dash/dot dates, and abbreviated month dates.
 - Explicit address contexts such as contact blocks, return-address requests, restaurant-address sentences, and moved/lived-at address prompts.
 - High-confidence person and location contexts where the surrounding words make boundaries clear.
+- Organization names after “by” with a recognized business, institution or legal suffix.
 - Honorifics and local phone formats near contact terms.
+
+The byline rules choose one label per match. For example, “by North Ridge
+Bank” uses the `:organization` operator and “by Jordan Banks” uses the
+`:person` operator. An exact suffix can also be a surname. A credential
+such as “MD” helps disambiguate “by Riley Bank MD”. Model predictions
+are independent of these rules.
 
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain
 matches in generated "posted photo" text when both entities are requested.

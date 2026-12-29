@@ -176,12 +176,10 @@ defmodule Obscura.Eval.EntityMapping do
   end
 
   @doc """
-  Returns the extended deterministic entities and the NER organization label.
+  Returns the shared extended entity set used by the hybrid NER profiles.
   """
   @spec hybrid_ner_plus_supported_entities() :: [atom()]
-  def hybrid_ner_plus_supported_entities do
-    Enum.sort([:organization | deterministic_plus_supported_entities()])
-  end
+  def hybrid_ner_plus_supported_entities, do: deterministic_plus_supported_entities()
 
   @doc """
   Returns hybrid deterministic plus GLiNER Ortex entities.
@@ -239,7 +237,7 @@ defmodule Obscura.Eval.EntityMapping do
   """
   @spec hybrid_ner_ortex_piiranha_supported_entities() :: [atom()]
   def hybrid_ner_ortex_piiranha_supported_entities do
-    deterministic_plus_supported_entities()
+    deterministic_base_supported_entities()
   end
 
   @doc """
@@ -247,6 +245,11 @@ defmodule Obscura.Eval.EntityMapping do
   """
   @spec deterministic_plus_supported_entities() :: [atom()]
   def deterministic_plus_supported_entities do
+    Enum.sort([:organization | deterministic_base_supported_entities()])
+  end
+
+  @doc false
+  def deterministic_base_supported_entities do
     (phase_0_supported_entities() ++ [:date_time, :location, :person, :street_address, :title])
     |> Enum.uniq()
     |> Enum.sort()
@@ -265,7 +268,7 @@ defmodule Obscura.Eval.EntityMapping do
   """
   @spec supported?(atom(), atom()) :: boolean()
   def supported?(entity, :regex_only), do: entity in phase_0_supported_entities()
-  def supported?(entity, :spacy_cpu), do: entity in deterministic_plus_supported_entities()
+  def supported?(entity, :spacy_cpu), do: entity in deterministic_base_supported_entities()
   def supported?(entity, :efficient), do: entity in deterministic_plus_supported_entities()
   def supported?(entity, :context), do: supported?(entity, :regex_only)
   def supported?(entity, :llm_safe), do: supported?(entity, :regex_only)
