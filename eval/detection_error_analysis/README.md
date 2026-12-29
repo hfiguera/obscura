@@ -6,8 +6,9 @@ purpose is to identify which recognition changes could protect more source
 text and which would mainly change labels or boundaries. These are synthetic
 benchmarks. A count of gaps does not estimate risk in a particular deployment.
 
-The [street address comparison](street-addresses.md) measures the first
-recognizer change against this baseline.
+The [street address comparison](street-addresses.md) measures PR #46
+against this baseline. The [phone comparison](phones.md) measures the
+next change against PR #46.
 
 ## Findings on the PR #44 baseline
 

@@ -110,6 +110,24 @@ matches in generated "posted photo" text when both entities are requested.
 
 These additions are intentionally narrow. They improve supported Presidio-Research compatibility without making broad arbitrary name, organization, location, or free-form address regexes the default strategy.
 
+## Phone numbers
+
+The four stable profiles recognize international formats such as
+`+44 (0)20 7123 4567` and `001-415-555-0132`. A recognized dialing prefix
+and an extension such as `ext. 42` belong to the same phone span. A mask
+that keeps the last digits therefore keeps digits from the extension.
+
+Short local numbers need stronger evidence. For example, `Call me on
+555-0132` and a contact line reading `555-0132 office` qualify, while
+`Order 555-0132` and a bare `555-0132` do not. The new formats match
+groups on one line. A field label may appear on the preceding line.
+Labels, separators between fields and adjacent credentials stay outside
+the phone operator's input.
+
+These are format checks. They do not verify that a phone number is
+assigned or dialable. The new rules leave the `:regex_only` profile and
+caller-supplied validators unchanged.
+
 ## Optional Phone Parser
 
 The default phone recognizer remains dependency-light. For stronger international validation, callers can opt into `ex_phone_number` through the parser adapter:
@@ -127,7 +145,7 @@ The dependency is optional:
 {:ex_phone_number, "~> 0.4.12", optional: true}
 ```
 
-Parser-backed candidate scanning is enabled only when `:phone_parser` or `:phone_validator` is configured. Without that option, the existing deterministic phone recognizer path is unchanged.
+Parser-backed candidate scanning is enabled only when `:phone_parser` or `:phone_validator` is configured. Without that option, stable profiles use the deterministic formats above.
 
 The parser scan skips numeric timestamps such as `2026-06-07 14:35:00`
 before calling the validator. Phone-only redaction preserves the timestamp

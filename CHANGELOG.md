@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Redact more international phone numbers, including dialing prefixes
+  and extensions. Recognize additional local formats next to phone labels
+  or call instructions in all four stable profiles.
+
 - Recognize more numbered streets, units, ZIP codes and postal boxes in
   all four stable profiles. Keep new address components separate from
   neighboring fields and preserve existing callback and vault boundaries.

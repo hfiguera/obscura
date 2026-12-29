@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.Phone do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
+  alias Obscura.Recognizer.Phone.Formats
   alias Obscura.Recognizer.SpanHelpers
 
   @patterns [
@@ -27,6 +28,14 @@ defmodule Obscura.Recognizer.Phone do
     {:generated_spaced_10, ~r/(?<!\d)\d{3}\s\d{3}\s\d{2}\s\d{2}(?!\d)/},
     {:generated_spaced_12, ~r/(?<!\d)\d{2}\s\d{3}\s\d{3}\s\d{4}(?!\d)/}
   ]
+
+  # Seven-digit numbers require an immediate cue in the deterministic path.
+  # Preserve the original candidates for caller-supplied validators.
+  @deterministic_patterns Keyword.delete(@patterns, :generated_local_7)
+
+  # All deterministic formats contain at least seven digits separated
+  # only by phone punctuation or whitespace. Skip the scans on prose.
+  @phone_run ~r/[0-9](?:[.()\s-]*[0-9]){6}/
 
   # The phone scan stops at a colon, so a validator would see only the date
   # and hour. Skip the whole timestamp and resume scanning after the clock.
@@ -57,22 +66,36 @@ defmodule Obscura.Recognizer.Phone do
 
   @impl true
   def analyze(text, opts) do
-    (pattern_results(text, opts) ++ parser_candidate_results(text, opts))
-    |> SpanHelpers.prefer_longest()
-  end
+    parser? = parser_configured?(opts)
 
-  defp pattern_results(text, opts) do
-    Enum.flat_map(@patterns, fn {pattern, regex} ->
-      scan(text, regex, pattern, 0.75, opts)
-    end)
-  end
-
-  defp parser_candidate_results(text, opts) do
-    if parser_configured?(opts) do
-      scan(text, @parser_candidate, :parser_candidate, 0.8, opts)
+    if parser? or Regex.match?(@phone_run, text) do
+      patterns = if parser?, do: @patterns, else: @deterministic_patterns
+      base = pattern_results(text, opts, patterns)
+      SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
     else
       []
     end
+  end
+
+  defp extra_results(text, opts, true),
+    do: scan(text, @parser_candidate, :parser_candidate, 0.8, opts)
+
+  defp extra_results(text, opts, false) do
+    if Deterministic.enabled?(opts, :phone) do
+      local =
+        scan(text, Formats.national(), :local_phone, 0.75, opts)
+        |> Enum.filter(&Formats.context?(text, &1))
+
+      scan(text, Formats.complete(), :complete_phone, 0.75, opts) ++ local
+    else
+      []
+    end
+  end
+
+  defp pattern_results(text, opts, patterns) do
+    Enum.flat_map(patterns, fn {pattern, regex} ->
+      scan(text, regex, pattern, 0.75, opts)
+    end)
   end
 
   defp scan(text, regex, pattern, score, opts) do
@@ -85,7 +108,7 @@ defmodule Obscura.Recognizer.Phone do
       explain: Keyword.get(opts, :explain, false),
       include_text: Keyword.get(opts, :include_text, true),
       allow_list: Keyword.get(opts, :allow_list),
-      validate: &validate(&1, opts)
+      validate: &validate(&1, pattern, opts)
     )
     |> maybe_keep_parser_candidates(text, pattern, opts)
     |> maybe_keep_contextual_generated_phone(text, pattern, opts)
@@ -194,7 +217,13 @@ defmodule Obscura.Recognizer.Phone do
       not is_nil(Keyword.get(opts, :phone_validator))
   end
 
-  defp validate(value, opts) do
+  defp validate(value, pattern, _opts) when pattern in [:complete_phone, :local_phone] do
+    digits = value |> Formats.without_extension() |> normalized_phone_digits()
+
+    validate_digits(digits, 7..15, %{})
+  end
+
+  defp validate(value, _pattern, opts) do
     with :ok <- reject_obvious_phone_junk(value) do
       if date_like?(value) do
         {:error, :date_like_phone_candidate}
@@ -228,7 +257,7 @@ defmodule Obscura.Recognizer.Phone do
     cond do
       byte_size(digits) < 7 -> {:error, :too_short_phone_candidate}
       repeated_digits?(digits) -> {:error, :repeated_digits}
-      sequential_digits?(digits) -> {:error, :sequential_digits}
+      byte_size(digits) >= 8 and sequential_digits?(digits) -> {:error, :sequential_digits}
       true -> :ok
     end
   end
@@ -274,14 +303,28 @@ defmodule Obscura.Recognizer.Phone do
   defp parser_result(_other), do: {:error, :invalid_parser_result}
 
   defp deterministic_validate(value) do
-    digits = normalized_phone_digits(value)
+    validate_digits(normalized_phone_digits(value), [8, 9, 10, 12], %{country: :us})
+  end
 
-    area = String.slice(digits, 0, 3)
-    exchange = String.slice(digits, 3, 3)
+  defp validate_digits(digits, lengths, metadata) do
+    cond do
+      byte_size(digits) not in lengths ->
+        {:error, :invalid_length}
 
-    case deterministic_phone_error(digits, area, exchange) do
-      nil -> {:ok, %{country: :us, context_words: ["phone", "mobile", "tel", "call"]}}
-      reason -> {:error, reason}
+      repeated_digits?(digits) ->
+        {:error, :repeated_digits}
+
+      sequential_digits?(digits) ->
+        {:error, :sequential_digits}
+
+      match?(<<"000", _::binary>>, digits) ->
+        {:error, :invalid_area}
+
+      byte_size(digits) > 7 and match?(<<_::binary-size(3), "000", _::binary>>, digits) ->
+        {:error, :invalid_exchange}
+
+      true ->
+        {:ok, Map.put(metadata, :context_words, ["phone", "mobile", "tel", "call"])}
     end
   end
 
@@ -297,17 +340,6 @@ defmodule Obscura.Recognizer.Phone do
   defp trim_country_prefix("1" <> rest = digits) when byte_size(digits) == 11, do: rest
   defp trim_country_prefix(digits), do: digits
 
-  defp deterministic_phone_error(digits, area, exchange) do
-    cond do
-      String.length(digits) not in [8, 9, 10, 12] -> :invalid_length
-      repeated_digits?(digits) -> :repeated_digits
-      area in ["000"] -> :invalid_area
-      exchange in ["000"] -> :invalid_exchange
-      digits == "0000000000" -> :invalid_number
-      true -> nil
-    end
-  end
-
   defp repeated_digits?(digits) do
     unique_digit_count =
       digits
@@ -318,9 +350,7 @@ defmodule Obscura.Recognizer.Phone do
     unique_digit_count == 1
   end
 
-  defp sequential_digits?(digits) when byte_size(digits) >= 8 do
-    digits in ["12345678", "123456789", "1234567890", "98765432", "987654321", "9876543210"]
+  defp sequential_digits?(digits) do
+    digits in ~w(1234567 7654321 9876543 12345678 123456789 1234567890 98765432 987654321 9876543210)
   end
-
-  defp sequential_digits?(_digits), do: false
 end
