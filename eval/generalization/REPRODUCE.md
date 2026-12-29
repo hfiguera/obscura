@@ -90,3 +90,54 @@ for full coverage even if the prediction has the expected label. A different
 entity can cover the entire value, so exact detection and full coverage can
 disagree. Per-label losses can overlap. Use the union-based profile counts
 when reporting total bytes.
+
+## Optional diagnosis after scoring
+
+Run the following on the private files to reproduce the hybrid excess
+partition and the types of tag predictions covering losses. It prints
+only aggregate counts. These checks explain the outcome without changing
+the protocol or the run files.
+
+```sh
+PYTHONPATH="$audit" python3 -B - "$work" <<'PY'
+import json, sys
+from collections import Counter
+from pathlib import Path
+from audit import PROFILES, VERSIONS, covered, load_sample, validate_run
+from excess import breakdown
+
+work = Path(sys.argv[1])
+samples = load_sample(work / "sample.json")
+tag, main = [validate_run(json.loads((work / f"{v}.json").read_bytes()), v) for v in VERSIONS]
+for key in ("gretel", "urchade"):
+    rows = samples[key]
+    for profile in PROFILES:
+        old, new = tag[profile][key], main[profile][key]
+        if profile in ("balanced", "accurate"):
+            print(key, profile, breakdown(rows, old, new))
+        losses = Counter()
+        for (text, spans), (pred, a), (_, b) in zip(rows, old, new, strict=True):
+            size = len(text.encode())
+            gold = covered(((i, j) for _, i, j in spans), size)
+            lost = (covered(a, size) - covered(b, size)) & gold
+            for pos in lost:
+                labels = {k for k, i, j in pred if i <= pos < j}
+                losses[tuple(sorted(labels))] += 1
+        print(key, profile, losses)
+PY
+```
+
+For the local diagnostic trials, retain only documents with losses and
+use the same prepared runtime on main. Run default analysis and redaction
+first. For the Fast and Efficient IPv4 loss, replace the single period
+following that gold span with one space, preserving byte positions, then
+check for an exact IP result and replacement. For the hybrid losses, keep
+the text unchanged and add `context_match: :substring` to the options.
+Check whether tag location boundaries reappear and whether public
+redaction covers the previously lost bytes. Keep these trials separate
+from the two frozen runs.
+
+For the paired examples, inspect the difference between marked byte
+positions and the union of replacement ranges. Count empty differences,
+single-space gaps and wholly exposed spans separately. Derive phone
+groups from the four dialing prefixes in [the generator](probes.py).
