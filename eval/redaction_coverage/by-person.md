@@ -135,3 +135,52 @@ Fast matches gained in PR #41. Strict precision and the counts of fully
 redacted, partially redacted and exposed annotations also matched the
 baseline. The callback and vault results above apply to the synthetic
 layouts tested.
+
+## Shared person boundaries
+
+We compared the four stable profiles with PR #43 (`08e1be7`) using six
+ways of introducing a name. Each synthetic case placed an email address
+after “Maya Patel”. Four addresses varied the username, including dots,
+hyphens and a plus tag. Each appeared after a space, tab, LF and CRLF.
+
+Each case had to pass four checks. The person callback had to receive
+exactly the name in both person-only and default redaction. A person-only
+token had to restore just the name. With separate person and email vaults,
+each token had to restore the exact value assigned to its vault.
+
+| Context | Cases passing on PR #43 | Cases passing after the fix |
+| --- | ---: | ---: |
+| Follow up with | 0 / 64 | 64 / 64 |
+| `assistant to` | 0 / 64 | 64 / 64 |
+| `partner's name` | 0 / 64 | 64 / 64 |
+| Signed by | 64 / 64 | 64 / 64 |
+| Dr. | 48 / 64 | 64 / 64 |
+| Billing address | 62 / 64 | 64 / 64 |
+| **Total** | **174 / 384** | **384 / 384** |
+
+On PR #43 the first three contexts could send an email username to a
+person callback or vault. For “Follow up with”, pseudonymizing both fields
+failed with overlapping spans in all 64 cases. Efficient also included a
+title or leading space in some person values and combined a billing name
+with an email. All 64 byline controls continued to pass.
+
+We separately ran the 75 space, tab and newline examples from the inline
+byline check in each of these six contexts. Each example used both
+person-only and default redaction on all four profiles. All 3,600 callback
+checks returned exactly `Maya Patel`. These synthetic cases measure
+operator inputs for the tested layouts. They do not measure recall on
+arbitrary prose.
+
+On the 2,648 frozen documents, all 27 author and 14 organization matches
+kept their labels and byte offsets. Every previously correct person span
+remained correct. Fast, Balanced and Accurate produced identical person-only
+predictions. Efficient changed one span by separating an honorific from a
+name. Its exact person matches rose from 1,232 to 1,233 out of 2,015
+(61.14% to 61.19%). We replayed default redaction on that document.
+Only the unannotated space between the title and name became visible.
+
+Efficient's strict precision across the eight common entities rose from
+64.53% to 64.55% (2,811 to 2,812 correct predictions out of 4,356).
+The other profiles retained their previous precision. Counts of fully
+redacted, partially redacted and exposed spans were unchanged on all
+four profiles across the 8,933 annotations.

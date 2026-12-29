@@ -8,7 +8,11 @@ defmodule Obscura.Recognizer.Title do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
 
-  @honorific ~r/\b(?:Dr|Mr|Mrs|Ms|Miss)\./
+  @prefix ~S"(?:Dr|Mr|Mrs|Ms|Miss)\."
+  @honorific ~r/\b#{@prefix}/
+
+  @doc false
+  def honorific_pattern, do: @prefix
 
   @doc false
   def credential_pattern, do: ~S"(?i:MD|DO|PhD|MPH|DDS|DMD|DVM|RN|JD|Esq|Jr|Sr|II|III|IV)\b"

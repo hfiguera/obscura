@@ -11,14 +11,13 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
-  alias Obscura.Recognizer.Email
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Organization
   alias Obscura.Recognizer.Postal
 
   # A colon can introduce dialogue after a wrapped surname. Only treat
   # recognized field labels as boundaries.
-  @field ~S"(?i:address|buyer|seller|email|phone|mobile|fax|name|date|contact|city|state|zip)\h*:"
+  @field Fields.person_field_pattern()
   @line_break ~S"\h*\R\s*"
   @wrap "#{@line_break}(?!#{@field})"
   @name_gap "(?:\\h+|#{@wrap})"
@@ -29,7 +28,7 @@ defmodule Obscura.Recognizer.PersonName do
   # A capitalized word following a wrapped surname can be a second
   # surname or the start of an email. Only skip lines with a company suffix.
   @title_name ~r"""
-  \b(?i:mr|mrs|ms|miss|dr)\.#{@name_gap}
+  \b(?i:#{Obscura.Recognizer.Title.honorific_pattern()})#{@name_gap}
   (
     #{@title_word}
     (?: #{@name_gap} #{@title_word}
@@ -87,6 +86,47 @@ defmodule Obscura.Recognizer.PersonName do
   @dialogue_speaker ~r/(?:\A|\n)([\p{Lu}][\p{L}'-]+):\s*\\?"/u
   @dialogue_possessive_name ~r/\bI\\?'m\s+([\p{Lu}][\p{L}'-]+)'s\s+daughter\b/u
 
+  # Each entry names the person captures in regex order. All patterns pass
+  # through the same validation before any source text is materialized.
+  @patterns [
+    {@title_name, [:title_prefix]},
+    {@billing_name, [:billing_address_name]},
+    {@account_address, [:account_address_subject, :account_address_recipient]},
+    {@lives_context, [:lives_context]},
+    {@prefixed_contact_name, [:prefixed_contact_block]},
+    {@postal_block_name, [:postal_block]},
+    {@huge_fan, [:huge_fan_subject, :huge_fan_object]},
+    {@listed_subject, [:listed_subject]},
+    {@my_name, [:my_name]},
+    {@called_name, [:called_name]},
+    {@partner_name, [:partner_name]},
+    {@address_owner, [:address_owner]},
+    {@said_to, [:said_to_speaker, :said_to_addressee]},
+    {@last_name_question, [:last_name_question]},
+    {@people_call_me, [:people_call_me]},
+    {@maiden_name, [:maiden_name]},
+    {@starring, [:starring]},
+    {@says_person, [:says_person]},
+    {@ex_zombie_by, [:ex_zombie_by]},
+    {@contact_org_name, [:contact_org_name]},
+    {@shouted_at, [:shouted_at_speaker, :shouted_at_addressee]},
+    {@reliable_subject, [:reliable_subject]},
+    {@conference_speaker, [:conference_speaker]},
+    {@boss_request, [:boss_request]},
+    {@remove_kid, [:remove_kid]},
+    {@follow_up_with, [:follow_up_with]},
+    {@concert_before, [:concert_before]},
+    {@cautionary_tales, [:cautionary_tales]},
+    {@early_artist, [:early_artist]},
+    {@true_gender, [:true_gender]},
+    {@between_him_and_kid, [:between_him_and_kid]},
+    {@assistant_to, [:assistant_to]},
+    {@spent_year_subject, [:spent_year_subject]},
+    {@began_writing_subject, [:began_writing_subject]},
+    {@dialogue_speaker, [:dialogue_speaker]},
+    {@dialogue_possessive_name, [:dialogue_possessive_name]}
+  ]
+
   @impl true
   def name, do: :person_name
 
@@ -99,135 +139,43 @@ defmodule Obscura.Recognizer.PersonName do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :person) do
-      contact_names(text, opts) ++
-        account_address_results(text, opts) ++
-        capture_results(text, @lives_context, :lives_context, opts) ++
-        capture_results(text, @prefixed_contact_name, :prefixed_contact_block, opts) ++
-        capture_results(text, @postal_block_name, :postal_block, opts) ++
-        huge_fan_results(text, opts) ++
-        capture_results(text, @listed_subject, :listed_subject, opts) ++
-        capture_results(text, @my_name, :my_name, opts) ++
-        capture_results(text, @called_name, :called_name, opts) ++
-        capture_results(text, @partner_name, :partner_name, opts) ++
-        capture_results(text, @address_owner, :address_owner, opts) ++
-        said_to_results(text, opts) ++
-        capture_results(text, @last_name_question, :last_name_question, opts) ++
-        capture_results(text, @people_call_me, :people_call_me, opts) ++
-        capture_results(text, @maiden_name, :maiden_name, opts) ++
-        capture_results(text, @starring, :starring, opts) ++
-        capture_results(text, @says_person, :says_person, opts) ++
-        capture_results(text, @ex_zombie_by, :ex_zombie_by, opts) ++
-        capture_results(text, @contact_org_name, :contact_org_name, opts) ++
-        shouted_at_results(text, opts) ++
-        capture_results(text, @reliable_subject, :reliable_subject, opts) ++
-        capture_results(text, @conference_speaker, :conference_speaker, opts) ++
-        capture_results(text, @boss_request, :boss_request, opts) ++
-        capture_results(text, @remove_kid, :remove_kid, opts) ++
-        capture_results(text, @follow_up_with, :follow_up_with, opts) ++
-        capture_results(text, @concert_before, :concert_before, opts) ++
-        capture_results(text, @cautionary_tales, :cautionary_tales, opts) ++
-        capture_results(text, @early_artist, :early_artist, opts) ++
-        capture_results(text, @true_gender, :true_gender, opts) ++
-        capture_results(text, @between_him_and_kid, :between_him_and_kid, opts) ++
-        capture_results(text, @assistant_to, :assistant_to, opts) ++
-        capture_results(text, @spent_year_subject, :spent_year_subject, opts) ++
-        capture_results(text, @began_writing_subject, :began_writing_subject, opts) ++
-        capture_results(text, @dialogue_speaker, :dialogue_speaker, opts) ++
-        capture_results(text, @dialogue_possessive_name, :dialogue_possessive_name, opts)
+      captures =
+        for {regex, patterns} <- @patterns,
+            [_ | spans] <- Regex.scan(regex, text, return: :index),
+            pair <- Enum.zip(patterns, spans),
+            do: pair
+
+      bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
+      matches = captures ++ bylines
+      emails = if matches == [], do: %{}, else: Fields.email_ends(text)
+
+      for {pattern, {start, len}} <- matches,
+          size = name_length(text, start, len, pattern, emails),
+          size > 0 do
+        result(text, {start, size}, pattern, opts)
+      end
     else
       []
     end
   end
 
-  defp account_address_results(text, opts) do
-    @account_address
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, first, second] ->
-      [
-        result(text, first, :account_address_subject, opts),
-        result(text, second, :account_address_recipient, opts)
-      ]
-    end)
-  end
+  # Postal captures may contain unparsed sensitive text. Keep the entire
+  # range for Postal.capture/3 to separate ownership from fallback coverage.
+  defp name_length(_, _, len, pattern, _)
+       when pattern in [:postal_block, :prefixed_contact_block],
+       do: len
 
-  defp huge_fan_results(text, opts) do
-    @huge_fan
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, first, second] ->
-      [
-        result(text, first, :huge_fan_subject, opts),
-        result(text, second, :huge_fan_object, opts)
-      ]
-    end)
-  end
-
-  defp said_to_results(text, opts) do
-    @said_to
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, speaker, addressee] ->
-      [
-        result(text, speaker, :said_to_speaker, opts),
-        result(text, addressee, :said_to_addressee, opts)
-      ]
-    end)
-  end
-
-  defp shouted_at_results(text, opts) do
-    @shouted_at
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [_full, speaker, addressee] ->
-      [
-        result(text, speaker, :shouted_at_speaker, opts),
-        result(text, addressee, :shouted_at_addressee, opts)
-      ]
-    end)
-  end
-
-  # Use the email recognizer's validated boundaries. An @ alone can also
-  # introduce a time (e.g. "Smith@10:30").
-  defp contact_names(text, opts) do
-    matches =
-      for {regex, pattern} <- [
-            {@title_name, :title_prefix},
-            {@billing_name, :billing_address_name}
-          ],
-          [_, capture] <- Regex.scan(regex, text, return: :index),
-          do: {pattern, capture}
-
-    bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
-    matches = matches ++ bylines
-
-    emails =
-      if matches != [] and String.contains?(text, "@") do
-        Email.analyze(text, include_text: false)
-      else
-        []
-      end
-
-    email_starts = MapSet.new(emails, & &1.byte_start)
-
-    for {pattern, {start, len}} <- matches,
-        size = name_length(text, start, len, email_starts),
-        size > 0 do
-      result(text, {start, size}, pattern, opts)
-    end
-  end
-
-  defp name_length(text, start, len, email_starts) do
+  defp name_length(text, start, len, _, emails) do
     name = binary_part(text, start, len)
-    words = Regex.scan(~r/\S+/u, name, return: :index)
 
-    Enum.find_value(words, len, fn [{offset, _}] ->
-      if MapSet.member?(email_starts, start + offset) do
+    # Read the original tail because a capture can end inside a field
+    # label or an email username. An @ alone can introduce a time.
+    Regex.scan(~r/\S+/u, name, return: :index)
+    |> Enum.find_value(len, fn [{offset, _}] ->
+      if Fields.person_boundary?(text, start + offset, emails) do
         name |> binary_part(0, offset) |> String.trim_trailing() |> byte_size()
       end
     end)
-  end
-
-  defp capture_results(text, regex, pattern, opts) do
-    regex
-    |> Regex.scan(text, return: :index)
-    |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
   end
 
   # Wrapped titles and billing names can cross a field boundary just

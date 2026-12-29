@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep adjacent email addresses and field labels out of person callbacks
+  and vaults across supported name contexts, including “Follow up with”.
+  Separate verified titles from names before resolving model overlaps.
+
 - Keep inline field labels and email addresses out of byline author
   callbacks and person vaults, including when a model predicts a longer
   name. Preserve the label and route detected emails to their own operator.

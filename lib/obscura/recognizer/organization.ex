@@ -12,7 +12,7 @@ defmodule Obscura.Recognizer.Organization do
 
   # Match the complete organization first. Rejecting only the last word in
   # the person regex would let it backtrack and claim a shorter prefix.
-  @field Fields.byline_field_pattern()
+  @field Fields.person_field_pattern()
   @word ~S"[A-Z][\p{L}'-]+"
   @name_word ~S"[\p{Lu}][\p{L}'-]+"
   @credential "(?:#{Obscura.Recognizer.Title.credential_pattern()}|M\\.D\\b|Ph\\.D\\b)"
