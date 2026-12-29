@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from score import SAMPLE
+
 EVAL = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(EVAL / "efficient"))
-from prepare_accuracy import LABELS, REVISION  # reuse the published Gretel mapping
+sys.path.append(str(EVAL / "efficient"))
+from prepare_accuracy import HASHES, LABELS, REVISION  # reuse the published Gretel mapping
 
 SOURCE = "93169003eaa23d0499dbbe26794514216af22bc1bbee71b7b1e1f23edca5ce79"
 SIZE = 1024
@@ -73,6 +75,8 @@ def select(path):
 def verify_disjoint(rows, dev, prior):
     if digest(prior.read_bytes()) != "5191c1765337c894c629cf2922f60b4f51d76f8f5d442d15b03285ab838a3e66":
         raise ValueError("Unexpected independent privacy selection")
+    if digest(dev.read_bytes()) != "537df5cb1b7bb0be47caad06c6760f66bab8dda7a5ad0349cf0208ce4c8b2c52":
+        raise ValueError("Unexpected development selection")
     previous = json.loads(dev.read_bytes())
     if len(previous) != 2648:
         raise ValueError("Incomplete development inputs")
@@ -81,6 +85,8 @@ def verify_disjoint(rows, dev, prior):
         previous.extend(r["text"] for r in json.loads((EVAL / f"redact_english/data/{split}.json").read_bytes()))
     for split in ("validation", "test"):
         path = EVAL.parent / f".cache/efficient/gretel/{split}.parquet"
+        if digest(path.read_bytes()) != HASHES[split]:
+            raise ValueError("Unexpected Gretel comparison file")
         previous.extend(pq.read_table(path, columns=["text"])["text"].to_pylist())
     overlap = {normalized(text) for text, _ in rows}.intersection(map(normalized, previous))
     if overlap:
@@ -94,4 +100,6 @@ if __name__ == "__main__":
     verify_disjoint(rows, dev, prior)
     data = json.dumps(rows, separators=(",", ":"), ensure_ascii=False).encode()
     print(digest(data), sum(len(t.encode()) for t, _ in rows), sum(len(s) for _, s in rows))
+    if digest(data) != SAMPLE:
+        raise ValueError("Prepared sample differs from the frozen selection")
     output.write_bytes(data)
