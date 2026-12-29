@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep following email addresses, contact labels and company lines out
+  of byline author spans and person operators. Preserve wrapped surnames
+  and redact recognized affiliations with the organization operator.
 - Keep names such as “Alex Bank Smith” and “Riley Bank Jr.” together in
   bylines. A title such as “Company Secretary” after a comma now stays
   outside the author's redaction.

@@ -18,31 +18,51 @@ defmodule Obscura.Recognizer.Organization do
   @institution ~S"Bank|University|Hospital|College|Foundation|Institute|Association"
   @business ~S"Consulting|Management|Partners|Logistics|Insurance|Media|Marketing|Brokerage|Services|Solutions|Group|Industries|Technologies"
   @sector "(?=[A-Z])(?i:#{@institution}|#{@business})"
-  @person_only ~r/\bby\s+(?<person>#{@word}(?:\s+#{@word}){1,2}(?:\s+MD)?)\b/u
 
   # Only a two-word sector match can cut a three-part name short, as in
   # "Alex Bank Smith". Keep legal endings and longer organizations intact
   # before job titles, but leave ", Company Secretary" outside the name.
+  @company ~r"""
+  (?!#{@word}(?:\h+#{@name_word}){1,2},\h+(?i:Company)\h+(?:\p{Lu}|secretary\b|director\b))
+  #{@word}
+  (?>
+    (?:\h+#{@word}){1,4} (?: ,?\h+ #{@legal} | \h+ #{@sector} )\b
+    | ,?\h+ #{@legal}\b
+    | \h+ #{@sector} (?!\h+#{@name_word})
+  )
+  (?![-']|,?\h+(?=[A-Z])#{@credential})\b
+  """ux
+
+  # A line break may wrap a surname or start a separate field. Require a
+  # complete, suffix-qualified company line before treating it as an affiliation.
+  @affiliation ~r/#{Regex.source(@company)}(?=\.?\h*(?:\R|\z))/ux
+  @field ~r"""
+  (?i:
+    (?:phone|mobile|fax|tel|telephone|office|contact)(?:\h+(?:number|phone|email))?
+    | e-?mail(?:\h+address)?
+    | address|buyer|seller|name|date|city|state|zip|company|organization|department|website
+  )\h*[:=：]
+  """ux
+  @wrap ~S"\h*\R\h*"
+  @boundary "(?:#{Regex.source(@field)}|#{Regex.source(@affiliation)})"
+  @gap "(?:\\h+|#{@wrap}(?!#{@boundary}))"
+  @person_only ~r/\bby\s+(?<person>#{@word}(?:#{@gap}#{@word}){1,2}(?:\h+MD)?)\b/ux
   @by_name ~r"""
   \bby\s+
   (?:
-    (?!#{@word}(?:\h+#{@name_word}){1,2},\h+(?i:Company)\h+(?:\p{Lu}|secretary\b|director\b))
-    (?<organization>
-      #{@word}
-      (?>
-        (?:\h+#{@word}){1,4} (?: ,?\h+ #{@legal} | \h+ #{@sector} )\b
-        | ,?\h+ #{@legal}\b
-        | \h+ #{@sector} (?!\h+#{@name_word})
-      )
-    )
-    (?![-']|,?\h+(?=[A-Z])#{@credential})
+    (?<organization>#{Regex.source(@company)})
     |
     (?<person>
-      #{@word}\s+#{@name_word}
-      (?:\s+(?!Ph\.D\b)#{@name_word})?
-      (?:\s+(?=[A-Z])#{@credential})?
-    )
-  )\b
+      #{@word}
+      (?:
+        #{@gap}#{@name_word}
+        (?:#{@gap}(?!Ph\.D\b)#{@name_word})?
+        (?:\h+(?=[A-Z])#{@credential})?
+        | (?=#{@wrap}#{@boundary})
+      )
+    )\b
+    (?:#{@wrap}(?<affiliation>#{Regex.source(@affiliation)}))?
+  )
   """ux
 
   @impl true
@@ -83,7 +103,10 @@ defmodule Obscura.Recognizer.Organization do
   def by_names(text, entity, opts) do
     pattern = if Deterministic.enabled?(opts, :organization), do: @by_name, else: @person_only
 
-    for [{start, length}] <- Regex.scan(pattern, text, capture: [entity], return: :index),
+    groups = if entity == :organization, do: [:organization, :affiliation], else: [:person]
+
+    for matches <- Regex.scan(pattern, text, capture: groups, return: :index),
+        {start, length} <- matches,
         start >= 0,
         do: {start, length}
   end
