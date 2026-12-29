@@ -15,7 +15,9 @@ comparison](dates.md) measures the next change against PR #48. The
 loss identified in PR #51. The [date and time precision analysis](date-time-precision.md)
 measures weekday and timestamp boundaries against PR #52. The
 [excess redaction analysis](excess-redaction.md) compares contact block
-coverage with PR #53 and the original release allowance.
+coverage with PR #53 and the original release allowance. The
+[IPv4 comparison](ipv4.md) measures sentence boundaries against PR #56
+and replays the affected documents from PR #55.
 
 ## Findings on the PR #44 baseline
 

@@ -2,6 +2,8 @@ defmodule Obscura.Recognizer.IPAddressTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Recognizer.PatternDefinition
+
   @opts [profile: :fast, entities: [:ip_address], telemetry: false]
 
   defmodule Reader do
@@ -95,6 +97,25 @@ defmodule Obscura.Recognizer.IPAddressTest do
     assert {:ok, result} = Obscura.redact(input, profile: :fast, operators: ops)
     assert result.text == "DNS [DNS]. Host [READ]."
     assert_received {:ip_read, "192.0.2.2"}
+    refute_received {:ip_read, _}
+  end
+
+  test "IP deletion blocks a higher-scoring person reader on the same span" do
+    person =
+      PatternDefinition.new!(
+        name: :mistaken_person,
+        entity: :person,
+        patterns: [%{name: :name, regex: ~r/192\.0\.2\.1/, score: 0.85}]
+      )
+
+    opts = [profile: :fast, entities: [:ip_address, :person], recognizers: [person]]
+    input = "Host 192.0.2.1."
+    assert {:ok, matches} = Obscura.analyze(input, [conflict_strategy: :none] ++ opts)
+    assert Enum.sort(Enum.map(matches, & &1.entity)) == [:ip_address, :person]
+
+    ops = %{ip_address: %{type: :redact}, person: %{type: :custom, module: Reader}}
+    assert {:ok, result} = Obscura.redact(input, [operators: ops] ++ opts)
+    assert result.text == "Host ."
     refute_received {:ip_read, _}
   end
 
