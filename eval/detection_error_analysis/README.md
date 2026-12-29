@@ -12,7 +12,8 @@ next change against PR #46. The [URL comparison](urls.md) measures
 coverage and match boundaries against PR #47. The [date and time
 comparison](dates.md) measures the next change against PR #48. The
 [hybrid location comparison](hybrid-locations.md) revisits the coverage
-loss identified in PR #51.
+loss identified in PR #51. The [date and time precision analysis](date-time-precision.md)
+measures weekday and timestamp boundaries against PR #52.
 
 ## Findings on the PR #44 baseline
 
