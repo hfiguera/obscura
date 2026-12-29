@@ -64,6 +64,15 @@ It also handles English month names such as `29 February 2024` and
 `Feb 29, 2024`. An ISO timestamp such as `2024-02-29T09:15:03.125` stays
 in one span, including a trailing `Z` or numeric offset when present.
 
+An English weekday followed by a comma stays with a month-first date, as in
+`Thursday, February 29, 2024`. For day-first dates only abbreviated weekdays
+join the date, as in `Thu, 29 Feb 2024`. The recognizer checks the calendar date
+without checking whether the weekday agrees. For named dates and slash
+dates ending in a four-digit year, a single space can join the date to
+a clock with seconds or an AM/PM marker. A callback receives
+`29 Feb 2024 15:30:00` or `02/29/2024 3:30 PM` as one value. A tab,
+line break or second space keeps the fields separate.
+
 Compact dates need a cue such as `DOB: 20240229`. A single unmarked
 clock needs a nearby word such as `time`, `at` or `until` on the same line.
 Explicit markers and ranges such as `9:15 AM`, `14:00 UTC` and

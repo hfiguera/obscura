@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep full English weekdays and adjacent clock times with their dates
+  in a single match and replacement. Preserve separate clock ranges and
+  field boundaries.
+
 - Restore context-dependent location matches in numbered postal addresses
   for Balanced and Accurate. Keep neighboring fields outside location
   operators and honor location allow lists when model text is hidden.
