@@ -8,6 +8,7 @@ defmodule Obscura.Context do
   alias Obscura.Context.Window
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Artifacts
+  alias Obscura.Recognizer.Postal.Components
 
   @doc """
   Enhances analyzer result scores when configured context words appear nearby.
@@ -79,7 +80,7 @@ defmodule Obscura.Context do
     result = apply_negative_context(result, negative_matched)
 
     if matched == [] do
-      result
+      postal_context(result, text, options)
     else
       apply_boost(
         result,
@@ -90,6 +91,31 @@ defmodule Obscura.Context do
       )
     end
   end
+
+  # Postal structure can satisfy the primary model's LOC gate without
+  # treating a substring as a word or boosting the original confidence.
+  defp postal_context(
+         %{
+           recognizer: :ner,
+           entity: :location,
+           metadata: %{requires_context: true, context_required_label: "LOC"} = metadata
+         } = result,
+         text,
+         %{profile: profile, context_match: :whole_word} = options
+       )
+       when profile in [:hybrid_ner_tner_conservative, :hybrid_ner_tner_jean_location_cascade] do
+    if not Map.has_key?(metadata, :context_policy) and
+         Components.location_context?(text, result, options) do
+      %{
+        result
+        | metadata: Map.merge(metadata, %{context_matched: true, context_source: :postal_layout})
+      }
+    else
+      result
+    end
+  end
+
+  defp postal_context(result, _text, _options), do: result
 
   defp context_words(result, user_context) do
     result.metadata

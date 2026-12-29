@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.Postal.Components do
   @moduledoc false
 
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.NLP.Artifacts
   alias Obscura.Recognizer.Postal.Street
 
   @number ~S"[0-9]{1,6}"
@@ -53,6 +54,35 @@ defmodule Obscura.Recognizer.Postal.Components do
   # word or another number. The remaining forms require "box" or "ZIP".
   # Skip the full scans on ordinary prose and standalone identifiers.
   @candidate ~r/[0-9]\h{1,4}[\p{Lu}0-9]|(?i:box|zip)/u
+
+  # A model can supply a street name without a familiar suffix. Require
+  # a number and unit or locality on the same line, outside the exact model span.
+  @house ~r/(?:\A|[\s:=(])\*{0,2}#{@number}[ \t]{1,4}\z/
+  @identifier ~r/\b#{@non_name}[ \t]{0,8}[:=#]?[ \t]{0,8}\*{0,2}#{@number}[ \t]{1,4}\z/
+  @model_name ~r/\A#{@name}\z/u
+  @postal_tail ~r"""
+  \G,\h{0,4}(?:
+    #{@unit}|#{@zip}\h{1,4}#{@name}
+    |#{@name}(?:,?\h{1,4}#{@state})?(?:\h{1,4}#{@zip}|(?=\h{0,8}(?:\z|[,;|.!?*"\x27\p{Pe}\p{Pf}])))
+  )#{@end_value}
+  """ux
+
+  def location_context?(text, %{byte_start: first, byte_end: last}, options) do
+    # The prefix expressions are byte-based so a bounded slice may safely
+    # start within a UTF-8 character. The name and locality use UTF-8 offsets.
+    left = max(0, first - 48)
+    prefix = binary_part(text, left, first - left)
+
+    with true <- options.context_prefix_count > 0 and options.context_suffix_count > 0,
+         true <- Regex.match?(@house, prefix) and not Regex.match?(@identifier, prefix),
+         true <- Regex.match?(@model_name, binary_part(text, first, last - first)),
+         [{^last, size}] <- Regex.run(@postal_tail, text, offset: last, return: :index) do
+      tail = binary_part(text, last, size)
+      length(Artifacts.build(tail).tokens) <= options.context_suffix_count
+    else
+      _ -> false
+    end
+  end
 
   def scan(text, existing) do
     if Regex.match?(@candidate, text), do: components(text, existing), else: []

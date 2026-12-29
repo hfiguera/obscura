@@ -49,6 +49,13 @@ prefix and suffix token limits and excludes the detected span itself. Phrases
 must match ordered, contiguous tokens entirely before or entirely after the
 span; `gift X1 card` does not provide `gift card` context for `X1`.
 
+Balanced and Accurate can also use postal structure for a model location
+that needs context. For example, in `28 Cedar Mews, Boston` the house number
+and locality can confirm a model prediction of `Cedar Mews`. The number,
+unit or locality must be on the same line. This check preserves the model
+score and source span. It records `context_source: :postal_layout` and
+does not grant a location operator access to neighboring fields.
+
 Weak pattern recognizers can set `metadata.requires_context` through `Obscura.Recognizer.PatternDefinition`. Such results are dropped unless context enhancement records `metadata.context_matched == true`.
 
 Model-backed recognizers can use the same gate. In the explicit

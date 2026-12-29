@@ -7,12 +7,33 @@ defmodule Obscura.AllowList do
   Removes analyzer results that are present in the allow list.
   """
   @spec filter([Obscura.Analyzer.Result.t()], list() | nil) :: [Obscura.Analyzer.Result.t()]
-  def filter(results, nil), do: results
-  def filter(results, []), do: results
+  def filter(results, allow_list), do: filter(results, allow_list, nil)
 
-  def filter(results, allow_list) when is_list(allow_list) do
-    Enum.reject(results, &allowed?(&1, allow_list))
+  @doc false
+  def filter(results, allow_list, _source) when allow_list in [nil, []], do: results
+
+  def filter(results, allow_list, source) when is_list(allow_list) do
+    Enum.reject(results, &allowed?(for_matching(&1, source), allow_list))
   end
+
+  # NER can omit location text before filtering. Borrow the validated source
+  # range only for this comparison and leave offset-only callbacks alone.
+  defp for_matching(
+         %{
+           recognizer: :ner,
+           entity: :location,
+           text: nil,
+           metadata: %{model_label: _},
+           byte_start: first,
+           byte_end: last
+         } = result,
+         source
+       )
+       when is_binary(source) do
+    %{result | text: binary_part(source, first, last - first)}
+  end
+
+  defp for_matching(result, _source), do: result
 
   defp allowed?(result, allow_list) do
     Enum.any?(allow_list, &entry_allows?(&1, result))
