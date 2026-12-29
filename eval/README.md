@@ -46,6 +46,13 @@ covered and exposed annotations after overlap resolution, including entities
 outside each profile's default scope. A local run on one committed dataset is
 available with `mix run eval/redaction_coverage/run.exs --profile fast --dataset synth_dataset_v2_all`.
 
+## Detection error analysis
+
+The [detection error benchmark](detection_error_analysis/README.md) pairs
+default detection errors with the annotated source bytes left after redaction.
+It also measures replacements outside annotations and tests whether lowering
+primary model thresholds recovers missing spans.
+
 ## Operator privacy
 
 The [operator privacy benchmark](operator_privacy/README.md) checks the

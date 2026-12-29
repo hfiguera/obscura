@@ -24,17 +24,8 @@ defmodule Obscura.Eval.Metrics do
     supported_expected = split.supported
     unsupported_expected = split.unsupported
 
-    {true_positives, remaining_expected, remaining_predicted} =
-      match_exact(supported_expected, predicted, [])
-
-    {offset_mismatches, remaining_expected, remaining_predicted} =
-      match_offset_mismatch(remaining_expected, remaining_predicted, [])
-
-    {wrong_entity_type, remaining_expected, remaining_predicted} =
-      match_wrong_entity(remaining_expected, remaining_predicted, [])
-
-    false_negatives = remaining_expected
-    false_positives = remaining_predicted
+    {true_positives, offset_mismatches, wrong_entity_type, false_negatives, false_positives} =
+      match_spans(supported_expected, predicted)
 
     per_entity = per_entity_metrics(supported_expected, predicted)
 
@@ -170,6 +161,21 @@ defmodule Obscura.Eval.Metrics do
     union = max(expected_end, predicted_end) - min(expected_start, predicted_start)
 
     if union == 0, do: 0.0, else: intersection / union
+  end
+
+  @doc false
+  def match_spans(expected, predicted) do
+    {true_positives, remaining_expected, remaining_predicted} =
+      match_exact(expected, predicted, [])
+
+    {offset_mismatches, remaining_expected, remaining_predicted} =
+      match_offset_mismatch(remaining_expected, remaining_predicted, [])
+
+    {wrong_entity_type, remaining_expected, remaining_predicted} =
+      match_wrong_entity(remaining_expected, remaining_predicted, [])
+
+    {true_positives, offset_mismatches, wrong_entity_type, remaining_expected,
+     remaining_predicted}
   end
 
   defp match_exact(expected, predicted, matched) do

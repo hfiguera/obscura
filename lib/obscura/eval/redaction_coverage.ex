@@ -106,15 +106,30 @@ defmodule Obscura.Eval.RedactionCoverage do
 
   defp sum(_key, a, b), do: a + b
 
-  defp add_document(acc, spans, items) do
+  @doc false
+  def byte_coverage(spans, items) do
     ranges = union(items, &replacement_range/1)
     gold = union(spans, &{&1.byte_start, &1.byte_end})
     replaced = Enum.reduce(ranges, 0, fn {first, last}, n -> n + last - first end)
     inside = Enum.reduce(gold, 0, &(covered_bytes(&1, ranges) + &2))
 
+    annotated = Enum.reduce(gold, 0, fn {first, last}, n -> n + last - first end)
+
+    %{
+      spans: Enum.map(spans, &classify(&1, ranges)),
+      annotated_bytes: annotated,
+      uncovered_bytes: annotated - inside,
+      replaced_bytes: replaced,
+      replaced_bytes_outside_annotations: replaced - inside
+    }
+  end
+
+  defp add_document(acc, spans, items) do
+    bytes = byte_coverage(spans, items)
+
     {total, per_entity} =
-      Enum.reduce(spans, {acc.total, acc.per_entity}, fn span, {total, entities} ->
-        bucket = classify(span, ranges)
+      Enum.reduce(bytes.spans, {acc.total, acc.per_entity}, fn {span, bucket, _gap},
+                                                               {total, entities} ->
         counts = increment(Map.get(entities, span.entity, @counts), bucket)
         {increment(total, bucket), Map.put(entities, span.entity, counts)}
       end)
@@ -125,9 +140,9 @@ defmodule Obscura.Eval.RedactionCoverage do
     %{
       documents: acc.documents + 1,
       documents_with_uncovered_pii: acc.documents_with_uncovered_pii + if(missed, do: 1, else: 0),
-      replaced_bytes: acc.replaced_bytes + replaced,
+      replaced_bytes: acc.replaced_bytes + bytes.replaced_bytes,
       replaced_bytes_outside_annotations:
-        acc.replaced_bytes_outside_annotations + replaced - inside,
+        acc.replaced_bytes_outside_annotations + bytes.replaced_bytes_outside_annotations,
       total: total,
       per_entity: per_entity
     }
@@ -144,11 +159,11 @@ defmodule Obscura.Eval.RedactionCoverage do
 
   defp replacement_range(_item), do: raise(ArgumentError, "expected a replacement item")
 
-  defp classify(%{byte_start: first, byte_end: last}, ranges) when first < last do
+  defp classify(%{byte_start: first, byte_end: last} = span, ranges) when first < last do
     case covered_bytes({first, last}, ranges) do
-      0 -> :exposed
-      n when n == last - first -> :fully_covered
-      _ -> :partially_covered
+      0 -> {span, :exposed, last - first}
+      n when n == last - first -> {span, :fully_covered, 0}
+      n -> {span, :partially_covered, last - first - n}
     end
   end
 
