@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Recognize local ISO timestamps, day-first dates with four-digit years,
+  English month names and explicit clock times. Check calendar validity
+  and require nearby context for compact dates and unmarked clocks.
+
 - Redact complete HTTP, HTTPS and FTP URLs, including IP hosts, ports,
   paths, queries and fragments. Keep sentence punctuation and surrounding
   delimiters outside the URL span.
