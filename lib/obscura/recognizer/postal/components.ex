@@ -67,18 +67,69 @@ defmodule Obscura.Recognizer.Postal.Components do
   )#{@end_value}
   """ux
 
-  def location_context?(text, %{byte_start: first, byte_end: last}, options) do
-    # The prefix expressions are byte-based so a bounded slice may safely
-    # start within a UTF-8 character. The name and locality use UTF-8 offsets.
-    left = max(0, first - 48)
-    prefix = binary_part(text, left, first - left)
+  # One house number cannot turn a facility into a location. Require a
+  # separate unit number, a street suffix and a postal tail for that case.
+  @street_name ~r/\A#{@street}\.?\z/u
+  @locality_boundary ~S/\h{0,8}(?:\z|\R|[;|!?*"\x27\p{Pe}\p{Pf}]|\.(?=\s|\z))/
+  @split_tail ~r/\G,\h{0,4}#{@name}(?=#{@locality_boundary})/u
+  @unit_house ~r/(?:\A|[\s:=(])\*{0,2}#{@number}\/#{@number}[ \t]{1,4}\z/
+  @unit_identifier ~r/\b(?:#{@non_name}|(?i:date))[ \t]{0,8}[:=#]?[ \t]{0,8}\*{0,2}#{@number}\/#{@number}[ \t]{1,4}\z/
+  @unit_street ~r/(?:\A|[\s:=(])(#{@unit},[ \t]{0,4}([^,\r\n]{1,120}),[ \t]{1,4})\z/
+  @thoroughfare ~r/\A#{@name}\h{1,4}(?:#{@suffix}|(?i:close|grove|mount|mews|rise|row))\.?\z/u
+  @organization ~r/\b(?:company|corporation|inc|llc|ltd|hospital|clinic|bank|university)\b/iu
+  @locality_end ~r/\G#{@locality_boundary}/u
 
-    with true <- options.context_prefix_count > 0 and options.context_suffix_count > 0,
-         true <- Regex.match?(@house, prefix) and not Regex.match?(@identifier, prefix),
-         true <- Regex.match?(@model_name, binary_part(text, first, last - first)),
-         [{^last, size}] <- Regex.run(@postal_tail, text, offset: last, return: :index) do
+  def location_context?(text, %{byte_start: first, byte_end: last, metadata: meta}, options) do
+    left = max(0, first - 180)
+    prefix = binary_part(text, left, first - left)
+    name = binary_part(text, first, last - first)
+    label = meta.context_required_label
+
+    options.context_prefix_count > 0 and
+      (numbered_street?(prefix, name, label, text, last, options) or
+         (label == "LOC" and locality?(prefix, name, text, last, options)))
+  end
+
+  defp numbered_street?(prefix, name, label, text, last, options) do
+    with true <- options.context_suffix_count > 0,
+         pattern when not is_nil(pattern) <-
+           street_tail(prefix, name, label, options.context_prefix_count),
+         [{^last, size}] <- Regex.run(pattern, text, offset: last, return: :index) do
       tail = binary_part(text, last, size)
       length(Artifacts.build(tail).tokens) <= options.context_suffix_count
+    else
+      _ -> false
+    end
+  end
+
+  defp street_tail(prefix, name, label, limit) do
+    cond do
+      label == "LOC" and house_number?(prefix, @house, @identifier) and
+          Regex.match?(@model_name, name) ->
+        @postal_tail
+
+      limit >= 2 and house_number?(prefix, @unit_house, @unit_identifier) and
+          Regex.match?(@street_name, name) ->
+        @split_tail
+
+      true ->
+        nil
+    end
+  end
+
+  defp house_number?(prefix, format, identifier) do
+    Regex.match?(format, prefix) and not Regex.match?(identifier, prefix)
+  end
+
+  # The trailing locality needs both a unit and a street immediately before it.
+  # The byte-based prefix can start mid-codepoint. Captures start after ASCII
+  # separators, so only complete UTF-8 strings reach the name and token checks.
+  defp locality?(prefix, name, text, last, options) do
+    with [_, context, street] <- Regex.run(@unit_street, prefix),
+         true <- Regex.match?(@thoroughfare, street) and Regex.match?(@model_name, name),
+         false <- Regex.match?(@organization, name),
+         [_] <- Regex.run(@locality_end, text, offset: last, return: :index) do
+      length(Artifacts.build(context).tokens) <= options.context_prefix_count
     else
       _ -> false
     end

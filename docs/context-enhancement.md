@@ -56,6 +56,24 @@ unit or locality must be on the same line. This check preserves the model
 score and source span. It records `context_source: :postal_layout` and
 does not grant a location operator access to neighboring fields.
 
+The same profiles can use a unit and house number before a recognized
+street, as in `3/18 Willow Road, Denver`. A unit and a street before a
+locality can confirm a location prediction of `West Haven` in
+`Apt. 16, Briar Lane, West Haven`. Each prediction owns only its own
+bytes. Other address components need separate detections.
+
+A model facility prediction can also qualify as a location when a
+preposition leads directly into a named transit stop. In
+`Wait near the Lakeside Bus Station.`, the new rule keeps `the` and
+the period outside the location, checks the allow list on the resulting
+name and records `context_source: :transit_layout`. The name of a
+hospital or a company alone supplies no such evidence.
+
+These additional checks apply to the default whole-word mode after
+ordinary context matching finds no cue. They preserve the existing
+model thresholds and scores. They cannot recover a place the model
+never proposed.
+
 Weak pattern recognizers can set `metadata.requires_context` through `Obscura.Recognizer.PatternDefinition`. Such results are dropped unless context enhancement records `metadata.context_matched == true`.
 
 Model-backed recognizers can use the same gate. In the explicit
