@@ -30,9 +30,12 @@ The stable profiles share these conservative recognizers.
 
 The byline rules choose one label per match. For example, “by North Ridge
 Bank” uses the `:organization` operator and “by Jordan Banks” uses the
-`:person` operator. An exact suffix can also be a surname. A credential
-such as “MD” helps disambiguate “by Riley Bank MD”. Model predictions
-are independent of these rules.
+`:person` operator. An exact suffix can also be a surname. A following
+surname, generational suffix or credential helps identify the person in
+“by Alex Bank Smith”, “by Riley Bank Jr.” and “by Jordan Bank PhD”.
+In “by Maya Patel, Company Secretary”, the comma separates the job title
+from the name. A credential after a comma also stays outside the person
+span. Model predictions are independent of these rules.
 
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain
 matches in generated "posted photo" text when both entities are requested.

@@ -70,6 +70,78 @@ defmodule Obscura.Recognizer.AttributionTest do
     end
   end
 
+  test "an organization word within a name cannot claim a shorter prefix" do
+    for name <- ["Alex Bank Smith", "Maya Bank O'Neil", "Marie Bank Évrard", "Jordan Bank-Smith"] do
+      assert_person_byline(name, ".")
+    end
+  end
+
+  test "generational suffixes and credentials keep the full byline with the person" do
+    for name <- [
+          "Riley Bank Jr",
+          "James Bank III",
+          "Jordan Bank PhD",
+          "Alex Bank Smith Jr",
+          "Riley Bank M.D",
+          "Jordan Bank Ph.D"
+        ] do
+      assert_person_byline(name, ".")
+    end
+  end
+
+  test "comma-separated credentials disambiguate the author without extending the name" do
+    for suffix <- [", MD.", ", PhD.", ", Jr.", ", III.", ", RN.", ", Ph.D."] do
+      assert_person_byline("Riley Bank", suffix)
+    end
+  end
+
+  test "a job title after a comma stays outside the author and organization operators" do
+    for title <- ["Company Secretary", "Company Director"] do
+      assert_person_byline("Maya Patel", ", #{title}.")
+    end
+
+    assert_person_byline("Riley Bank", ", Company secretary.")
+
+    text = "Report by Maya Patel, Company Secretary, sponsored by West End Research, LLC."
+
+    operators = %{
+      person: %{type: :replace, value: "[P]"},
+      organization: %{type: :replace, value: "[O]"}
+    }
+
+    assert {:ok, %{text: "Report by [P], Company Secretary, sponsored by [O]."}} =
+             Obscura.redact(text, profile: :fast, operators: operators)
+  end
+
+  test "the last suffix still identifies multi-word organizations" do
+    for company <- [
+          "North Ridge Bank Group",
+          "Acme Research Company",
+          "Atlas Bank, Ltd",
+          "West Company Group",
+          "Atlas Limited Bank"
+        ] do
+      text = "Sponsored by #{company} today."
+
+      assert {:ok, [%{entity: :organization, text: ^company}]} =
+               Obscura.analyze(text, profile: :fast)
+
+      assert {:ok, []} = Obscura.analyze(text, profile: :fast, entities: [:person])
+    end
+  end
+
+  test "an executive title after an organization preserves its full name" do
+    for company <- ["West End Research, LLC", "North Ridge Bank", "Acme Inc"] do
+      text = "Presented by #{company} CEO."
+
+      assert {:ok, [%{entity: :organization, text: ^company}]} =
+               Obscura.analyze(text, profile: :fast)
+
+      assert {:ok, %{text: "Presented by [REDACTED] CEO."}} =
+               Obscura.redact(text, profile: :fast)
+    end
+  end
+
   test "profiles without organization support keep their explicit error" do
     opts = [profile: :regex_only, entities: [:organization], recognizers: [:default]]
 
@@ -93,6 +165,19 @@ defmodule Obscura.Recognizer.AttributionTest do
 
       assert {:ok, [[%{entity: :organization}], [%{entity: :person}]]} =
                Obscura.analyze_many(texts, opts)
+    end
+  end
+
+  defp assert_person_byline(name, tail) do
+    text = "Résumé by " <> name <> tail
+    masked = "Résumé by [REDACTED]" <> tail
+    assert {:ok, []} = Obscura.analyze(text, profile: :fast, entities: [:organization])
+
+    for opts <- [[profile: :fast], [profile: :fast, entities: [:person]]] do
+      assert {:ok, [%{entity: :person, text: ^name} = span]} = Obscura.analyze(text, opts)
+      assert span.metadata.pattern == :by_person
+      assert {span.byte_start, span.byte_end - span.byte_start} == :binary.match(text, name)
+      assert {:ok, %{text: ^masked}} = Obscura.redact(text, opts)
     end
   end
 end

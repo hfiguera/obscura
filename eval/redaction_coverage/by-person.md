@@ -37,3 +37,31 @@ in each row were unchanged.
 These results address the [observed company matches](hybrid-comparison.md).
 The suffix rule can still miss organizations without a recognized ending,
 and a surname can coincide with a suffix. Model predictions are independent.
+
+## Follow-up on byline boundaries
+
+We compared the boundary fix with `cb469f1` (PR #40) on the same frozen
+selections. All 14 organization matches and 25 person matches from the
+original byline rule retained their labels and byte offsets. The updated
+rule found two additional annotated people in Synth V2. Both surnames
+began with a capital letter outside ASCII.
+
+| Profile | Exact person matches / 2,015 | Strict precision, eight entities | Fully redacted spans / 8,933 |
+| --- | ---: | ---: | ---: |
+| `:fast` | 567 → 569 | 82.96% → 82.97% | 3,141 → 3,143 |
+| `:efficient` | 1,232 → 1,232 | 64.53% → 64.53% | 4,998 → 4,998 |
+| `:balanced` | 1,427 → 1,427 | 75.53% → 75.53% | 5,220 → 5,220 |
+| `:accurate` | 1,427 → 1,427 | 75.36% → 75.36% | 5,239 → 5,239 |
+
+Each profile retained every previously matched person span. We replayed
+default redaction with both versions of the rule on the 39 documents
+matched by either version. No previously redacted byte became visible.
+`:fast` protected 27 additional bytes, all within the two person annotations.
+The other three profiles already covered those names.
+
+A separate check used 12 author examples and 12 organization examples per
+profile. Person-only requests masked the intended name in all 12 author
+examples and left all 12 organizations untouched. Default redaction masked
+all 24 names. In “Signed by Jordan Bank, MD.”, the three model-backed
+profiles independently labeled “MD” as a location and masked it on both
+revisions. The byline rule itself stops at the comma.

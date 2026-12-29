@@ -12,21 +12,36 @@ defmodule Obscura.Recognizer.Organization do
   # Match the complete organization first. Rejecting only the last word in
   # the person regex would let it backtrack and claim a shorter prefix.
   @word ~S"[A-Z][\p{L}'-]+"
-  @person ~s"#{@word}(?:\\s+#{@word}){1,2}(?:\\s+MD)?"
-  @legal ~S"Inc|Incorporated|LLC|LLP|Ltd|Limited|Corp|Corporation|Company|PLC"
+  @name_word ~S"[\p{Lu}][\p{L}'-]+"
+  @credential "(?:#{Obscura.Recognizer.Title.credential_pattern()}|M\\.D\\b|Ph\\.D\\b)"
+  @legal ~S"(?=[A-Z])(?i:Inc|Incorporated|LLC|LLP|Ltd|Limited|Corp|Corporation|Company|PLC)"
   @institution ~S"Bank|University|Hospital|College|Foundation|Institute|Association"
   @business ~S"Consulting|Management|Partners|Logistics|Insurance|Media|Marketing|Brokerage|Services|Solutions|Group|Industries|Technologies"
-  @person_only ~r/\bby\s+(?<person>#{@person})\b/u
+  @sector "(?=[A-Z])(?i:#{@institution}|#{@business})"
+  @person_only ~r/\bby\s+(?<person>#{@word}(?:\s+#{@word}){1,2}(?:\s+MD)?)\b/u
+
+  # Only a two-word sector match can cut a three-part name short, as in
+  # "Alex Bank Smith". Keep legal endings and longer organizations intact
+  # before job titles, but leave ", Company Secretary" outside the name.
   @by_name ~r"""
   \bby\s+
   (?:
+    (?!#{@word}(?:\h+#{@name_word}){1,2},\h+(?i:Company)\h+(?:\p{Lu}|secretary\b|director\b))
     (?<organization>
-      #{@word}(?:\h+#{@word}){0,4}
-      (?: ,?\h+(?=[A-Z])(?i:#{@legal}) | \h+(?=[A-Z])(?i:#{@institution}|#{@business}) )
+      #{@word}
+      (?>
+        (?:\h+#{@word}){1,4} (?: ,?\h+ #{@legal} | \h+ #{@sector} )\b
+        | ,?\h+ #{@legal}\b
+        | \h+ #{@sector} (?!\h+#{@name_word})
+      )
     )
-    (?![-']|,?\h+MD\b)
+    (?![-']|,?\h+(?=[A-Z])#{@credential})
     |
-    (?<person>#{@person})
+    (?<person>
+      #{@word}\s+#{@name_word}
+      (?:\s+(?!Ph\.D\b)#{@name_word})?
+      (?:\s+(?=[A-Z])#{@credential})?
+    )
   )\b
   """ux
 
