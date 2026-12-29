@@ -1,0 +1,53 @@
+{
+  "policy": 1,
+  "release": "v0.3.0",
+  "candidate": "9eba24a60e05e417d685452207987c58390fbf08",
+  "baseline": "95c0290f29ed2846d81e5ffe8006182e0b29ff19",
+  "evidence": {
+    "manifest.json": "0adea8f839e428cae123c79c3138f75d02ad4974388a0d529e18e5849e64ad38",
+    "PROTOCOL.md": "37eac8bbb560cac70a21ddbbf1f43260c9422d9171f99adcbd693f67e7f6caf3",
+    "README.md": "7b9e087b6334feeb4563da2cb0fd39aff077a76040f07529940597a31f7455a5",
+    "results.json": "c1e1bed69bee7f2352c3594f859e3d27fb5b68d25dc102e8cfb3fd9a1d6f07b9",
+    "controls.json": "c117799201e6e89617c33e6987ebed4e9038732f43c74d647766f28c12076324"
+  },
+  "required_checks": {
+    "test_suite": "pass",
+    "stable_api": "pass",
+    "deterministic_fixtures": "pass",
+    "operator_isolation": "pass"
+  },
+  "findings": [
+    {
+      "id": "ipv4-period",
+      "classification": "review",
+      "checks": ["fast/gretel/no_losses", "efficient/gretel/no_losses"],
+      "impact": "Both profiles now expose a complete sentence-final IPv4 address. The tag masked six of nine bytes incidentally as a date.",
+      "rationale": "The IPv4 recognizer already missed this boundary. The lost partial protection is real, but the evidence shows no loss of a guaranteed IP fixture.",
+      "owner": "Structured recognition maintainers",
+      "next": "Fix terminal punctuation and test invalid and longer dotted forms. If deferring, assess complete address disclosure for the intended workflows."
+    },
+    {
+      "id": "hybrid-context",
+      "classification": "review",
+      "checks": [
+        "balanced/gretel/no_losses",
+        "accurate/gretel/no_losses",
+        "balanced/urchade/no_losses",
+        "accurate/urchade/no_losses"
+      ],
+      "impact": "Each hybrid lost 34 location bytes on Gretel and 55 bytes on Urchade, including an organization previously labeled as a location.",
+      "rationale": "The same four documents are affected in each profile. Substring context recovered the matches in diagnosis but can admit unrelated matches. Materiality in the intended workflows remains unresolved.",
+      "owner": "Hybrid recognition and privacy maintainers",
+      "next": "Assess location and organization disclosure separately. Require a fix for material exposure. Verify bounded context and operator isolation before adopting a change."
+    },
+    {
+      "id": "outside-label-growth",
+      "classification": "track",
+      "checks": ["balanced/gretel/outside", "accurate/gretel/outside"],
+      "impact": "Each hybrid replaced 206 bytes above the one-point Gretel allowance. The Urchade comparison passed.",
+      "rationale": "This measures potential loss of useful text. Unlabeled detections can be valid and the excess alone does not establish a disclosure or broken contract.",
+      "owner": "Evaluation maintainers",
+      "next": "Review label completeness on separate development data before narrowing date or street detection. Revisit the budget at the next independent assessment."
+    }
+  ]
+}

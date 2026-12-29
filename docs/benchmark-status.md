@@ -97,11 +97,18 @@ repetition, environment, and artifact evidence is in
 
 ## Release evaluation
 
-The [v0.3.0 readiness assessment](../eval/release_candidate/README.md)
+The [v0.3.0 readiness assessment](https://github.com/hfiguera/obscura/tree/main/eval/release_candidate)
 compares v0.2.0 and PR #50 main on all four stable profiles. It measures
 default redaction and exact matches on a fresh synthetic English sample
 alongside development and latency checks. Its labels and sampling differ
 from the Presidio matrix above.
+
+The [PR #55 audit](https://github.com/hfiguera/obscura/tree/main/eval/generalization)
+evaluated PR #54 on new samples. The
+[release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
+applies [risk-based governance](https://github.com/hfiguera/obscura/blob/main/docs/release-governance.md)
+to those results.
+It preserves the original verdict and the promotion rules below.
 
 ## Regression Policy
 
