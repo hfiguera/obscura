@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Restore context-dependent location matches in numbered postal addresses
+  for Balanced and Accurate. Keep neighboring fields outside location
+  operators and honor location allow lists when model text is hidden.
+
 - Recognize local ISO timestamps, day-first dates with four-digit years,
   English month names and explicit clock times. Check calendar validity
   and require nearby context for compact dates and unmarked clocks.

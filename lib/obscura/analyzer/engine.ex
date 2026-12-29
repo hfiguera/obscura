@@ -534,7 +534,7 @@ defmodule Obscura.Analyzer.Engine do
     else
       results
       |> filter_requested_entities(options.entities)
-      |> AllowList.filter(options.allow_list)
+      |> AllowList.filter(options.allow_list, text)
       |> Context.enhance(text, options)
       |> filter_accepted(options)
     end
@@ -545,7 +545,7 @@ defmodule Obscura.Analyzer.Engine do
       StageDiagnostics.measure(:analyzer_filtering, fn ->
         results
         |> filter_requested_entities(options.entities)
-        |> AllowList.filter(options.allow_list)
+        |> AllowList.filter(options.allow_list, text)
       end)
 
     enhanced =
