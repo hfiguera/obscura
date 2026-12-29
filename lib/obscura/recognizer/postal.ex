@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.Postal do
   @moduledoc false
 
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.Recognizer.Postal.Contact
   alias Obscura.Recognizer.Postal.Street
 
   # All cursors and returned ranges are absolute, half-open source bytes.
@@ -429,6 +430,19 @@ defmodule Obscura.Recognizer.Postal do
     do: %{span: {first, last - first}, coverage: [{first, last}], mixed: true}
 
   defp unowned(_, _), do: nil
+
+  def contact_fields(text, {start, size} = span) do
+    field = capture(text, span, :street_address)
+
+    with %{mixed: true} <- field,
+         true <- size <= @max_line,
+         ranges = Contact.protected_ranges(binary_part(text, start, size)),
+         true <- length(ranges) <= @max_cells do
+      for {first, last} <- ranges, do: unowned(start + first, start + last)
+    else
+      _ -> [field]
+    end
+  end
 
   # Legacy templates also capture free-form text. Constrain them before
   # materializing results so every consumer sees the same owned bytes.

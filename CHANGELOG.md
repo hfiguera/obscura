@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Keep recognized Markdown form labels visible when a numbered list
+  triggers contact block redaction. Preserve protection for unknown keys
+  and values across all four profiles.
+
 - Keep full English weekdays and adjacent clock times with their dates
   in a single match and replacement. Preserve separate clock ranges and
   field boundaries.

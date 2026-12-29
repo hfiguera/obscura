@@ -34,7 +34,7 @@ defmodule Obscura.Recognizer.Address do
   @restaurant_located_at ~r/\bThe restaurant is located at\s+(.+?)\.\s+It serves\b/isu
   @standalone_postal_block ~r/\A(\d+)\s+(.+?)\n\s*((?:Suite|Apt\.) \d+)\n\s*[^\n]+\n\s*[^\s]+\s+(\d{5})\s*\z/iu
   @change_address_to ~r/\baddress to\s+(.+?)\s+for post mail\?/iu
-  @contact_org_block ~r/\A[^\n]+\n[^\n]+\n(.+?)(?=\n(?:Mobile:|Desk:|Fax:|\d|\+))/isu
+  @contact_org_block ~r/\A[^\n]+\n[^\n]+\n(.+?)(?=\r?\n(?:Mobile:|Desk:|Fax:|\d|\+))/isu
 
   @impl true
   def name, do: :address
@@ -80,7 +80,7 @@ defmodule Obscura.Recognizer.Address do
       capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) ++
       standalone_postal_block_spans(text, opts) ++
       capture_spans(text, @change_address_to, :change_address_to, opts) ++
-      capture_spans(text, @contact_org_block, :contact_org_block, opts)
+      contact_block_spans(text, opts)
   end
 
   defp billing_spans(text, opts) do
@@ -224,6 +224,13 @@ defmodule Obscura.Recognizer.Address do
     regex
     |> Regex.scan(text, return: :index)
     |> Enum.map(fn [_full, capture] -> result(text, capture, pattern, opts) end)
+  end
+
+  defp contact_block_spans(text, opts) do
+    for [_, capture] <- Regex.scan(@contact_org_block, text, return: :index),
+        field <- Postal.contact_fields(text, capture) do
+      text |> build_result(field.span, :contact_org_block, opts) |> Fields.attach(field)
+    end
   end
 
   defp result(text, span, pattern, opts) do

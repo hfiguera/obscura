@@ -380,6 +380,15 @@ from `Postal address: 42 Oak Street - Door code 81726`. Other recognized
 fields keep their configured operators. Any remaining protected bytes
 receive an irreversible replacement.
 
+The contact block rule can also match a Markdown form above a numbered
+list. In an ambiguous block, it preserves recognized field labels at
+the start of a line. For example, `**Name:** Alex` becomes
+`**Name:** [REDACTED]`. Unknown keys such as `**Alex Jones:**` stay
+protected. Separate values may appear as multiple mixed street results.
+These results never authorize a street callback, visible mask suffix or
+reversible token. Blocks over 2,048 bytes or with more than 24 resulting
+ranges keep the original protection.
+
 A standalone postcode anchors the city from the end of an address.
 In `42 Oak Street, Unit 12345, Denver, 80203`, a location reader receives
 only `Denver`. Ambiguous locality cells such as `ID 83702` remain protected
