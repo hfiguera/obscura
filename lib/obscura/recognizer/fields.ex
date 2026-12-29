@@ -12,20 +12,35 @@ defmodule Obscura.Recognizer.Fields do
   )\h*[:=：]
   """
 
-  @byline_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field})\h*)?/ux
+  @label ~r/\A#{@field}/ux
+  @honorific ~r/\A#{Obscura.Recognizer.Title.honorific_pattern()}\s+\z/iu
+  @person_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field})\h*)?/ux
 
-  def byline_field_pattern, do: @field
+  def person_field_pattern, do: @field
+
+  def email_ends(text) do
+    if String.contains?(text, "@") do
+      Map.new(Email.analyze(text, include_text: false), &{&1.byte_start, &1.byte_end})
+    else
+      %{}
+    end
+  end
+
+  def person_boundary?(text, start, emails) do
+    Map.has_key?(emails, start) or
+      Regex.match?(@label, binary_part(text, start, byte_size(text) - start))
+  end
 
   # Resolve before entity filtering and conflict resolution. A model may
   # extend just into a label, across the entire email, or predict the local
   # part as a separate person even when only people were requested.
-  def isolate_byline_fields(results, text) do
+  def isolate_person_fields(results, text) do
     if Enum.any?(results, &match?(%{recognizer: :ner, entity: :person}, &1)) do
-      bylines =
-        for %{recognizer: :person_name, metadata: %{pattern: :by_person}} = name <- results,
+      names =
+        for %{recognizer: :person_name, entity: :person, coverage: []} = name <- results,
             do: name
 
-      separate_fields(results, text, bylines)
+      separate_fields(results, text, names)
     else
       results
     end
@@ -33,18 +48,13 @@ defmodule Obscura.Recognizer.Fields do
 
   defp separate_fields(results, _, []), do: results
 
-  defp separate_fields(results, text, bylines) do
-    emails =
-      if String.contains?(text, "@") do
-        Map.new(Email.analyze(text, include_text: false), &{&1.byte_start, &1.byte_end})
-      else
-        %{}
-      end
+  defp separate_fields(results, text, names) do
+    emails = email_ends(text)
 
     boundaries =
-      for name <- bylines,
+      for name <- names,
           tail = binary_part(text, name.byte_end, byte_size(text) - name.byte_end),
-          [{0, gap} | label] <- [Regex.run(@byline_gap, tail, return: :index)],
+          [{0, gap} | label] <- [Regex.run(@person_gap, tail, return: :index)],
           start = name.byte_end + gap,
           label != [] or Map.has_key?(emails, start),
           do: {name, Map.get(emails, start, start)}
@@ -56,28 +66,40 @@ defmodule Obscura.Recognizer.Fields do
   end
 
   defp isolate_person(model, boundaries, text) do
-    boundary =
-      Enum.find(boundaries, fn {name, stop} ->
-        model.byte_end > name.byte_end and model.byte_start < stop
-      end)
+    case Enum.find(boundaries, fn {name, stop} ->
+           model.byte_start < stop and
+             (model.byte_end > name.byte_end or includes_title?(model, name, text))
+         end) do
+      nil -> [model]
+      {name, stop} -> separate_person(model, name, stop, text)
+    end
+  end
 
-    case boundary do
-      nil ->
-        [model]
+  defp includes_title?(model, %{metadata: %{pattern: :title_prefix}} = name, text)
+       when model.byte_start < name.byte_start and model.byte_end >= name.byte_end do
+    prefix = binary_part(text, model.byte_start, name.byte_start - model.byte_start)
+    Regex.match?(@honorific, prefix)
+  end
 
-      {name, stop} when model.byte_start < name.byte_start or model.byte_end > stop ->
+  defp includes_title?(_, _, _), do: false
+
+  defp separate_person(model, name, stop, text) do
+    cond do
+      model.byte_end > stop or
+          (model.byte_start < name.byte_start and not includes_title?(model, name, text)) ->
         # The extra text has no verified owner. Keep its coverage but never
         # pass the combined value to a reader or reversible operator.
         [protect_mixed(model)]
 
-      {name, _} when model.byte_start < name.byte_end ->
-        # Keep the model score for callers whose threshold excludes the rule.
-        stop = name.byte_end
-        value = if model.text, do: binary_part(text, model.byte_start, stop - model.byte_start)
-        [%{model | byte_end: stop, end: stop, text: value}]
-
-      _ ->
+      model.byte_start >= name.byte_end ->
         []
+
+      true ->
+        # Keep the score for callers whose threshold excludes the rule.
+        first = max(model.byte_start, name.byte_start)
+        last = name.byte_end
+        value = if model.text, do: binary_part(text, first, last - first)
+        [%{model | byte_start: first, start: first, byte_end: last, end: last, text: value}]
     end
   end
 

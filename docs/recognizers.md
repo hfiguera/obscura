@@ -54,13 +54,35 @@ operators mask the author, organization and email separately. With
 `entities: [:person]`, a validated email on the next line stays outside
 the author span even when a model combines the two.
 
-The same boundary applies after a space or tab. For example, in
+## Person and contact boundaries
+
+A space or tab can also separate an author and the next field. In
 `Signed by Maya Patel E-mail: Jane.Smith@example.com`, the person
 operator receives `Maya Patel` and the email operator receives
 `Jane.Smith@example.com`. The label and its punctuation stay in the text.
 A label requires a delimiter such as `:` or `=`, so a surname like
 `City` can still be part of a name. A validated email can follow the
 author directly after whitespace without a label.
+
+The person recognizer also checks these boundaries for other supported
+phrases, including `Follow up with`, `assistant to`, `partner's name`,
+honorifics and billing names. For example, given
+`Follow up with Maya Patel Jane.Smith@example.com`, a person-only operator
+receives `Maya Patel` and leaves the address in the text. With both
+operators configured, the person token restores `Maya Patel` and the
+email token restores `Jane.Smith@example.com`.
+
+A model may include a verified honorific, the next label or part of the
+email in its person prediction. Obscura uses the recognized name boundaries
+before applying score thresholds and resolving conflicts. When a prediction
+extends into unverified text beyond these fields, Obscura keeps that text
+masked without giving the combined value to a callback or a vault. Free-form
+postal blocks retain their separate coverage checks.
+
+These rules depend on a recognized name and evidence for the adjacent
+field. An `@` alone can introduce a time, as in `Dr. Smith@10:30`.
+
+## Other deterministic rules
 
 The `:deterministic_plus` implementation also suppresses duplicate URL/domain
 matches in generated "posted photo" text when both entities are requested.

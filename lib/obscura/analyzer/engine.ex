@@ -511,7 +511,7 @@ defmodule Obscura.Analyzer.Engine do
   defp post_process(results, text, options) do
     filtered =
       results
-      |> Fields.isolate_byline_fields(text)
+      |> Fields.isolate_person_fields(text)
       |> filter_and_enhance(text, options)
       |> Fields.mark_mixed(text)
 
