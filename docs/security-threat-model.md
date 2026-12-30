@@ -93,12 +93,16 @@ opted-in structs. Tuples and unsupported terms remain opaque. A depth limit
 prevents unbounded recursion. Invalid UTF-8 leaves and improper lists return
 controlled errors.
 
-Logger helpers are safe only to the extent that configured recognizers and
-field policies detect the values. They do not make arbitrary terms
-non-sensitive. Plug and LLM helpers retain raw request/message data in the
+Logger helpers reject dry runs and apply [bounded checks](logger-and-plug.md#logger-helpers)
+to keys and non-binary values before inspection. Opaque terms are filtered.
+String values still depend on the configured recognizers, field policies and
+operators. A policy that keeps a field can expose its contents. Plug and LLM
+helpers retain raw request/message data in the
 caller's original structures unless the caller replaces or discards it.
 
-The Phoenix request logger consumes only a pre-redacted Plug assign. The
+The Phoenix request logger trusts the string values in a pre-redacted Plug
+assign. Active Plug modes reject dry runs. Applications must prevent other
+code from populating the assign with raw data. The
 Phoenix socket and channel loggers omit parameters by default; explicit
 realtime inclusion is limited to bounded `:fast` redaction. Socket connection
 information, application-private socket data, identifiers, message references,

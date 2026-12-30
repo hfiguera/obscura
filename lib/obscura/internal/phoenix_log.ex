@@ -1,6 +1,8 @@
 defmodule Obscura.Internal.PhoenixLog do
   @moduledoc false
 
+  alias Obscura.Internal.LogSafety
+
   require Logger
 
   @filtered "[FILTERED]"
@@ -8,17 +10,6 @@ defmodule Obscura.Internal.PhoenixLog do
   @filtered_event "[FILTERED EVENT]"
   @filtered_identifier "[FILTERED IDENTIFIER]"
   @filtered_topic "[FILTERED TOPIC]"
-  @filtered_key_prefix "[FILTERED KEY "
-
-  @max_parameter_keys 64
-  @max_parameter_key_bytes 4_096
-  @max_parameter_nodes 1_024
-  @max_parameter_value_bytes 65_536
-  @max_parameter_analysis_terms 128
-  @max_realtime_parameter_analysis_bytes 4_096
-  @max_numeric_digits 64
-  @max_numeric_magnitude Integer.pow(10, @max_numeric_digits)
-
   @max_patterns 64
   @max_events 128
   @max_filter_parameters 256
@@ -129,7 +120,7 @@ defmodule Obscura.Internal.PhoenixLog do
     with :ok <- validate_redaction_options(opts),
          :ok <- validate_fast_profile(opts),
          {:ok, filter} <- compile_configured_filter(),
-         {:ok, key_entities} <- key_entities(),
+         {:ok, key_entities} <- LogSafety.key_entities(),
          redaction_opts <-
            opts
            |> Keyword.put(:profile, :fast)
@@ -165,12 +156,12 @@ defmodule Obscura.Internal.PhoenixLog do
   def render_params(_params, %{mode: :omit}), do: @omitted
 
   def render_params(params, %{mode: :redact} = policy) do
-    with true <- realtime_parameter_budget_safe?(params),
+    with true <- LogSafety.within_budget?(params, :realtime),
          filtered <- apply_parameter_filter(params, policy.filter),
          {:ok, result} <- Obscura.Structured.redact(filtered, policy.redaction_opts),
-         true <- realtime_parameter_budget_safe?(result.data) do
+         true <- LogSafety.within_budget?(result.data, :realtime) do
       result.data
-      |> log_safe_term(policy.key_entities)
+      |> LogSafety.sanitize(policy.key_entities, :realtime)
       |> inspect(policy.inspect_opts)
     else
       _failure -> @filtered
@@ -183,11 +174,11 @@ defmodule Obscura.Internal.PhoenixLog do
 
   @spec sanitize_params(term(), [atom()] | :filter_all) :: term()
   def sanitize_params(params, key_entities) do
-    with true <- parameter_budget_safe?(params),
+    with true <- LogSafety.within_budget?(params, :request),
          {:ok, filter} <- compile_configured_filter() do
       params
       |> apply_parameter_filter(filter)
-      |> log_safe_term(key_entities)
+      |> LogSafety.sanitize(key_entities, :request)
     else
       _failure -> @filtered
     end
@@ -199,7 +190,7 @@ defmodule Obscura.Internal.PhoenixLog do
 
   @spec key_entities_or_filter_all() :: [atom()] | :filter_all
   def key_entities_or_filter_all do
-    case key_entities() do
+    case LogSafety.key_entities() do
       {:ok, entities} -> entities
       {:error, _reason} -> :filter_all
     end
@@ -211,7 +202,7 @@ defmodule Obscura.Internal.PhoenixLog do
   def safe_method(method, key_entities)
       when is_binary(method) and byte_size(method) <= @max_method_bytes do
     if http_token?(method) and
-         not text_contains_pii?(method, value_entities(key_entities)),
+         not LogSafety.value_contains_pii?(method, key_entities),
        do: method,
        else: "[FILTERED METHOD]"
   end
@@ -551,8 +542,8 @@ defmodule Obscura.Internal.PhoenixLog do
   defp hex_bytes?(_value), do: false
 
   defp label_contains_pii?(label) do
-    case key_entities() do
-      {:ok, entities} -> text_contains_pii?(label, [:domain | entities])
+    case LogSafety.key_entities() do
+      {:ok, entities} -> LogSafety.value_contains_pii?(label, entities)
       {:error, _reason} -> true
     end
   end
@@ -675,265 +666,6 @@ defmodule Obscura.Internal.PhoenixLog do
 
   defp keep_parameter_values(_value, _parameters), do: @filtered
 
-  defp log_safe_term(%{__struct__: module}, _key_entities) when is_atom(module), do: @filtered
-
-  defp log_safe_term(map, key_entities) when is_map(map) do
-    map
-    |> Enum.with_index(1)
-    |> Map.new(fn {{key, value}, index} ->
-      {log_safe_key(key, index, key_entities), log_safe_term(value, key_entities)}
-    end)
-  end
-
-  defp log_safe_term(list, key_entities) when is_list(list) do
-    cond do
-      List.improper?(list) -> @filtered
-      flat_charlist?(list) -> log_safe_charlist(list, key_entities)
-      true -> Enum.map(list, &log_safe_term(&1, key_entities))
-    end
-  end
-
-  defp log_safe_term(tuple, _key_entities) when is_tuple(tuple), do: @filtered
-  defp log_safe_term(value, _key_entities) when is_binary(value), do: value
-
-  defp log_safe_term(value, key_entities) when is_number(value) or is_atom(value) do
-    if text_contains_pii?(scalar_text(value), value_entities(key_entities)),
-      do: @filtered,
-      else: value
-  end
-
-  defp log_safe_term(_value, _key_entities), do: @filtered
-
-  defp log_safe_key(key, index, key_entities) when is_binary(key) do
-    if String.starts_with?(key, @filtered_key_prefix) or
-         text_contains_pii?(key, key_entities) do
-      filtered_key(index)
-    else
-      key
-    end
-  end
-
-  defp log_safe_key(key, index, key_entities) when is_atom(key) or is_number(key) do
-    if text_contains_pii?(scalar_text(key), key_entities), do: filtered_key(index), else: key
-  end
-
-  defp log_safe_key(_key, index, _key_entities), do: filtered_key(index)
-
-  defp text_contains_pii?(_text, :filter_all), do: true
-
-  defp text_contains_pii?(text, entities) do
-    case Obscura.redact(text,
-           profile: :fast,
-           entities: entities,
-           include_text: false,
-           telemetry: false
-         ) do
-      {:ok, %{text: ^text}} -> false
-      {:ok, _redacted} -> true
-      {:error, _reason} -> true
-    end
-  end
-
-  defp filtered_key(index), do: @filtered_key_prefix <> Integer.to_string(index) <> "]"
-
-  defp parameter_budget_safe?(params) do
-    match?({:ok, _budget}, consume_parameter_term(params, {0, 0, 0, 0, 0}, :standard))
-  end
-
-  defp realtime_parameter_budget_safe?(params) do
-    case consume_parameter_term(params, {0, 0, 0, 0, 0}, :realtime) do
-      {:ok, {_nodes, _keys, key_bytes, value_bytes, _analysis_terms}} ->
-        key_bytes + value_bytes <= @max_realtime_parameter_analysis_bytes
-
-      :error ->
-        false
-    end
-  end
-
-  defp consume_parameter_term(
-         _term,
-         {nodes, keys, key_bytes, value_bytes, analysis_terms},
-         _mode
-       )
-       when nodes >= @max_parameter_nodes or keys > @max_parameter_keys or
-              key_bytes > @max_parameter_key_bytes or
-              value_bytes > @max_parameter_value_bytes or
-              analysis_terms > @max_parameter_analysis_terms,
-       do: :error
-
-  defp consume_parameter_term(%{__struct__: module}, budget, _mode) when is_atom(module),
-    do: consume_parameter_node(budget)
-
-  defp consume_parameter_term(map, budget, mode) when is_map(map) do
-    with {:ok, budget} <- consume_parameter_node(budget) do
-      Enum.reduce_while(map, {:ok, budget}, fn entry, acc ->
-        consume_parameter_entry(entry, acc, mode)
-      end)
-    end
-  end
-
-  defp consume_parameter_term(list, budget, mode) when is_list(list) do
-    with {:ok, budget} <- consume_parameter_node(budget) do
-      case bounded_charlist_size(list) do
-        {:ok, count, size} -> consume_parameter_charlist(count, size, budget)
-        :not_charlist -> consume_parameter_list(list, budget, mode)
-        :error -> :error
-      end
-    end
-  end
-
-  defp consume_parameter_term(value, budget, :realtime) when is_binary(value) do
-    with {:ok, budget} <- consume_parameter_node(budget),
-         {:ok, budget} <- consume_parameter_value(byte_size(value), budget) do
-      consume_parameter_analysis(budget)
-    end
-  end
-
-  defp consume_parameter_term(value, budget, _mode) when is_binary(value) do
-    with {:ok, budget} <- consume_parameter_node(budget) do
-      consume_parameter_value(byte_size(value), budget)
-    end
-  end
-
-  defp consume_parameter_term(value, budget, _mode) when is_atom(value) or is_number(value) do
-    with {:ok, size} <- bounded_scalar_size(value),
-         {:ok, budget} <- consume_parameter_node(budget),
-         {:ok, budget} <- consume_parameter_value(size, budget) do
-      consume_parameter_analysis(budget)
-    end
-  end
-
-  defp consume_parameter_term(value, _budget, :realtime) when is_tuple(value), do: :error
-  defp consume_parameter_term(_term, budget, _mode), do: consume_parameter_node(budget)
-
-  defp consume_parameter_entry({key, value}, {:ok, budget}, mode) do
-    with {:ok, budget} <- consume_parameter_key(key, budget, mode),
-         {:ok, budget} <- consume_parameter_term(value, budget, mode) do
-      {:cont, {:ok, budget}}
-    else
-      :error -> {:halt, :error}
-    end
-  end
-
-  defp consume_parameter_list([], budget, _mode), do: {:ok, budget}
-
-  defp consume_parameter_list([value | rest], budget, mode) do
-    with {:ok, budget} <- consume_parameter_term(value, budget, mode) do
-      if is_list(rest), do: consume_parameter_list(rest, budget, mode), else: {:ok, budget}
-    end
-  end
-
-  defp consume_parameter_charlist(count, size, budget) do
-    with {:ok, budget} <- consume_parameter_nodes(count, budget),
-         {:ok, budget} <- consume_parameter_value(size, budget) do
-      consume_parameter_analysis(budget)
-    end
-  end
-
-  defp consume_parameter_node({nodes, keys, key_bytes, value_bytes, analysis_terms}) do
-    budget = {nodes + 1, keys, key_bytes, value_bytes, analysis_terms}
-    if elem(budget, 0) > @max_parameter_nodes, do: :error, else: {:ok, budget}
-  end
-
-  defp consume_parameter_nodes(count, {nodes, keys, key_bytes, value_bytes, analysis_terms}) do
-    budget = {nodes + count, keys, key_bytes, value_bytes, analysis_terms}
-    if elem(budget, 0) > @max_parameter_nodes, do: :error, else: {:ok, budget}
-  end
-
-  defp consume_parameter_key(key, _budget, :realtime)
-       when not is_binary(key) and not is_atom(key) and not is_number(key),
-       do: :error
-
-  defp consume_parameter_key(
-         key,
-         {nodes, keys, key_bytes, value_bytes, analysis_terms},
-         _mode
-       ) do
-    with {:ok, size} <- bounded_key_size(key) do
-      budget = {nodes, keys + 1, key_bytes + size, value_bytes, analysis_terms}
-
-      if elem(budget, 1) > @max_parameter_keys or
-           elem(budget, 2) > @max_parameter_key_bytes do
-        :error
-      else
-        consume_parameter_key_analysis(key, budget)
-      end
-    end
-  end
-
-  defp consume_parameter_key_analysis(key, budget)
-       when is_binary(key) or is_atom(key) or is_number(key),
-       do: consume_parameter_analysis(budget)
-
-  defp consume_parameter_key_analysis(_key, budget), do: {:ok, budget}
-
-  defp consume_parameter_value(size, {nodes, keys, key_bytes, value_bytes, analysis_terms}) do
-    budget = {nodes, keys, key_bytes, value_bytes + size, analysis_terms}
-    if elem(budget, 3) > @max_parameter_value_bytes, do: :error, else: {:ok, budget}
-  end
-
-  defp consume_parameter_analysis({nodes, keys, key_bytes, value_bytes, analysis_terms}) do
-    budget = {nodes, keys, key_bytes, value_bytes, analysis_terms + 1}
-    if elem(budget, 4) > @max_parameter_analysis_terms, do: :error, else: {:ok, budget}
-  end
-
-  defp bounded_key_size(key) when is_binary(key), do: {:ok, byte_size(key)}
-  defp bounded_key_size(key) when is_atom(key) or is_number(key), do: bounded_scalar_size(key)
-  defp bounded_key_size(_key), do: {:ok, 0}
-
-  defp bounded_scalar_size(value) when is_atom(value),
-    do: {:ok, value |> Atom.to_string() |> byte_size()}
-
-  defp bounded_scalar_size(value) when is_integer(value) do
-    if value > -@max_numeric_magnitude and value < @max_numeric_magnitude,
-      do: {:ok, value |> Integer.to_string() |> byte_size()},
-      else: :error
-  end
-
-  defp bounded_scalar_size(value) when is_float(value),
-    do: {:ok, value |> Float.to_string() |> byte_size()}
-
-  defp bounded_charlist_size([]), do: :not_charlist
-  defp bounded_charlist_size(list), do: bounded_charlist_size(list, 0, 0)
-  defp bounded_charlist_size([], count, size), do: {:ok, count, size}
-
-  defp bounded_charlist_size(_list, count, _size) when count >= @max_parameter_nodes,
-    do: :error
-
-  defp bounded_charlist_size([value | rest], count, size) do
-    if unicode_codepoint?(value) and is_list(rest) do
-      bounded_charlist_size(rest, count + 1, size + utf8_codepoint_size(value))
-    else
-      :not_charlist
-    end
-  end
-
-  defp bounded_charlist_size(_improper, _count, _size), do: :not_charlist
-
-  defp utf8_codepoint_size(value) when value <= 0x7F, do: 1
-  defp utf8_codepoint_size(value) when value <= 0x7FF, do: 2
-  defp utf8_codepoint_size(value) when value <= 0xFFFF, do: 3
-  defp utf8_codepoint_size(_value), do: 4
-
-  defp flat_charlist?([]), do: false
-  defp flat_charlist?(list), do: Enum.all?(list, &unicode_codepoint?/1)
-
-  defp log_safe_charlist(list, key_entities) do
-    if text_contains_pii?(List.to_string(list), value_entities(key_entities)),
-      do: @filtered,
-      else: list
-  end
-
-  defp value_entities(:filter_all), do: :filter_all
-  defp value_entities(key_entities), do: [:domain | key_entities]
-  defp scalar_text(value) when is_atom(value), do: Atom.to_string(value)
-  defp scalar_text(value) when is_number(value), do: to_string(value)
-
-  defp unicode_codepoint?(value) when is_integer(value),
-    do: value >= 0 and value <= 0x10FFFF and value not in 0xD800..0xDFFF
-
-  defp unicode_codepoint?(_value), do: false
-
   defp http_token?(<<>>), do: false
   defp http_token?(method), do: http_token_bytes?(method)
   defp http_token_bytes?(<<>>), do: true
@@ -951,11 +683,4 @@ defmodule Obscura.Internal.PhoenixLog do
        do: true
 
   defp http_token_byte?(_byte), do: false
-
-  defp key_entities do
-    case Obscura.Profile.fetch(:fast) do
-      {:ok, profile} -> {:ok, profile.supported_entities -- [:domain]}
-      {:error, reason} -> {:error, reason}
-    end
-  end
 end
