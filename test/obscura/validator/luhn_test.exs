@@ -8,5 +8,6 @@ defmodule Obscura.Validator.LuhnTest do
     assert Luhn.valid?("378282246310005")
     refute Luhn.valid?("4111111111111112")
     refute Luhn.valid?("not digits")
+    refute Luhn.valid?("4111111111111111\n")
   end
 end

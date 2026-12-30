@@ -15,6 +15,32 @@ numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
+## Payment card numbers
+
+All four profiles use `:credit_card` for credit and debit card numbers.
+Obscura accepts 12 to 19 ASCII digits that pass the Luhn checksum.
+A single space, nonbreaking space, narrow nonbreaking space or hyphen
+can separate digits. The replacement covers the original separators
+and ends at the last digit. If a separate space-delimited number makes
+a candidate fail its checksum, Obscura can still recognize an intact
+compact card number beside it.
+
+[Mastercard’s rules for Maestro and Cirrus](https://www.mastercard.com/content/dam/public/mastercardcom/lac/cl/home/Reglas_y_Procedimientos_de_Seguridad.pdf#page=44)
+allow 12-digit primary account numbers. These can resemble phone numbers
+and business identifiers. For a 12-digit match, the deterministic scanner
+requires either a [Maestro prefix listed by Visa](https://design.visa.com/patterns/card-input/)
+(`50`, `56`–`58` or `6`) or an immediate card label such as `card number`,
+`CC` or `PAN`. It excludes repeated digits, a leading plus sign, and
+conflicting labels such as `phone`, `order` or `invoice`. With structured
+model validation enabled, the model's card label supplies the context
+and the same format and checksum checks apply.
+
+Luhn alone cannot establish that a card was issued. Other identifiers
+can pass the checksum. Mistyped numbers that fail Luhn and standalone
+CVV or CVC codes fall outside this detector. Apply a
+[structured field policy](structured-redaction.md#field-policies) to
+sensitive payment fields that must always be removed.
+
 ## IBANs
 
 All four profiles recognize `:iban` using the 89 national formats in

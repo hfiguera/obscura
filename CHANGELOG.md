@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Recognize [12-digit payment cards](docs/recognizers.md#payment-card-numbers)
+  with a matching prefix or card label in all four profiles. Handle
+  nonbreaking spaces and nearby numeric fields, preserve trailing hyphens
+  and share format and Luhn checks with structured model validation.
+
 - Detect [IBANs](docs/recognizers.md#ibans) in prose across all 89 national
   formats in SWIFT registry release 103. All profiles check the country
   layout and checksum. Values with a valid checksum but an invalid national
