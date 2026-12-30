@@ -16,20 +16,22 @@ defmodule Obscura.AllowList do
     Enum.reject(results, &allowed?(for_matching(&1, source), allow_list))
   end
 
-  # NER can omit location text before filtering. Borrow the validated source
-  # range only for this comparison and leave offset-only callbacks alone.
+  # NER can omit text before filtering. Borrow the validated source range
+  # for location and admission checks without exposing it to callbacks.
   defp for_matching(
          %{
            recognizer: :ner,
-           entity: :location,
+           entity: entity,
            text: nil,
-           metadata: %{model_label: _},
+           metadata: %{model_label: _} = meta,
            byte_start: first,
            byte_end: last
          } = result,
          source
        )
-       when is_binary(source) do
+       when is_binary(source) and
+              (entity == :location or
+                 (entity == :organization and meta.context_source == :clinical_admission)) do
     %{result | text: binary_part(source, first, last - first)}
   end
 

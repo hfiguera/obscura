@@ -74,6 +74,31 @@ ordinary context matching finds no cue. They preserve the existing
 model thresholds and scores. They cannot recover a place the model
 never proposed.
 
+### Clinical admissions
+
+Balanced and Accurate can use a statement of inpatient admission to
+confirm the named care provider as an organization. For example, in
+`She was admitted to Mercy Hospital for treatment.`, only
+`Mercy Hospital` qualifies. A visit, directions, an invoice or the word
+`Hospital` alone cannot trigger this rule.
+
+The rule requires an existing primary model prediction of a facility
+(`FAC`) or organization (`ORG`) above its own label threshold. It
+recognizes a limited set of English, Portuguese and Spanish admission
+phrases immediately before a named hospital, clinic or medical center
+on the same line. It preserves the original model label, score and
+offsets and records `context_source: :clinical_admission`. It uses the
+whole-word mode and respects the prefix token limit. Custom context
+policies for NER, locations or organizations take precedence.
+
+The organization operator can receive the provider name. An
+overlapping secondary location prediction can still require irreversible
+replacement, but cannot give a location callback or vault access to the
+name. Request `:organization` to protect providers with this rule.
+It cannot recover a name the model missed.
+
+### Context requirements
+
 Weak pattern recognizers can set `metadata.requires_context` through `Obscura.Recognizer.PatternDefinition`. Such results are dropped unless context enhancement records `metadata.context_matched == true`.
 
 Model-backed recognizers can use the same gate. In the explicit

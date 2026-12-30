@@ -11,6 +11,7 @@ defmodule Obscura.Recognizer.NER do
   alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.NER.BumblebeeOutput
   alias Obscura.Recognizer.NER.Chunker
+  alias Obscura.Recognizer.NER.ClinicalAdmission
   alias Obscura.Recognizer.NER.Config
   alias Obscura.Recognizer.NER.FakeServing
   alias Obscura.Recognizer.NER.LabelMap
@@ -41,7 +42,7 @@ defmodule Obscura.Recognizer.NER do
              StageDiagnostics.measure(:span_reconstruction_entity_mapping, fn ->
                ModelOutput.normalize(text, outputs, config)
              end) do
-        {:ok, filter_entities(results, Keyword.get(config, :entities, supported_entities()))}
+        {:ok, finalize(results, text, config)}
       end
 
     emit(:analyze, start, result, opts)
@@ -62,8 +63,7 @@ defmodule Obscura.Recognizer.NER do
            {:ok, serving} <- resolve_serving(config),
            {:ok, outputs_by_text} <- predict_many(serving, texts, config),
            {:ok, results_by_text} <- normalize_many(texts, outputs_by_text, config) do
-        entities = Keyword.get(config, :entities, supported_entities())
-        {:ok, Enum.map(results_by_text, &filter_entities(&1, entities))}
+        {:ok, Enum.zip_with(results_by_text, texts, &finalize(&1, &2, config))}
       end
 
     emit(:analyze_many, start, result, opts)
@@ -273,7 +273,9 @@ defmodule Obscura.Recognizer.NER do
 
   defp normalize_many(_texts, _outputs_by_text, _opts), do: {:error, :invalid_batch_model_output}
 
-  defp filter_entities(results, entities) do
+  defp finalize(results, text, config) do
+    results = ClinicalAdmission.classify(results, text, config)
+    entities = Keyword.get(config, :entities, supported_entities())
     known_entities = supported_entities() ++ phi_entities()
 
     requested =
