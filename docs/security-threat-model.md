@@ -95,15 +95,16 @@ controlled errors.
 
 Logger helpers reject dry runs and apply [bounded checks](logger-and-plug.md#logger-helpers)
 to keys and non-binary values before inspection. Opaque terms are filtered.
-String values still depend on the configured recognizers, field policies and
-operators. A policy that keeps a field can expose its contents. Plug and LLM
-helpers retain raw request/message data in the
+Logger and Phoenix use [credential field defaults](logger-and-plug.md#credential-fields)
+before recognition. Secrets embedded in free text or stored under unknown
+names can remain visible. Explicit field policies can expose a kept field
+and its descendants. Plug and LLM helpers retain raw request/message data in the
 caller's original structures unless the caller replaces or discards it.
 
-The Phoenix request logger trusts the string values in a pre-redacted Plug
-assign. Active Plug modes reject dry runs. Applications must prevent other
-code from populating the assign with raw data. The
-Phoenix socket and channel loggers omit parameters by default; explicit
+The Phoenix request logger rechecks known credential keys in the Plug
+assign and trusts other string values. Active Plug modes reject dry runs.
+Applications must prevent other code from populating the assign with raw data.
+Phoenix socket and channel loggers omit parameters by default. Explicit
 realtime inclusion is limited to bounded `:fast` redaction. Socket connection
 information, application-private socket data, identifiers, message references,
 callback results are never inspected. Raw unmatched topics and event names are

@@ -1,6 +1,8 @@
 defmodule Obscura.Internal.LogSafety do
   @moduledoc false
 
+  alias Obscura.Internal.CredentialFields
+
   @filtered "[FILTERED]"
   @filtered_key_prefix "[FILTERED KEY "
 
@@ -18,6 +20,14 @@ defmodule Obscura.Internal.LogSafety do
 
   @spec redaction_enabled?(keyword()) :: boolean()
   def redaction_enabled?(opts), do: Enum.all?(Keyword.get_values(opts, :dry_run), &(&1 == false))
+
+  # Resolve credential fields before a value reaches a recognizer or callback.
+  @spec redaction_options(keyword()) :: keyword()
+  def redaction_options(opts) do
+    opts
+    |> Keyword.put(:redact_credentials, true)
+    |> Keyword.put_new(:telemetry, false)
+  end
 
   @spec key_entities() :: {:ok, [atom()]} | {:error, term()}
   def key_entities do
@@ -50,7 +60,7 @@ defmodule Obscura.Internal.LogSafety do
     map
     |> Enum.with_index(1)
     |> Map.new(fn {{key, value}, index} ->
-      {log_safe_key(key, index, key_entities), sanitize(value, key_entities, mode)}
+      {log_safe_key(key, index, key_entities), sanitize_field(key, value, key_entities, mode)}
     end)
   end
 
@@ -72,6 +82,16 @@ defmodule Obscura.Internal.LogSafety do
   end
 
   def sanitize(_value, _key_entities, _mode), do: @filtered
+
+  # The request handler receives a mutable assign. Recheck credential names
+  # even when another plug has replaced the value or Phoenix keeps its parent.
+  defp sanitize_field(key, value, key_entities, :request) when value != @filtered do
+    if CredentialFields.sensitive?(key),
+      do: "[REDACTED]",
+      else: sanitize(value, key_entities, :request)
+  end
+
+  defp sanitize_field(_key, value, key_entities, mode), do: sanitize(value, key_entities, mode)
 
   # Only structured Logger metadata has traversed keyword pairs. Never turn
   # generated labels into atoms or collapse duplicate fields into a map.

@@ -1,6 +1,103 @@
 defmodule Obscura.LoggerTest do
   use ExUnit.Case, async: true
 
+  defmodule Observer do
+    @behaviour Obscura.Recognizer
+
+    @impl true
+    def name, do: :credential_observer
+
+    @impl true
+    def supported_entities, do: [:email]
+
+    @impl true
+    def analyze(text, opts) do
+      send(Keyword.fetch!(opts, :test_pid), {:analyzed, text})
+      []
+    end
+  end
+
+  test "credential defaults cover common spellings independently of selected entities" do
+    names = ~w(
+      Password PasswordHash hashed_password password_confirmation newPassword current_password
+      clientSecret private_key secretKeyBase api-key ApiKey X-API-Key api.token
+      Authorization PROXY-AUTHORIZATION Cookie set-cookie session_id sessionToken
+      access_token refreshToken id-token authToken bearer_token X-Auth-Token
+      _csrf_token x-xsrf-token reset_password_token
+    )
+
+    input = Map.new(names, &{&1, "opaque-marker"})
+    expected = Map.new(names, &{&1, "[REDACTED]"})
+    opts = [entities: [:email]]
+
+    assert {:ok, ^expected} = Obscura.Logger.redact_metadata(input, opts)
+    assert {:ok, ^expected} = Obscura.Logger.redact_term(input, opts)
+    assert {:ok, rendered} = Obscura.Logger.safe_inspect(input, opts)
+    refute rendered =~ "opaque-marker"
+  end
+
+  test "replaces entire nested credential values before recognizers see them" do
+    metadata = [
+      context: [%{refresh_token: %{nested: "opaque-marker"}, pin: 1234}],
+      access_token: "opaque-marker",
+      access_token: ~c"opaque-marker",
+      status: "visible"
+    ]
+
+    assert {:ok, redacted} =
+             Obscura.Logger.redact_metadata(metadata,
+               entities: [:email],
+               recognizers: [{Observer, test_pid: self()}]
+             )
+
+    assert redacted == [
+             context: [%{refresh_token: "[REDACTED]", pin: "[REDACTED]"}],
+             access_token: "[REDACTED]",
+             access_token: "[REDACTED]",
+             status: "visible"
+           ]
+
+    assert_received {:analyzed, "visible"}
+    refute_received {:analyzed, _}
+  end
+
+  test "matches whole names and preserves exact policy overrides and structured defaults" do
+    safe = %{
+      token_count: 5,
+      tokenizer: "word",
+      public_key: "public",
+      cookie_consent: true,
+      session_status: "active",
+      client_id: "app",
+      passwordless: true
+    }
+
+    assert {:ok, ^safe} = Obscura.Logger.redact_metadata(safe)
+
+    data = %{
+      "api-key" => "demo",
+      "apiKey" => "opaque-marker",
+      api_key: "private",
+      access_token: "sample",
+      refresh_token: "private"
+    }
+
+    policies = %{"api-key" => :keep, api_key: :drop, access_token: {:replace, "custom"}}
+
+    assert {:ok,
+            %{
+              "api-key" => "demo",
+              "apiKey" => "[REDACTED]",
+              access_token: "custom",
+              refresh_token: "[REDACTED]"
+            } = logged} =
+             Obscura.Logger.redact_term(data, field_policies: policies)
+
+    refute Map.has_key?(logged, :api_key)
+    assert {:ok, result} = Obscura.Structured.redact(data, entities: [:email])
+    assert result.data == %{data | api_key: "[REDACTED]"}
+  end
+
   test "redacts metadata and safe inspect output" do
     metadata = [user: "jane@example.com", password: "secret"]
 

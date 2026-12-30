@@ -3,16 +3,28 @@ defmodule Obscura.Structured.FieldPolicies do
 
   alias Obscura.Anonymizer
   alias Obscura.Anonymizer.Error
+  alias Obscura.Internal.CredentialFields
   alias Obscura.Internal.RedactionOptions
 
   @sensitive_keys ~w(password password_hash token authorization api_key secret ssn credit_card)a
   @sensitive_fields @sensitive_keys ++ Enum.map(@sensitive_keys, &Atom.to_string/1)
 
-  @spec fetch(map(), term()) :: term()
-  def fetch(policies, key) when key in @sensitive_fields,
-    do: Map.get(policies, key, {:replace, "[REDACTED]"})
+  @spec fetch(map(), term(), boolean()) :: term()
+  def fetch(policies, key, redact_credentials?) do
+    case Map.fetch(policies, key) do
+      {:ok, policy} -> policy
+      :error -> default_policy(key, redact_credentials?)
+    end
+  end
 
-  def fetch(policies, key), do: Map.get(policies, key, :traverse)
+  defp default_policy(key, _redact_credentials?) when key in @sensitive_fields,
+    do: {:replace, "[REDACTED]"}
+
+  defp default_policy(key, true) do
+    if CredentialFields.sensitive?(key), do: {:replace, "[REDACTED]"}, else: :traverse
+  end
+
+  defp default_policy(_key, false), do: :traverse
 
   # Preserve redaction on repeated keys without passing a parent's permission
   # to keep or traverse a sensitive field down to unrelated values.

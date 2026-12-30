@@ -45,6 +45,34 @@ entities, unsupported formats, and false negatives remain unchanged. The
 original term also remains in caller memory after a redacted copy is produced,
 so do not log it before or after calling the helper.
 
+## Credential fields
+
+Logger helpers, the Phoenix Plug and opt-in socket and channel parameter
+logging replace known credential fields with `[REDACTED]` before sending
+values to recognizers. This covers the entire value, including numbers and
+nested containers, even with `entities: [:email]`.
+
+The default check matches whole atom and string names. It ignores ASCII
+case, underscores, hyphens, dots and spaces. For example, `:access_token`,
+`"accessToken"` and `"Access-Token"` all match. Names such as `token_count`,
+`public_key` and `cookie_consent` remain available for logging.
+
+| Category | Examples |
+| --- | --- |
+| Passwords and codes | `password_confirmation`, `password_hash`, `current_password`, `passphrase`, `pin`, `otp` |
+| Tokens and keys | `access_token`, `refresh_token`, `id_token`, `api_key`, `client_secret`, `private_key` |
+| Sessions and headers | `session_id`, `cookie`, `set-cookie`, `authorization`, `proxy-authorization`, `x-api-key`, `x-auth-token`, `x-csrf-token` |
+
+Logger and Plug honor explicit [field policies](structured-redaction.md#field-policies)
+first. Overrides match the original key exactly. For example, a rule for
+`"api-key"` leaves the default protection for `:api_key` in place. Use
+`:drop` or a fixed replacement for application-specific names. A `:keep`
+policy can expose the entire field, including nested credentials.
+
+These checks rely on field names. Secrets embedded in a message, URL or
+unrecognized field can remain visible. Ordinary structured redaction keeps
+its existing defaults.
+
 ## Plug-Compatible Helper
 
 `Obscura.Phoenix.Plug` depends on Plug, not Phoenix. It can be mounted in Phoenix or any Plug pipeline.
@@ -78,7 +106,8 @@ plug Obscura.Phoenix.Plug,
   entities: [:email]
 ```
 
-Both supported fields are covered by integration tests. Header assign mode
+Only `:params` is selected by default. Use `fields: [:params, :req_headers]`
+to include [credential headers](#credential-fields). Header assign mode
 stores a redacted map while preserving the original `conn.req_headers` list.
 Replace mode rebuilds the request-header list from that map, so applications
 that depend on duplicate request-header entries should use assign mode.
@@ -94,9 +123,10 @@ lifetime.
 
 `Obscura.Phoenix.Logger` is an opt-in telemetry handler that logs only the
 redacted params assigned by `Obscura.Phoenix.Plug`. It never reads
-`conn.params`. Reserve the configured assign for the Plug. The handler
-trusts its string values, including any fields explicitly kept by policy.
-Writing raw params to this assign can expose them in logs.
+`conn.params`. The handler checks credential names again after applying
+Phoenix's filters, even when a policy kept a credential or its parent.
+This affects only the log output. Reserve the assign for the Plug because
+the handler trusts other string values and can expose raw data written there.
 
 Disable Phoenix's default telemetry logger so it cannot emit the original
 parameters:

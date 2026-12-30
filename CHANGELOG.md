@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Redact [credential fields](docs/logger-and-plug.md#credential-fields) in
+  Logger, Phoenix request parameters, selected headers and realtime logs.
+  Recognize common aliases across case and separator variations, including
+  `refreshToken`, `client_secret`, `cookie` and `x-api-key`.
+
 - Protect [Logger output](docs/logger-and-plug.md#logger-helpers) from
   sensitive keys, character lists, atoms, numbers and opaque values.
   Logger helpers and active Phoenix Plug modes now reject dry runs.

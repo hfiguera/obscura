@@ -6,6 +6,10 @@ defmodule Obscura.Phoenix.Plug do
   fields, assign names, telemetry flags, and declarative redaction options fail
   during Plug initialization. Assign and replace modes reject dry runs so
   the request logger cannot receive an unredacted preview.
+
+  Selected fields use credential defaults for params and request headers.
+  Include `:req_headers` explicitly to redact headers such as `cookie` and
+  `x-api-key`. Exact field policies take precedence.
   """
 
   import Plug.Conn
@@ -65,20 +69,24 @@ defmodule Obscura.Phoenix.Plug do
   defp redact_fields(conn, fields, opts) do
     # Initialized options can also reach call/2 after a caller modifies them.
     ensure_redaction!(opts)
-    redaction_opts = Keyword.drop(opts, [@initialized_option | @integration_options])
+
+    redaction_opts =
+      opts
+      |> Keyword.drop([@initialized_option | @integration_options])
+      |> LogSafety.redaction_options()
+
     Map.new(fields, &redact_field(conn, &1, redaction_opts))
   end
 
   defp redact_field(conn, :params, opts) do
-    {:ok, result} =
-      Obscura.Structured.redact(conn.params, Keyword.put_new(opts, :telemetry, false))
+    {:ok, result} = Obscura.Structured.redact(conn.params, opts)
 
     {:params, result.data}
   end
 
   defp redact_field(conn, :req_headers, opts) do
     headers = Map.new(conn.req_headers)
-    {:ok, result} = Obscura.Structured.redact(headers, Keyword.put_new(opts, :telemetry, false))
+    {:ok, result} = Obscura.Structured.redact(headers, opts)
     {:req_headers, result.data}
   end
 
@@ -162,7 +170,7 @@ defmodule Obscura.Phoenix.Plug do
 
   defp validate_redaction_options(_mode, opts) do
     ensure_redaction!(opts)
-    redaction_opts = Keyword.drop(opts, @integration_options)
+    redaction_opts = opts |> Keyword.drop(@integration_options) |> LogSafety.redaction_options()
 
     with {:ok, _options} <- Options.new(redaction_opts),
          {:ok, _operators} <- Anonymizer.validate_options(redaction_opts),

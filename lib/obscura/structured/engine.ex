@@ -78,6 +78,7 @@ defmodule Obscura.Structured.Engine do
          :ok <- validate_boolean_option(opts, :traverse_structs, false),
          :ok <- validate_boolean_option(opts, :preserve_structs, true),
          :ok <- validate_boolean_option(opts, :dry_run, false),
+         :ok <- validate_boolean_option(opts, :redact_credentials, false),
          :ok <- validate_boolean_option(opts, :skip_protocol, false),
          :ok <- validate_max_depth(Keyword.get(opts, :max_depth, 20)) do
       {:ok,
@@ -195,10 +196,11 @@ defmodule Obscura.Structured.Engine do
 
   defp walk_fields(fields, rev_path, opts, depth, policies) do
     initial = if is_map(fields), do: %{}, else: []
+    redact_credentials? = Keyword.get(opts, :redact_credentials, false)
 
     fields
     |> Enum.reduce_while({:ok, initial, []}, fn {key, value}, {:ok, values, items} ->
-      policy = FieldPolicies.fetch(policies, key)
+      policy = FieldPolicies.fetch(policies, key, redact_credentials?)
 
       case map_field(policy, value, [key | rev_path], opts, depth) do
         {:drop, item} ->

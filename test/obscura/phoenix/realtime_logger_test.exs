@@ -157,6 +157,7 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
         assert {:ok, %Phoenix.Socket{}} =
                  connect(UserSocket, %{
                    "email" => "socket-secret@example.test",
+                   "access_token" => "socket-opaque-marker",
                    "locale" => "en"
                  })
       end)
@@ -164,6 +165,8 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     assert log =~ ~s("email" => "[EMAIL]")
     assert log =~ ~s("locale" => "en")
     refute log =~ "socket-secret@example.test"
+    assert log =~ ~s("access_token" => "[REDACTED]")
+    refute log =~ "socket-opaque-marker"
   end
 
   test "oversized socket parameter graphs fail closed" do
@@ -652,6 +655,7 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
         result =
           subscribe_and_join(socket, RoomChannel, "room:42", %{
             "email" => "join-secret@example.test",
+            "refreshToken" => "join-opaque-marker",
             "kind" => "support"
           })
 
@@ -662,12 +666,15 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     assert join_log =~ ~s("email" => "[EMAIL]")
     assert join_log =~ ~s("kind" => "support")
     refute join_log =~ "join-secret@example.test"
+    assert join_log =~ ~s("refreshToken" => "[REDACTED]")
+    refute join_log =~ "join-opaque-marker"
 
     log =
       capture_log(fn ->
         ref =
           push(socket, "new_message", %{
             "email" => "message-secret@example.test",
+            "client-secret" => "message-opaque-marker",
             "body" => "hello"
           })
 
@@ -677,6 +684,8 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     assert log =~ ~s("email" => "[EMAIL]")
     assert log =~ ~s("body" => "hello")
     refute log =~ "message-secret@example.test"
+    assert log =~ ~s("client-secret" => "[REDACTED]")
+    refute log =~ "message-opaque-marker"
   end
 
   test "channel payloads over the analysis-term limit fail closed" do

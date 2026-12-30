@@ -28,8 +28,9 @@ defmodule Obscura.Phoenix.Logger do
       ]
 
   When the expected assign is missing, parameters are logged as `[FILTERED]`.
-  Phoenix's configured `:filter_parameters` policy is applied as an additional
-  safeguard. Parameter keys containing high-confidence `:fast` profile PII are
+  The handler applies Phoenix's configured `:filter_parameters` policy and
+  rechecks known credential names in the assign before inspection.
+  Parameter keys containing high-confidence `:fast` profile PII are
   replaced before inspection. Ambiguous bare domains are left to explicit
   Phoenix filter policies. Original request paths and exception reasons are
   intentionally omitted.
