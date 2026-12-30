@@ -150,6 +150,36 @@ defmodule Obscura.Recognizer.PersonBoundaryTest do
     end
   end
 
+  test "new adjacent field labels stay outside the person callback and model span" do
+    prefix = "My name is "
+    name = "Maya Chen"
+
+    for label <- ["Order ID", "Next Appointment", "Delivery Window", "Reservation Code"],
+        delimiter <- [": ", " = ", "："] do
+      field = " " <> label <> delimiter <> "Monday."
+      text = prefix <> name <> field
+
+      serving =
+        FakeServing.new([
+          %{
+            label: "PER",
+            start: byte_size(prefix),
+            end: byte_size(prefix <> name <> " " <> label),
+            score: 0.99,
+            offset_unit: :byte
+          }
+        ])
+
+      for profile <- [[profile: :fast], [profile: :balanced, serving: serving]] do
+        opts = [entities: [:person], operators: %{person: reader()}]
+        assert {:ok, result} = Obscura.redact(text, profile ++ opts)
+        assert result.text == prefix <> "[PERSON]" <> field
+        assert_received {:read, :person, ^name}
+        refute_received {:read, _, _}
+      end
+    end
+  end
+
   test "unlabeled follow-up email stays outside a reversible person token" do
     assert {:ok, people} = Memory.start_link()
     ops = %{person: %{type: :pseudonymize, vault: people}}

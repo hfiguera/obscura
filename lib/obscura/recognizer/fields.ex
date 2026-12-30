@@ -8,13 +8,20 @@ defmodule Obscura.Recognizer.Fields do
   (?i:
     (?:phone|mobile|fax|tel|telephone|office|contact)(?:\h+(?:number|phone|email))?
     | e-?mail(?:\h+address)?
+    | (?:first|last|full)\h+name|(?:account|user)\h+(?:id|number)|(?:api|secret)\h+key|date\h+of\h+birth
+    | dob|ssn|password|passcode|passport|pin|username|credentials
     | address|buyer|seller|name|date|city|state|zip|company|organization|department|website
   )\h*[:=：]
   """
 
   @label ~r/\A#{@field}/ux
   @honorific ~r/\A#{Obscura.Recognizer.Title.honorific_pattern()}\s+\z/iu
-  @person_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field})\h*)?/ux
+  # A pair of capitalized label words after a complete name can also
+  # introduce a field. Keep this out of the unconditional field grammar
+  # so that "Alex Bank Smith:" remains a possible speaker.
+  @compound "\\p{Lu}[\\p{L}\\p{M}-]*\\h+(?!#{@field})\\p{Lu}[\\p{L}\\p{M}-]*\\h*[:=：]"
+  @compound_label ~r/\A#{@compound}/ux
+  @person_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field}|#{@compound})\h*)?/ux
 
   def person_field_pattern, do: @field
 
@@ -26,12 +33,13 @@ defmodule Obscura.Recognizer.Fields do
     end
   end
 
-  def person_boundary?(text, start, emails) do
-    Map.has_key?(emails, start) or person_label?(text, start)
+  def person_boundary?(text, start, emails, complete \\ false) do
+    Map.has_key?(emails, start) or person_label?(text, start, complete)
   end
 
-  def person_label?(text, start) do
-    Regex.match?(@label, binary_part(text, start, byte_size(text) - start))
+  def person_label?(text, start, complete \\ false) do
+    tail = binary_part(text, start, byte_size(text) - start)
+    Regex.match?(@label, tail) or (complete and Regex.match?(@compound_label, tail))
   end
 
   # Resolve before entity filtering and conflict resolution. A model may

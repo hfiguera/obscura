@@ -65,8 +65,14 @@ defmodule Obscura.Recognizer.Organization do
 
   @suffix ~r/\A(?:#{@legal}|#{@sector})\z/u
 
+  # Some sector terms are also surnames. The person recognizer can
+  # resolve these with personal context. Bylines keep the company rule.
   @doc false
-  def suffix?(word), do: Regex.match?(@suffix, word)
+  def suffix_role("bank"), do: :ambiguous
+
+  def suffix_role(word) do
+    if Regex.match?(@suffix, String.capitalize(word)), do: :organization, else: :none
+  end
 
   @impl true
   def name, do: :organization

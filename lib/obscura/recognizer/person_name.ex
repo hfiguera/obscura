@@ -2,8 +2,8 @@ defmodule Obscura.Recognizer.PersonName do
   @moduledoc """
   Context-limited deterministic person-name recognizer.
 
-  A bounded token parser handles introductions and explicit name cues.
-  Layout and narrative rules retain their separate evidence requirements.
+  Token context identifies names in prose. Structured contact blocks,
+  honorifics and bylines have their own layout rules.
   Broad person extraction remains a model task.
   """
 
@@ -14,6 +14,7 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Organization
+  alias Obscura.Recognizer.PersonName.Context
   alias Obscura.Recognizer.PersonName.Tokens
   alias Obscura.Recognizer.Postal
 
@@ -53,60 +54,16 @@ defmodule Obscura.Recognizer.PersonName do
   )
   """iux
 
-  @account_address ~r/\A([\p{L}'-]+)\s+had given\s+([\p{L}'-]+)\s+his address/iu
-  @lives_context ~r/\A([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+)?)\s+lives\s+(?:on|at)\b/u
   @prefixed_contact_name ~r/\A\?\?\?\s+([^\n]+)\n\?\?\?/u
   @postal_block_name ~r/\A(?![^\n]*address:)([^\n]+)\n\n\s*\d+\s+/iu
-  @huge_fan ~r/\b([A-Z][\p{L}'-]+)\s+was a huge\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,2})\s+fan\b/u
-  @listed_subject ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+listed\b/u
-  @address_owner ~r/\bhere'?s\s+([\p{L}-]+)(?:'s)?\s+address:/iu
-  @said_to ~r/\bsaid\s+([A-Z][\p{L}'-]+)\s+to\s+([A-Z][\p{L}'-]+)\b/u
-  @ex_zombie_by ~r/\bby ex-Zombie\s+([A-Z][\p{L}'-]+)\b/u
   @contact_org_name ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\n[^\n]+\n\d/iu
-  @shouted_at ~r/\A([A-Z][\p{L}'-]+)\s+shouted at\s+([A-Z][\p{L}'-]+):/u
-  @reliable_subject ~r/\A([A-Z][\p{L}'-]+)\s+is very reliable\b/u
-  @conference_speaker ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+will be talking\b/u
-  @boss_request ~r/\A([A-Z][\p{L}'-]+),\s+can I please speak to your boss\?/u
-  @remove_kid ~r/\bkid\s+([A-Z][\p{L}'-]+)\s+from the will\b/u
-  @concert_before ~r/\bto a\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+concert\b/u
-  @cautionary_tales ~r/\bverses from\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})'s Cautionary Tales\b/u
-  @early_artist ~r/\bearly\s+([A-Z][\p{L}'-]+)\?/u
-  @true_gender ~r/\btrue gender of\s+([\p{L}'-]+)\s+has been\b/iu
-  @between_him_and_kid ~r/\bbetween him and\s+([A-Z][\p{L}-]+)(?:'s)?\s+kid\b/u
-  @spent_year_subject ~r/\A([A-Z][\p{L}'-]+)\s+spent a year\b/u
-  @began_writing_subject ~r/\A([A-Z][\p{L}'-]+)\s+began writing\b/u
-  @dialogue_speaker ~r/(?:\A|\n)([\p{Lu}][\p{L}'-]+):\s*\\?"/u
-  @dialogue_possessive_name ~r/\bI\\?'m\s+([\p{Lu}][\p{L}'-]+)'s\s+daughter\b/u
 
-  # Each entry names the person captures in regex order. All patterns pass
-  # through the same validation before any source text is materialized.
-  @patterns [
-    {@title_name, [:title_prefix]},
-    {@billing_name, [:billing_address_name]},
-    {@account_address, [:account_address_subject, :account_address_recipient]},
-    {@lives_context, [:lives_context]},
-    {@prefixed_contact_name, [:prefixed_contact_block]},
-    {@postal_block_name, [:postal_block]},
-    {@huge_fan, [:huge_fan_subject, :huge_fan_object]},
-    {@listed_subject, [:listed_subject]},
-    {@address_owner, [:address_owner]},
-    {@said_to, [:said_to_speaker, :said_to_addressee]},
-    {@ex_zombie_by, [:ex_zombie_by]},
-    {@contact_org_name, [:contact_org_name]},
-    {@shouted_at, [:shouted_at_speaker, :shouted_at_addressee]},
-    {@reliable_subject, [:reliable_subject]},
-    {@conference_speaker, [:conference_speaker]},
-    {@boss_request, [:boss_request]},
-    {@remove_kid, [:remove_kid]},
-    {@concert_before, [:concert_before]},
-    {@cautionary_tales, [:cautionary_tales]},
-    {@early_artist, [:early_artist]},
-    {@true_gender, [:true_gender]},
-    {@between_him_and_kid, [:between_him_and_kid]},
-    {@spent_year_subject, [:spent_year_subject]},
-    {@began_writing_subject, [:began_writing_subject]},
-    {@dialogue_speaker, [:dialogue_speaker]},
-    {@dialogue_possessive_name, [:dialogue_possessive_name]}
+  @layouts [
+    {@title_name, :title_prefix},
+    {@billing_name, :billing_address_name},
+    {@prefixed_contact_name, :prefixed_contact_block},
+    {@postal_block_name, :postal_block},
+    {@contact_org_name, :contact_org_name}
   ]
 
   @impl true
@@ -121,25 +78,21 @@ defmodule Obscura.Recognizer.PersonName do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :person) do
-      captures =
-        for {regex, patterns} <- @patterns,
-            [_ | spans] <- Regex.scan(regex, text, return: :index),
-            pair <- Enum.zip(patterns, spans),
-            do: pair
+      layouts =
+        for {regex, pattern} <- @layouts,
+            [_, span] <- Regex.scan(regex, text, return: :index),
+            do: {pattern, span}
 
       bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
-      matches = captures ++ bylines
-      cues = Tokens.cues(text)
-      emails = if matches == [] and cues == [], do: %{}, else: Fields.email_ends(text)
+      windows = Context.windows(text)
+      matches = layouts ++ bylines
+      emails = if windows == [] and matches == [], do: %{}, else: Fields.email_ends(text)
+      names = Tokens.matches(text, windows, emails) ++ matches
 
-      validated =
-        for {pattern, {start, len}} <- matches,
-            size = name_length(text, start, len, pattern, emails),
-            size > 0,
-            do: {pattern, {start, size}}
-
-      for {pattern, span} <- Tokens.matches(text, cues, emails) ++ validated do
-        result(text, span, pattern, opts)
+      for {pattern, {start, len}} <- names,
+          size = name_length(text, start, len, pattern, emails),
+          size > 0 do
+        result(text, {start, size}, pattern, opts)
       end
     else
       []
@@ -158,8 +111,9 @@ defmodule Obscura.Recognizer.PersonName do
     # Read the original tail because a capture can end inside a field
     # label or an email username. An @ alone can introduce a time.
     Regex.scan(~r/\S+/u, name, return: :index)
-    |> Enum.find_value(len, fn [{offset, _}] ->
-      if Fields.person_boundary?(text, start + offset, emails) do
+    |> Enum.with_index()
+    |> Enum.find_value(len, fn {[{offset, _}], index} ->
+      if Fields.person_boundary?(text, start + offset, emails, index >= 2) do
         name |> binary_part(0, offset) |> String.trim_trailing() |> byte_size()
       end
     end)
@@ -191,7 +145,7 @@ defmodule Obscura.Recognizer.PersonName do
       text: ResultText.maybe_materialize_slice(text, start, start + byte_length, opts),
       source_entity: "PERSON",
       recognizer: :person_name,
-      metadata: %{pattern: pattern, context: :generated_presidio_research}
+      metadata: %{pattern: pattern, context: :person_name}
     }
   end
 end

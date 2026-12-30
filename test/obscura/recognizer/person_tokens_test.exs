@@ -25,6 +25,70 @@ defmodule Obscura.Recognizer.PersonTokensTest do
     end
   end
 
+  test "explicit personal evidence can outweigh an ambiguous surname" do
+    for prefix <- ["My name is ", "Her full name is ", "Full Name: "] do
+      assert {:ok, [%{text: "Jordan Bank"}]} = Obscura.analyze(prefix <> "Jordan Bank.", @opts)
+    end
+
+    for text <- [
+          "Follow up with Jordan Bank.",
+          "My name is North Ridge Bank.",
+          "My name is Acme Inc.",
+          "Full Name: City Hospital"
+        ] do
+      assert {:ok, []} = Obscura.analyze(text, @opts)
+    end
+  end
+
+  test "a wrapped surname continues a name, a new heading or affiliation does not" do
+    for gap <- ["\n", "\r\n", "  \n  "] do
+      name = "Ana María" <> gap <> "García"
+      assert {:ok, [%{text: ^name}]} = Obscura.analyze("My name is " <> name <> ".", @opts)
+
+      assert {:ok, [%{text: "Ana María"}]} =
+               Obscura.analyze("My name is Ana María" <> gap <> "Aurora LLC", @opts)
+    end
+  end
+
+  test "speech, direct address and kinship work across changes in wording" do
+    for {text, names} <- [
+          {"Lena, could I speak to your manager?", ["Lena"]},
+          {"Éva, would you check the schedule?", ["Éva"]},
+          {"Nora Lee whispered to Jean-Luc.", ["Nora Lee", "Jean-Luc"]},
+          {"My brother Ravi Patel lives on Oak Street.", ["Ravi Patel"]},
+          {"Sofía’s sister arrived.", ["Sofía"]},
+          {"Max began teaching in April.", ["Max"]}
+        ] do
+      assert {:ok, results} = Obscura.analyze(text, @opts)
+      assert Enum.map(results, & &1.text) == names, text
+    end
+  end
+
+  test "overlapping and distant context windows preserve original byte ranges" do
+    gap = String.duplicate(" 📎 résumé ", 60)
+    intro = "My name is\nAya Ito and her name is Ana María\nGarcía."
+    text = gap <> intro <> gap <> "Lena, can you help?" <> gap
+    assert {:ok, spans} = Obscura.analyze(text, @opts)
+    assert Enum.map(spans, & &1.text) == ["Aya Ito", "Ana María\nGarcía", "Lena"]
+
+    for span <- spans do
+      assert binary_part(text, span.byte_start, span.byte_end - span.byte_start) == span.text
+    end
+  end
+
+  test "headings and common non-person uses do not supply enough evidence" do
+    for text <- [
+          "Now, could you try again?",
+          "A note on the age of consent.",
+          "Product full name: Blue Sky",
+          "Voiceover Text: \"Hello!\"",
+          "**Heading:** \"Hello!\"",
+          "Have you tried early April?"
+        ] do
+      assert {:ok, []} = Obscura.analyze(text, @opts), text
+    end
+  end
+
   test "redacts the name and email separately in text and nested values" do
     text = "My name is Maya Chen and my email is maya@example.org."
     expected = "My name is [REDACTED] and my email is [EMAIL]."
