@@ -179,12 +179,19 @@ Document stable user behavior in module docs and the relevant guide. Keep the
 README focused on supported product behavior; preserve historical experiments
 in their dedicated reports rather than presenting them as current guidance.
 
-Validate documentation with:
+Keep examples short, use synthetic values and show the expected result.
+Register executable guide sections in `priv/obscura/documented_examples.exs`.
+The documented examples test runs IEx sessions in published guides automatically. Register module doctests in the public API contract test.
 
 ```sh
-mix obscura.docs.verify
-mix docs
+mix test test/obscura/documented_examples_test.exs test/obscura/public_api_contract_test.exs
+git ls-files -z '*.md' | xargs -0 mix obscura.docs.verify
+OBSCURA_DOCS_SOURCE_REF=main mix docs --warnings-as-errors
 ```
+
+Open `doc/index.html` and follow the installation and setup links. For
+unmerged changes, replace `main` with the pushed branch or commit to preview
+source links. Omit the override for a release build to link to its tag.
 
 Documentation must not contain machine-specific absolute paths, stale local
 repository references, or claims unsupported by promoted evidence.

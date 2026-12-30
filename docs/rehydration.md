@@ -1,31 +1,24 @@
-# Rehydration
+# Restoring tokens
 
-`Obscura.rehydrate/2` restores vault tokens to original values through explicit vault access.
-
-```elixir
-{:ok, text} = Obscura.rehydrate("Email <<EMAIL_001>>", vault: vault)
-```
-
-Missing vaults return an explicit error:
+Use `Obscura.rehydrate/2` to look up tokens in the same vault that
+[created them](pseudonymization.md). Only restore values when the recipient
+is allowed to see the originals.
 
 ```elixir
-Obscura.rehydrate("Email <<EMAIL_001>>")
-#=> {:error, :missing_vault}
+iex> {:ok, vault} = Obscura.Vault.Memory.start_link()
+iex> {:ok, token} = Obscura.Vault.get_or_create(vault, :email, "jane@example.com")
+iex> Obscura.rehydrate(%{message: "Email " <> token}, vault: vault)
+{:ok, %{message: "Email jane@example.com"}}
+iex> Obscura.rehydrate("Email <<EMAIL_999>>", vault: vault)
+{:ok, "Email <<EMAIL_999>>"}
+iex> GenServer.stop(vault)
+:ok
 ```
 
-Unknown token-like text is kept by default:
+Unknown tokens are preserved by default. Pass `unknown: :error` to stop
+when a token cannot be resolved. Calling without a vault returns
+`{:error, :missing_vault}`.
 
-```elixir
-Obscura.rehydrate("Email <<EMAIL_999>>", vault: vault)
-#=> {:ok, "Email <<EMAIL_999>>"}
-```
-
-Use `unknown: :error` to fail on unknown tokens.
-
-Structured data is supported for maps, lists, keyword lists, and traversed structs:
-
-```elixir
-Obscura.rehydrate(%{message: "Email <<EMAIL_001>>"}, vault: vault)
-```
-
-Keys are not rehydrated by default. Only binary values are rehydrated.
+You can restore values in strings, maps, lists, keyword lists and
+traversed structs. Keys stay unchanged by default. For split tokens, use
+[streaming rehydration](streaming-rehydration.md).

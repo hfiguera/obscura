@@ -1,4 +1,30 @@
-# Anonymizer Operators
+# Choosing a replacement
+
+By default, `Obscura.redact/2` replaces common identifiers with labels such
+as `[EMAIL]`. Other types, including names, use `[REDACTED]`. Pass an operator
+for each entity you want to handle differently.
+
+```elixir
+iex> operators = %{email: %{type: :replace, value: "[PRIVATE]"}}
+iex> {:ok, result} = Obscura.redact("Email jane@example.com", operators: operators)
+iex> result.text
+"Email [PRIVATE]"
+```
+
+| Goal | Operator |
+| --- | --- |
+| Substitute a fixed label | [Replace](#replace) |
+| Remove the match entirely | [Redact](#redact) |
+| Keep the last few characters | [Mask](#mask) |
+| Verify a value later | [Hash](#hash) |
+| Restore the original later | [Pseudonymize](#pseudonymize) |
+| Supply your own function | [Custom operators](#custom-operators) |
+
+When using `Obscura.anonymize/3`, pass the original input and **all** the
+detections. A result can carry extra byte ranges in `coverage`. Obscura
+replaces gaps in those ranges irreversibly without giving the extra text
+to your operator. Removing matches or copying just their offsets can
+discard that protection.
 
 Obscura validates every configured operator before it modifies text. A bad
 configuration returns `{:error, %Obscura.Anonymizer.Error{}}`; it never returns
@@ -110,8 +136,8 @@ Obscura.redact(text,
 )
 ```
 
-Pseudonymization is reversible vault-backed tokenization, not encryption. The
-vault and token formatting options are checked during operator preflight.
+Keep the vault private and stop it after the last lookup. See the
+[complete round trip](pseudonymization.md) for the lifetime of a token.
 
 ## Custom Operators
 
@@ -163,7 +189,7 @@ appear in the current input.
 
 Operator types, keys, defaults, preflight behavior, and stable error codes are
 part of the `0.2.x` contract. Human-readable messages and additive metadata are
-not. See `docs/public-api-stability.md`.
+not. See [API stability policy](public-api-stability.md).
 
 Default `Inspect` implementations for anonymizer result and item structs hide
 redacted output, replacements, token-like values, and metadata. Their explicit

@@ -1,47 +1,28 @@
-# CLI
+# Using the command line
 
-Obscura provides Mix tasks for operational workflows. They are wrappers over
-the library APIs, not a standalone application.
+Run these Mix tasks inside a project that depends on Obscura. Start with
+synthetic text. Real values on a command line can end up in shell history.
 
 ## Detect
 
 ```sh
-mix obscura.detect path/to/file.txt
-mix obscura.detect path/to/file.txt --format json
-mix obscura.detect --stdin --format json
+printf 'Email jane@example.com' | mix obscura.detect --stdin --format json
 ```
 
-JSON output is value-safe by default:
-
-```json
-{
-  "status": "ok",
-  "profile": "regex_only",
-  "results": [
-    {
-      "entity": "email",
-      "start": 10,
-      "end": 28,
-      "score": 0.85,
-      "recognizer": "email",
-      "source_entity": "EMAIL_ADDRESS"
-    }
-  ],
-  "latency_ms": 1.0
-}
-```
-
-Use `--include-text` only for local debugging when showing detected values is acceptable.
+The result identifies an email at byte offsets 6 to 22 and omits its value.
+For a file, run `mix obscura.detect note.txt`. Use `--include-text` only
+when it is safe to display original values.
 
 ## Redact
 
 ```sh
 mix obscura.redact note.txt --out note.redacted.txt
 mix obscura.redact note.txt --stdout
-mix obscura.redact --stdin --stdout
+printf 'Email jane@example.com' | mix obscura.redact --stdin --stdout
 ```
 
-Output files are not overwritten unless `--force` is supplied.
+The last command prints `Email [EMAIL]`. Writing to an existing file
+requires `--force`. Redacted text may still contain sensitive values.
 
 ## Config
 
@@ -55,6 +36,9 @@ Generated config recommends stable local profiles. Model-backed runtime assets
 must still be prepared explicitly by the host application.
 
 ## Prediction Export
+
+For benchmark development in the Obscura repository, run the export
+task against a local dataset. The Hex package excludes the datasets.
 
 ```sh
 mix obscura.export.predictions \

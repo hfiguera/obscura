@@ -4,7 +4,7 @@ defmodule Obscura.Anonymizer.Error do
 
   Errors contain stable machine-readable fields and never include source text,
   replacement values, salts, callback return values, or exception messages.
-  Codes and fields are stable in `0.1.x`; rendered messages are not.
+  Match on `code` and `field`. The wording of the message can change.
   """
 
   @enforce_keys [:code]

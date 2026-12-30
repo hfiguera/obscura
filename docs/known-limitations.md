@@ -5,7 +5,7 @@ and current benchmark evidence, but the project does not yet claim universal
 production readiness, regulatory compliance, or complete Presidio parity.
 
 The `0.2.x` compatibility promise applies only to modules and functions listed
-in `docs/public-api-stability.md`. Low-level model adapters, evaluation
+in the [API stability policy](public-api-stability.md). Low-level model adapters, evaluation
 tooling, and internal implementation modules can change independently of that
 surface.
 
@@ -119,7 +119,7 @@ surface.
   miss. Callers must evaluate their own data and downstream sinks.
 - Security reports use GitHub Private Vulnerability Reporting. Reporters need
   a GitHub account, and the project does not promise a response or remediation
-  SLA. See `SECURITY.md`.
+  SLA. See [security policy](https://github.com/hfiguera/obscura/blob/main/SECURITY.md).
 - No encrypted persistent vault or Ecto storage backend is provided.
 - Obscura does not ship Google, Azure, Ollama, or generic HTTP recognizers.
   Applications needing an external service must implement and validate a custom
@@ -142,8 +142,6 @@ surface.
   a serialized document.
 
 Current metrics and dataset-specific caveats are in
-`docs/benchmark-status.md`. Optional setup is in
-`docs/optional-dependencies-and-assets.md`. Security boundaries and accepted
-risks are in `docs/security-threat-model.md`. Operational capacity, memory,
-latency, and sustained-load conclusions are summarized in
-`docs/benchmark-status.md`.
+[performance and accuracy](benchmark-status.md). Check the
+[asset reference](optional-dependencies-and-assets.md) for optional setup
+and the [security guide](security-threat-model.md) for risks and controls.

@@ -1,7 +1,11 @@
 defmodule Obscura.DocumentedExamplesTest do
   use ExUnit.Case, async: false
 
-  doctest_file("README.md")
+  @guides Mix.Project.config() |> Keyword.fetch!(:docs) |> Keyword.fetch!(:extras)
+  for guide <- @guides do
+    @external_resource guide
+    if File.read!(guide) =~ "iex>", do: doctest_file(guide)
+  end
 
   alias Obscura.Analyzer.Result
   alias Obscura.Anonymizer.Operator
@@ -67,11 +71,17 @@ defmodule Obscura.DocumentedExamplesTest do
     defstruct [:email, :password_hash, :profile]
   end
 
-  test "every executable ExDoc guide section has automated or justified opt-in evidence" do
-    extras = Mix.Project.config() |> Keyword.fetch!(:docs) |> Keyword.fetch!(:extras)
+  test "Elixir snippets outside IEx sessions parse as written" do
+    for file <- @guides,
+        [_, block] <- Regex.scan(~r/^```elixir\n(.*?)^```/ms, File.read!(file)),
+        not String.contains?(block, "iex>") do
+      Code.string_to_quoted!(block, file: file)
+    end
+  end
 
+  test "every executable ExDoc guide section has automated or justified opt-in evidence" do
     actual =
-      extras
+      @guides
       |> Enum.flat_map(fn file ->
         Enum.map(executable_sections(file), &{file, &1})
       end)
@@ -111,7 +121,9 @@ defmodule Obscura.DocumentedExamplesTest do
 
   test "README installation and dependency-light profile examples remain valid" do
     assert Mix.Project.config()[:app] == :obscura
-    assert Version.match?("0.1.0", "~> 0.1")
+    readme = File.read!("README.md")
+    assert [_, requirement] = Regex.run(~r/\{:obscura, "([^"]+)"\}/, readme)
+    assert Version.match?(Mix.Project.config()[:version], requirement)
 
     assert {:ok, [%Result{entity: :email}]} =
              Obscura.analyze("Contact user@example.test", profile: :fast, entities: [:email])

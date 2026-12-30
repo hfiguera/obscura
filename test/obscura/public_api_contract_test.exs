@@ -12,6 +12,11 @@ defmodule Obscura.PublicAPIContractTest do
   alias Obscura.Structured.Result, as: StructuredResult
   alias Obscura.Vault.Token
 
+  @doctested_modules [Obscura]
+  for module <- @doctested_modules do
+    doctest module
+  end
+
   @manifest_path "priv/obscura/public_api.exs"
   {manifest, _binding} = Code.eval_file(@manifest_path)
   @manifest manifest
@@ -39,6 +44,16 @@ defmodule Obscura.PublicAPIContractTest do
       assert classification in [:stable, :experimental, :internal]
       assert filter.(module, %{}) == classification in [:stable, :experimental]
     end)
+  end
+
+  test "ExDoc separates stable and experimental modules and tasks" do
+    groups = Mix.Project.config()[:docs][:groups_for_modules]
+
+    assert Enum.sort(groups[:"Stable API"]) ==
+             Enum.sort(Map.keys(@manifest.stable) ++ @manifest.stable_mix_tasks)
+
+    assert Enum.sort(groups[:"Experimental API"]) ==
+             Enum.sort(Map.keys(@manifest.experimental) ++ @manifest.experimental_mix_tasks)
   end
 
   test "all stable functions remain exported" do
@@ -271,8 +286,10 @@ defmodule Obscura.PublicAPIContractTest do
       refute rendered_docs =~ ~r/```(?:elixir|sh|bash|console)/,
              "#{inspect(module)} contains an executable example without registry evidence"
 
-      refute rendered_docs =~ "iex>",
-             "#{inspect(module)} contains an unregistered IEx example"
+      if rendered_docs =~ "iex>" do
+        assert module in @doctested_modules,
+               "#{inspect(module)} contains an unregistered IEx example"
+      end
     end)
   end
 

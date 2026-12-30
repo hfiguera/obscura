@@ -2,7 +2,8 @@ defmodule Obscura.Structured.Result do
   @moduledoc """
   Result of a structured redaction run.
 
-  Documented fields are stable in `0.1.x`; metadata keys are additive.
+  Read `data` for the redacted structure and `items` for changes by path.
+  Inspect hides sensitive fields. Accessing them directly reveals their values.
   """
 
   alias Obscura.Structured.Item

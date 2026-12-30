@@ -1,28 +1,24 @@
-# Logger and Plug Helpers
+# Protecting logs and Phoenix requests
 
-Obscura includes small integration helpers for common Elixir application
-boundaries. They wrap structured redaction and must not log raw PII in helper
-diagnostics or telemetry metadata.
+- [Filter metadata](#logger-helpers) before calling Logger.
+- [Add a Plug](#plug-compatible-helper) to work with a redacted copy of request fields.
+- Configure Phoenix logging separately for [requests](#privacy-safe-phoenix-request-logging),
+  [sockets](#privacy-safe-phoenix-socket-logging) and
+  [channels](#privacy-safe-phoenix-channel-logging).
+
+A Plug cannot remove values that an earlier logger has already written.
 
 ## Logger Helpers
 
 ```elixir
-metadata = [user: "jane@example.com", password: "secret"]
-
-{:ok, redacted} =
-  Obscura.Logger.redact_metadata(metadata, entities: [:email])
-
-redacted[:user]
-#=> "[EMAIL]"
+iex> metadata = [user: "jane@example.com", password: "secret"]
+iex> {:ok, filtered} = Obscura.Logger.redact_metadata(metadata, entities: [:email])
+iex> filtered[:user]
+"[EMAIL]"
 ```
 
-`Obscura.Logger.safe_inspect/2` redacts a term and then inspects the redacted result:
-
-```elixir
-{:ok, inspected} = Obscura.Logger.safe_inspect(metadata, entities: [:email])
-```
-
-Use these helpers before passing metadata or inspected terms to `Logger`.
+Pass the filtered metadata to Logger. If you need a string for a log
+message, use `Obscura.Logger.safe_inspect/2` to redact before inspecting.
 
 Recognition is not a universal secret detector. Values outside the selected
 entities, unsupported formats, and false negatives remain unchanged. The

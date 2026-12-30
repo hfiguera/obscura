@@ -2,7 +2,8 @@ defmodule Obscura.Anonymizer.Result do
   @moduledoc """
   Result of an anonymization run.
 
-  Documented fields are stable in `0.1.x`; metadata keys are additive.
+  Read `text` for the redacted string and `items` for individual replacements.
+  Inspect hides sensitive fields. Accessing them directly reveals their values.
   """
 
   alias Obscura.Anonymizer.Item

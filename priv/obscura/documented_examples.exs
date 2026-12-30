@@ -20,49 +20,32 @@
     ]
   },
   "README.md" => %{
-    "Product Profiles" => [
-      {:test, "test/obscura/documented_examples_test.exs"},
-      {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
-       "Model preparation requires optional dependencies, model assets, and an explicit backend."},
-      {:test, "test/mix/tasks/obscura.profile.check_test.exs"}
-    ],
+    "Obscura" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Installation" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Analyze" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Anonymize" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Redact" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Extensibility" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Custom NER Integration" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Structs, Logger, and Plug" => [
-      {:test, "test/obscura/documented_examples_test.exs"},
-      {:test, "test/obscura/phoenix/plug_test.exs"}
-    ],
-    "Vaults and Rehydration" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "LLM Workflows" => [{:test, "test/obscura/documented_examples_test.exs"}]
+    "Redact a map" => [{:test, "test/obscura/documented_examples_test.exs"}],
+    "Inspect matches" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/profiles.md" => %{
-    "Fast" => [{:test, "test/obscura/documented_examples_test.exs"}],
-    "Balanced" => [
+    "Try the rules" => [{:test, "test/obscura/documented_examples_test.exs"}]
+  },
+  "docs/hybrid-setup.md" => %{
+    "Choose dependencies" => [{:test, "test/obscura/profile/preflight_test.exs"}],
+    "Prepare once" => [
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
-       "Requires the TNER model, Bumblebee/Nx, and an explicitly configured accelerator backend."}
+       "Requires local weights and a configured backend."},
+      {:test, "test/mix/tasks/obscura.profile.prepare_test.exs"}
     ],
+    "Supervise the runtime" => [{:test, "test/obscura/profile/preparer_test.exs"}]
+  },
+  "docs/experimental.md" => %{
     "Urchade GLiNER CPU (Experimental)" => [
       {:opt_in, "test/obscura/recognizer/gliner/real_model_test.exs",
        "Requires the pinned Urchade ONNX/tokenizer/config assets plus optional Ortex and Tokenizers dependencies."}
-    ],
-    "Accurate" => [
-      {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
-       "Requires two local model assets and an explicitly configured accelerator backend."}
     ],
     "OpenMed PII (Experimental)" => [
       {:opt_in, "test/obscura/privacy_filter/real_model_test.exs",
        "Requires a local OpenMed checkpoint and an explicitly configured accelerator backend."},
       {:test, "test/obscura/privacy_filter/checkpoint_test.exs"}
-    ],
-    "Preflight" => [{:test, "test/mix/tasks/obscura.profile.check_test.exs"}],
-    "First Preparation And Runtime Ownership" => [
-      {:test, "test/obscura/profile/preparation_test.exs"},
-      {:test, "test/obscura/profile/preparer_test.exs"},
-      {:test, "test/mix/tasks/obscura.profile.prepare_test.exs"}
     ]
   },
   "docs/benchmark-status.md" => %{
@@ -79,6 +62,7 @@
     ]
   },
   "docs/operators.md" => %{
+    "Choosing a replacement" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Replace" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Redact" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Mask" => [{:test, "test/obscura/documented_examples_test.exs"}],
@@ -88,11 +72,10 @@
     "Custom Operators" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/optional-dependencies-and-assets.md" => %{
-    "Base Installation" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Parser-Backed Phone Validation" => [
       {:test, "test/obscura/recognizer/deterministic_plus_test.exs"}
     ],
-    "Bumblebee/Nx Profiles" => [
+    "Bumblebee and Nx" => [
       {:test, "test/obscura/profile/preflight_test.exs"},
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
        "Inference requires optional Nx/Bumblebee dependencies and local model assets."}
@@ -124,7 +107,7 @@
     ]
   },
   "docs/runtime-diagnostics.md" => %{
-    "Runtime Diagnostics" => [
+    "Troubleshooting model setup" => [
       {:test, "test/obscura/documented_examples_test.exs"},
       {:test, "test/mix/tasks/obscura.profile.check_test.exs"}
     ]
@@ -170,6 +153,7 @@
     "Context Policies" => [{:test, "test/obscura/context/context_test.exs"}]
   },
   "docs/structured-redaction.md" => %{
+    "Tuples" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Maps and Lists" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Structs" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
@@ -178,17 +162,17 @@
     "Session Isolation" => [{:test, "test/obscura/vault/vault_test.exs"}]
   },
   "docs/pseudonymization.md" => %{
-    "Pseudonymization" => [{:test, "test/obscura/documented_examples_test.exs"}],
+    "Replacing values with tokens" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Structured Data" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/rehydration.md" => %{
-    "Rehydration" => [{:test, "test/obscura/documented_examples_test.exs"}]
+    "Restoring tokens" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/llm-workflows.md" => %{
-    "LLM Workflows" => [{:test, "test/obscura/documented_examples_test.exs"}]
+    "Redacting LLM messages" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/streaming-rehydration.md" => %{
-    "Streaming Rehydration" => [{:test, "test/obscura/documented_examples_test.exs"}]
+    "Restoring tokens in a stream" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/logger-and-plug.md" => %{
     "Logger Helpers" => [{:test, "test/obscura/documented_examples_test.exs"}],

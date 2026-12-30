@@ -1,55 +1,19 @@
-# Optional Dependencies and Assets
+# Optional dependencies and assets
 
-For the versioned CPU installer and platform libraries, see the
-[`:efficient` setup guide](efficient.md).
+Use this reference to configure a phone parser, select a model backend
+or manage cached files. For the first run, follow the setup guide for
+[Efficient](efficient.md) or [Balanced and Accurate](hybrid-setup.md).
+The default rules and `:fast` need no additional installation.
 
-Obscura's base deterministic path does not require model weights, accelerator
-libraries, external services, or network access during inference. Model-backed,
-parser-backed, and ONNX capabilities are explicit additions.
+The dependency examples below describe **current source**. For Hex 0.2.0,
+use the [release dependency versions](hybrid-setup.md#choose-dependencies).
+Add only the libraries you use to your existing `deps/0`.
 
-The machine-readable contracts are:
-
-- `priv/obscura/capabilities.json`
-- `priv/obscura/model_assets.json`
-
-`Obscura.Capabilities` validates and exposes those manifests. Tests verify that
-the listed Hex dependencies exist in `mix.exs`, documented environment
-variables exist in the codebase, stable profiles have capability coverage, and
-the manifests contain no local absolute paths or obvious credential material.
-
-## Product Profile Matrix
-
-| Profile | Stability | Base behavior | Required optional dependencies | Assets | Preferred development backend |
-| --- | --- | --- | --- | --- | --- |
-| `:fast` | stable | Deterministic structured PII | None | None | BEAM |
-| `:balanced` | stable; commercial use of its OntoNotes-trained asset requires LDC membership | Deterministic plus TNER NER | `nx`, `bumblebee` | TNER model and tokenizer | Emily on Apple Silicon; EXLA where supported |
-| `:accurate` | stable; commercial use of its OntoNotes-trained asset requires LDC membership | Deterministic plus output-aware TNER/Jean location cascade | `nx`, `bumblebee` | Two models and two tokenizers | Emily on Apple Silicon; EXLA where supported |
-| `:hybrid_gliner_urchade` | experimental | Deterministic plus Urchade GLiNER | `ortex`, `tokenizers` | Pinned local ONNX, tokenizer, and config export | Ortex CPU |
-| `:openmed_pii` | experimental | Native model-only OpenMed/Nemotron PII | `nx`, `safetensors` | Validated Privacy Filter checkpoint | Explicitly selected Binary, EXLA, or Emily |
-
-Optional dependencies are declared with `optional: true` so downstream
-applications only install the capabilities they select. Obscura never downloads
-assets from `Obscura.analyze/2` or `Obscura.redact/2`.
-
-## Base Installation
-
-The base library requires only its normal Hex dependencies:
-
-```elixir
-def deps do
-  [
-    {:obscura, "~> 0.1"}
-  ]
-end
-```
-
-Use the deterministic product profile explicitly:
-
-```elixir
-Obscura.analyze("Contact jane@example.com", profile: :fast)
-```
-
-No model cache, environment variable, or setup task is required.
+- [Validate phone numbers](#parser-backed-phone-validation)
+- [Select a backend](#bumblebee-and-nx)
+- [Prepare and cache models](#explicit-runtime-preparation)
+- [Check model revisions](#model-assets)
+- [Troubleshoot setup](runtime-diagnostics.md)
 
 ## Parser-Backed Phone Validation
 
@@ -58,19 +22,14 @@ validation and remains caller-controlled because region policy affects which
 digit strings are valid.
 
 ```elixir
-def deps do
-  [
-    {:obscura, "~> 0.1"},
-    {:ex_phone_number, "~> 0.4.12"}
-  ]
-end
+{:ex_phone_number, "~> 0.4.12"}
 ```
 
 Select the parser and regions explicitly. Do not assume a global default region
 is appropriate for every tenant or dataset.
 
 ```elixir
-Obscura.analyze(text,
+Obscura.analyze("Call +1 202-555-0188",
   profile: :fast,
   phone_parser: Obscura.Recognizer.Phone.ExPhoneNumberValidator,
   phone_regions: ["US", "GB"]
@@ -81,7 +40,7 @@ Obscura rejects obvious date-shaped and repeated-digit junk before accepting
 parser-backed phone candidates, but applications must still benchmark their
 region mix.
 
-## Bumblebee/Nx Profiles
+## Bumblebee and Nx
 
 The `:balanced` and `:accurate` profiles use token classification through
 Bumblebee/Nx.
@@ -94,13 +53,10 @@ profiles need no model dependencies.
 Host applications should include:
 
 ```elixir
-def deps do
-  [
-    {:obscura, "~> 0.1"},
-    {:nx, "~> 1.1"},
-    {:bumblebee, "~> 0.8.0"}
-  ]
-end
+[
+  {:nx, "~> 1.1"},
+  {:bumblebee, "~> 0.8.0"}
+]
 ```
 
 Then choose a backend. BinaryBackend is useful for correctness smoke tests but
@@ -115,13 +71,13 @@ backend used for Metal/GPU model benchmarks.
 {:emily, "~> 1.4"}
 ```
 
-Project setup:
+In an application, run `mix deps.get`. For development in the Obscura checkout, use the conditional dependency instead.
 
 ```sh
 OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get
 ```
 
-For validation, forbid silent fallback:
+When running the Obscura model tests with provisioned assets, forbid silent fallback.
 
 ```sh
 OBSCURA_REAL_MODEL=1 \
@@ -214,7 +170,7 @@ never quarantined.
 `mix obscura.operational.benchmark` enforces offline model/tokenizer loading,
 counts lifecycle construction stages, and fails promotion if the canonical
 request path reconstructs the runtime. Promoted operational conclusions are
-summarized in `docs/benchmark-status.md`.
+summarized in [benchmark results](benchmark-status.md).
 
 The accurate profile prepares both models:
 
@@ -250,7 +206,7 @@ The profile integration is stable, but Obscura does not bundle, distribute,
 sublicense, or license the checkpoint and cannot verify LDC membership.
 Noncommercial use remains subject to the applicable LDC and upstream terms.
 LDC did not conclusively answer whether the checkpoint publisher was authorized
-to redistribute the trained weights. See `docs/model-asset-licensing.md`.
+to redistribute the trained weights. See [model terms](model-asset-licensing.md).
 
 ### Urchade GLiNER Multi PII
 
@@ -272,13 +228,10 @@ revision into the host project at the path below. The Obscura Hex package
 excludes this fork.
 
 ```elixir
-def deps do
-  [
-    {:obscura, "~> 0.1"},
-    {:ortex, path: "vendor/ortex"},
-    {:tokenizers, "~> 0.5.1"}
-  ]
-end
+[
+  {:ortex, path: "vendor/ortex"},
+  {:tokenizers, "~> 0.5.1"}
+]
 ```
 
 The upstream checkpoint does not publish a directly usable ONNX bundle.
@@ -287,7 +240,7 @@ weights in the application package or repository. The native adapter passes
 its parity checks but failed the three `:balanced` promotion gates. It is
 publicly available only as an experimental CPU-only general NER option, not as
 an accuracy replacement for `:balanced`. Current comparative metrics are in
-`benchmark-status.md`.
+[benchmark results](benchmark-status.md).
 
 Prepare and reuse the runtime:
 
@@ -367,13 +320,10 @@ It does not use Bumblebee's normal token-classification architecture loader.
 Host dependencies:
 
 ```elixir
-def deps do
-  [
-    {:obscura, "~> 0.1"},
-    {:nx, "~> 1.1"},
-    {:safetensors, "~> 0.2.0"}
-  ]
-end
+[
+  {:nx, "~> 1.1"},
+  {:safetensors, "~> 0.2.0"}
+]
 ```
 
 Prepare the checkpoint explicitly:
@@ -448,23 +398,6 @@ The native Emily path uses a Safetensors checkpoint instead of ONNX. Configure
 No ONNX model is bundled. ONNX Runtime execution provider availability is
 platform-specific and must be recorded in benchmark metadata.
 
-## Python Reference Environments
-
-Python environments under `.presidio-venv/`, `.opf-venv/`, and
-`.privacy-filter-reference-venv/` are ignored development tools. They are not
-runtime dependencies of the library.
-
-Each authoritative Python comparison must record:
-
-- Python version;
-- fully pinned package versions;
-- model repository and immutable revision;
-- dataset fingerprint and sample IDs;
-- entity mapping and offset policy;
-- checkpoint hashes;
-- exact command;
-- whether CPU or GPU was actually used.
-
 ## Network Policy
 
 | Operation | Network allowed by default? |
@@ -472,7 +405,7 @@ Each authoritative Python comparison must record:
 | `Obscura.analyze/2` with local profiles | No |
 | `Obscura.redact/2` with local profiles | No |
 | `Obscura.Profile.validate_runtime/2` | No |
-| `Obscura.Profile.prepare/2` with Hugging Face sources | Yes, explicit operation |
+| `Obscura.Profile.prepare/2` with Hugging Face sources | No, requires `allow_download: true` |
 | Privacy Filter setup Mix task | Yes, explicit operation |
 
 External-service calls are application-owned custom-recognizer behavior and are
