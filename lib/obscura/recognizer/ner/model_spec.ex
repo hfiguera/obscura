@@ -3,6 +3,8 @@ defmodule Obscura.Recognizer.NER.ModelSpec do
   Normalized configuration for an optional local NER model.
   """
 
+  alias Obscura.Internal.Options
+
   @enforce_keys [
     :id,
     :model,
@@ -54,7 +56,12 @@ defmodule Obscura.Recognizer.NER.ModelSpec do
   """
   @spec new(map()) :: {:ok, t()} | {:error, term()}
   def new(attrs) when is_map(attrs) do
-    with {:ok, id} <- fetch_atom(attrs, :id),
+    with :ok <-
+           Options.validate(
+             Map.to_list(attrs),
+             @enforce_keys ++ [:notes, :offset_unit, :status]
+           ),
+         {:ok, id} <- fetch_atom(attrs, :id),
          {:ok, model} <- fetch_hf_ref(attrs, :model),
          {:ok, tokenizer} <- fetch_hf_ref(attrs, :tokenizer),
          {:ok, task} <- fetch_atom(attrs, :task),

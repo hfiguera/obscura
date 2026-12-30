@@ -10,6 +10,8 @@ defmodule Obscura.Logger do
 
   alias Obscura.Anonymizer.Error
   alias Obscura.Internal.LogSafety
+  alias Obscura.Internal.RedactionOptions
+  alias Obscura.Structured.Engine, as: StructuredEngine
   alias Obscura.Telemetry
 
   @doc """
@@ -19,11 +21,15 @@ defmodule Obscura.Logger do
   """
   @spec redact_metadata(keyword() | map(), keyword()) ::
           {:ok, keyword() | map()} | {:error, term()}
-  def redact_metadata(metadata, opts \\ []) when is_list(opts) do
+  def redact_metadata(metadata, opts \\ []) do
+    with :ok <- validate_options(opts), do: do_redact_metadata(metadata, opts)
+  end
+
+  defp do_redact_metadata(metadata, opts) do
     start = System.monotonic_time()
 
     result =
-      with {:ok, redacted} <- redact_term(metadata, opts) do
+      with {:ok, redacted} <- do_redact_term(metadata, opts) do
         if is_map(redacted) or Keyword.keyword?(redacted),
           do: {:ok, redacted},
           else: {:error, :invalid_metadata}
@@ -45,10 +51,13 @@ defmodule Obscura.Logger do
   would exceed the logging limits.
   """
   @spec redact_term(term(), keyword()) :: {:ok, term()} | {:error, term()}
-  def redact_term(term, opts \\ []) when is_list(opts) do
-    with :ok <- validate_options(opts),
-         {:ok, result} <-
-           Obscura.Structured.redact(term, LogSafety.redaction_options(opts)) do
+  def redact_term(term, opts \\ []) do
+    with :ok <- validate_options(opts), do: do_redact_term(term, opts)
+  end
+
+  defp do_redact_term(term, opts) do
+    with {:ok, result} <-
+           StructuredEngine.redact(term, LogSafety.redaction_options(opts)) do
       sanitize(result.data)
     end
   end
@@ -57,15 +66,15 @@ defmodule Obscura.Logger do
   Safely inspects a redacted term.
   """
   @spec safe_inspect(term(), keyword()) :: {:ok, String.t()} | {:error, term()}
-  def safe_inspect(term, opts \\ []) when is_list(opts) do
+  def safe_inspect(term, opts \\ []) do
     with {:ok, redacted} <- redact_term(term, opts) do
       {:ok, inspect(redacted)}
     end
   end
 
   defp validate_options(opts) do
-    if LogSafety.redaction_enabled?(opts),
-      do: :ok,
+    if not Keyword.keyword?(opts) or LogSafety.redaction_enabled?(opts),
+      do: RedactionOptions.validate(opts, :structured),
       else:
         {:error, Error.new(:invalid_operator_option, field: :dry_run, reason: :expected_false)}
   end

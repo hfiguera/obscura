@@ -5,6 +5,7 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
   alias Obscura.Internal.PhoenixLog
   alias Obscura.Phoenix.ChannelLogger
   alias Obscura.Phoenix.SocketLogger
+  alias Obscura.Structured.Engine, as: StructuredEngine
 
   defmodule ProtocolPayload do
     defstruct [:observer, :secret]
@@ -785,13 +786,13 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     worker = spawn_link(fn -> render_params_loop(policy) end)
 
     :erlang.trace(worker, true, [:call, {:tracer, self()}])
-    :erlang.trace_pattern({Obscura.Structured, :redact, 2}, true, [])
+    :erlang.trace_pattern({StructuredEngine, :redact, 2}, true, [])
 
     try do
       accepted_ref = make_ref()
       send(worker, {:render, self(), accepted_ref, accepted})
 
-      assert_receive {:trace, ^worker, :call, {Obscura.Structured, :redact, _arguments}}
+      assert_receive {:trace, ^worker, :call, {StructuredEngine, :redact, _arguments}}
       assert_receive {^accepted_ref, accepted_rendering}
       refute accepted_rendering == "[FILTERED]"
 
@@ -799,17 +800,17 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
       send(worker, {:render, self(), rejected_ref, rejected})
 
       assert_receive {^rejected_ref, "[FILTERED]"}
-      refute_receive {:trace, ^worker, :call, {Obscura.Structured, :redact, _arguments}}
+      refute_receive {:trace, ^worker, :call, {StructuredEngine, :redact, _arguments}}
 
       for params <- [[body: rejected["body"]], %{"payload" => [body: rejected["body"]]}] do
         keyword_ref = make_ref()
         send(worker, {:render, self(), keyword_ref, params})
 
         assert_receive {^keyword_ref, "[FILTERED]"}
-        refute_receive {:trace, ^worker, :call, {Obscura.Structured, :redact, _arguments}}
+        refute_receive {:trace, ^worker, :call, {StructuredEngine, :redact, _arguments}}
       end
     after
-      :erlang.trace_pattern({Obscura.Structured, :redact, 2}, false, [])
+      :erlang.trace_pattern({StructuredEngine, :redact, 2}, false, [])
       :erlang.trace(worker, false, [:call])
       send(worker, :stop)
     end
@@ -826,7 +827,7 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     worker = spawn_link(fn -> render_params_loop(policy) end)
 
     :erlang.trace(worker, true, [:call, {:tracer, self()}])
-    :erlang.trace_pattern({Obscura.Structured, :redact, 2}, true, [])
+    :erlang.trace_pattern({StructuredEngine, :redact, 2}, true, [])
 
     try do
       opaque_params = [
@@ -839,10 +840,10 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
         send(worker, {:render, self(), render_ref, params})
 
         assert_receive {^render_ref, "[FILTERED]"}
-        refute_receive {:trace, ^worker, :call, {Obscura.Structured, :redact, _arguments}}
+        refute_receive {:trace, ^worker, :call, {StructuredEngine, :redact, _arguments}}
       end
     after
-      :erlang.trace_pattern({Obscura.Structured, :redact, 2}, false, [])
+      :erlang.trace_pattern({StructuredEngine, :redact, 2}, false, [])
       :erlang.trace(worker, false, [:call])
       send(worker, :stop)
     end

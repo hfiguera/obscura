@@ -3,6 +3,7 @@ defmodule Obscura.Tiktoken.Encoding do
   A tiktoken-compatible byte-pair encoding.
   """
 
+  alias Obscura.Internal.Options
   alias Obscura.Tiktoken.BPE
 
   @enforce_keys [
@@ -51,7 +52,15 @@ defmodule Obscura.Tiktoken.Encoding do
 
   @spec new(keyword()) :: {:ok, t()} | {:error, term()}
   def new(attrs) when is_list(attrs) do
-    with {:ok, name} <- fetch_string(attrs, :name),
+    with :ok <-
+           Options.validate(attrs, [
+             :name,
+             :pat_str,
+             :mergeable_ranks,
+             :special_tokens,
+             :explicit_n_vocab
+           ]),
+         {:ok, name} <- fetch_string(attrs, :name),
          {:ok, pat_str} <- fetch_string(attrs, :pat_str),
          {:ok, pattern} <- compile_pattern(pat_str),
          {:ok, mergeable_ranks} <- fetch_map(attrs, :mergeable_ranks),
@@ -87,10 +96,11 @@ defmodule Obscura.Tiktoken.Encoding do
 
   @spec encode(t(), String.t(), keyword()) :: {:ok, [non_neg_integer()]} | {:error, term()}
   def encode(%__MODULE__{} = encoding, text, opts \\ []) when is_binary(text) do
-    allowed_special = special_set(Keyword.get(opts, :allowed_special, MapSet.new()), encoding)
-    disallowed_special = disallowed_special_set(opts, encoding, allowed_special)
-
-    with :ok <- reject_disallowed_special(text, disallowed_special),
+    with :ok <- Options.validate(opts, [:allowed_special, :disallowed_special]),
+         allowed_special =
+           special_set(Keyword.get(opts, :allowed_special, MapSet.new()), encoding),
+         disallowed_special = disallowed_special_set(opts, encoding, allowed_special),
+         :ok <- reject_disallowed_special(text, disallowed_special),
          {:ok, {tokens, _last_piece_token_len}} <-
            encode_with_last_piece(encoding, text, allowed_special) do
       {:ok, tokens}
@@ -162,10 +172,9 @@ defmodule Obscura.Tiktoken.Encoding do
 
   @spec decode(t(), [non_neg_integer()], keyword()) :: {:ok, String.t()} | {:error, term()}
   def decode(%__MODULE__{} = encoding, tokens, opts \\ []) do
-    errors = Keyword.get(opts, :errors, :replace)
-
-    with {:ok, bytes} <- decode_bytes(encoding, tokens) do
-      case errors do
+    with :ok <- Options.validate(opts, [:errors]),
+         {:ok, bytes} <- decode_bytes(encoding, tokens) do
+      case Keyword.get(opts, :errors, :replace) do
         :replace -> {:ok, String.replace_invalid(bytes)}
         :strict -> strict_decode(bytes)
         _other -> {:error, :unsupported_decode_errors}

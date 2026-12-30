@@ -20,7 +20,10 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
     opts = parse_args(args)
     profile = Keyword.fetch!(opts, :profile)
 
-    case Profile.preflight(profile, opts) do
+    case Profile.preflight(
+           profile,
+           Keyword.drop(opts, [:profile, :json, :compile_batch_size, :compile_sequence_length])
+         ) do
       {:ok, report} ->
         render(report, opts)
 
@@ -31,8 +34,8 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
   end
 
   defp parse_args(args) do
-    {parsed, _remaining, invalid} =
-      OptionParser.parse(args,
+    {parsed, remaining, invalid} =
+      Obscura.CLI.parse(args,
         strict: [
           profile: :string,
           json: :boolean,
@@ -54,7 +57,7 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
         ]
       )
 
-    if invalid != [], do: Mix.raise("Invalid options.")
+    if invalid != [] or remaining != [], do: Mix.raise("Invalid options.")
     if is_nil(parsed[:profile]), do: Mix.raise("Expected --profile")
 
     Options.put_runtime_options(parsed)

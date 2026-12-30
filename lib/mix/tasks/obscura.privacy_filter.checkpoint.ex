@@ -41,7 +41,7 @@ defmodule Mix.Tasks.Obscura.PrivacyFilter.Checkpoint do
 
   defp parse_args(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [
           checkpoint: :string,
           encoding: :string,

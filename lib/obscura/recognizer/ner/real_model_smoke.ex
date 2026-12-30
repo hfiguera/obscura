@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.NER.RealModelSmoke do
   Opt-in smoke checks for real local NER model serving.
   """
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER
   alias Obscura.Recognizer.NER.ModelSpec
   alias Obscura.Recognizer.NER.Serving
@@ -20,7 +21,7 @@ defmodule Obscura.Recognizer.NER.RealModelSmoke do
     start = System.monotonic_time()
 
     result =
-      with {:ok, serving} <- Serving.build(opts),
+      with {:ok, serving} <- Serving.build(AdapterOptions.take(opts, :ner_build)),
            text <- Keyword.get(opts, :text, @default_text),
            analyzer_opts <- analyzer_opts(serving, opts),
            {:ok, detections} <- Obscura.analyze(text, analyzer_opts),

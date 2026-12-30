@@ -22,7 +22,14 @@ defmodule Obscura.Profile.Preflight do
   """
   @spec run(Profile.name() | String.t(), keyword()) ::
           {:ok, report()} | {:error, Diagnostic.t(), report()}
-  def run(profile, opts \\ []) when is_list(opts) do
+  def run(profile, opts \\ []) do
+    case Profile.Options.validate(opts, :preflight) do
+      :ok -> run_validated(profile, opts)
+      {:error, diagnostic} -> {:error, diagnostic, failure_report(profile, diagnostic, [])}
+    end
+  end
+
+  defp run_validated(profile, opts) do
     with {:ok, descriptor} <- Profile.fetch(profile),
          {:ok, backend} <- normalize_backend(descriptor, opts),
          :ok <- validate_backend(descriptor, backend, opts),
@@ -39,7 +46,7 @@ defmodule Obscura.Profile.Preflight do
     opts = if descriptor.name in [:efficient, :spacy_cpu], do: opts, else: runtime_options(opts)
 
     if Keyword.get(opts, :prepare, false) do
-      case Profile.prepare(descriptor.name, opts) do
+      case Profile.prepare(descriptor.name, Keyword.take(opts, Profile.Options.keys(:prepare))) do
         {:ok, runtime} ->
           if runtime.profile in [:efficient, :spacy_cpu],
             do: SpacyServing.stop(runtime.resources.spacy)
@@ -50,7 +57,10 @@ defmodule Obscura.Profile.Preflight do
           {:error, reason}
       end
     else
-      case Profile.validate_runtime(descriptor.name, opts) do
+      case Profile.validate_runtime(
+             descriptor.name,
+             Keyword.take(opts, Profile.Options.keys(:runtime))
+           ) do
         :ok -> {:ok, %{prepared: false}}
         {:error, reason} -> {:error, reason}
       end

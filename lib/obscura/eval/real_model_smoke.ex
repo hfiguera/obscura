@@ -7,6 +7,7 @@ defmodule Obscura.Eval.RealModelSmoke do
   alias Obscura.Eval.PresidioResearchLoader
   alias Obscura.Eval.Profile
   alias Obscura.Eval.Report
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER
   alias Obscura.Recognizer.NER.Backend
   alias Obscura.Recognizer.NER.ModelRegistry
@@ -41,7 +42,7 @@ defmodule Obscura.Eval.RealModelSmoke do
     start = System.monotonic_time()
 
     report =
-      with {:ok, serving} <- Serving.build(opts),
+      with {:ok, serving} <- Serving.build(AdapterOptions.take(opts, :ner_build)),
            {:ok, dataset} <- PresidioResearchLoader.load(profile: :real_ner),
            samples <-
              PresidioResearchLoader.smoke_subset(

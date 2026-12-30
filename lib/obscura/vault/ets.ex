@@ -5,6 +5,7 @@ defmodule Obscura.Vault.ETS do
 
   use GenServer
 
+  alias Obscura.Internal.Options
   alias Obscura.Vault.Common
   alias Obscura.Vault.Entry
   alias Obscura.Vault.Token
@@ -16,12 +17,19 @@ defmodule Obscura.Vault.ETS do
   def start_link(opts \\ [])
 
   def start_link(opts) when is_list(opts) do
-    with :ok <- validate_table_option(opts) do
+    with :ok <- Common.validate_start_options(opts, [:table]),
+         :ok <- validate_table_option(opts) do
       Common.start_link(__MODULE__, opts, [:table])
     end
   end
 
   def start_link(_opts), do: {:error, :invalid_vault_options}
+
+  @doc false
+  def child_spec(opts) do
+    Options.validate!(opts, Common.start_keys([:table]))
+    super(opts)
+  end
 
   @impl GenServer
   def init(opts) do

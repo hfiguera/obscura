@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Obscura.Operational.Verify do
   @impl true
   def run(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args, strict: [manifest: :string])
+      Obscura.CLI.parse(args, strict: [manifest: :string])
 
     if remaining != [] or invalid != [], do: Mix.raise("Invalid verification options.")
     path = Keyword.get(parsed, :manifest, Manifest.path())

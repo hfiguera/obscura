@@ -5,6 +5,7 @@ defmodule Obscura.Vault.Memory do
 
   use GenServer
 
+  alias Obscura.Internal.Options
   alias Obscura.Vault.Common
   alias Obscura.Vault.Entry
   alias Obscura.Vault.Token
@@ -20,6 +21,12 @@ defmodule Obscura.Vault.Memory do
   end
 
   def start_link(_opts), do: {:error, :invalid_vault_options}
+
+  @doc false
+  def child_spec(opts) do
+    Options.validate!(opts, Common.start_keys([]))
+    super(opts)
+  end
 
   @impl GenServer
   def init(opts) do

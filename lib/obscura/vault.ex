@@ -4,7 +4,10 @@ defmodule Obscura.Vault do
   """
 
   alias Obscura.Input
+  alias Obscura.Internal.Options
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Rehydrator
+  alias Obscura.Vault.Token
 
   @type vault_ref :: GenServer.server()
 
@@ -19,7 +22,9 @@ defmodule Obscura.Vault do
 
   def get_or_create(vault, entity, value, opts)
       when is_atom(entity) and not is_nil(entity) and is_binary(value) and is_list(opts) do
-    with :ok <- Input.validate_text(value) do
+    with :ok <- Options.validate(opts, Keyword.keys(Token.default_options())),
+         :ok <- Token.validate_options(opts),
+         :ok <- Input.validate_text(value) do
       GenServer.call(vault, {:get_or_create, entity, value, opts})
     end
   catch
@@ -39,7 +44,7 @@ defmodule Obscura.Vault do
 
   def lookup_token(vault, token, opts)
       when is_binary(token) and is_list(opts) do
-    with :ok <- Input.validate_text(token) do
+    with :ok <- Options.validate(opts, []), :ok <- Input.validate_text(token) do
       GenServer.call(vault, {:lookup_token, token, opts})
     end
   catch
@@ -59,7 +64,7 @@ defmodule Obscura.Vault do
 
   def lookup_value(vault, entity, value, opts)
       when is_atom(entity) and not is_nil(entity) and is_binary(value) and is_list(opts) do
-    with :ok <- Input.validate_text(value) do
+    with :ok <- Options.validate(opts, []), :ok <- Input.validate_text(value) do
       GenServer.call(vault, {:lookup_value, entity, value, opts})
     end
   catch
@@ -78,7 +83,8 @@ defmodule Obscura.Vault do
   def rehydrate(nil, _text, _opts), do: {:error, :missing_vault}
 
   def rehydrate(vault, text, opts) when is_binary(text) and is_list(opts) do
-    with :ok <- Input.validate_text(text) do
+    with :ok <- RedactionOptions.validate(opts, :vault_rehydrate),
+         :ok <- Input.validate_text(text) do
       Rehydrator.rehydrate(text, Keyword.put(opts, :vault, vault))
     end
   end
@@ -94,7 +100,7 @@ defmodule Obscura.Vault do
   def clear(nil, _opts), do: {:error, :missing_vault}
 
   def clear(vault, opts) when is_list(opts) do
-    GenServer.call(vault, {:clear, opts})
+    with :ok <- Options.validate(opts, []), do: GenServer.call(vault, {:clear, opts})
   catch
     :exit, reason -> {:error, {:vault_unavailable, exit_reason(reason)}}
   end

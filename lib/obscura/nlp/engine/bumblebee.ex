@@ -9,6 +9,7 @@ defmodule Obscura.NLP.Engine.Bumblebee do
 
   @behaviour Obscura.NLP.Engine
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.NLP.Artifacts
   alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.NER.BumblebeeOutput
@@ -16,7 +17,8 @@ defmodule Obscura.NLP.Engine.Bumblebee do
 
   @impl true
   def build_artifacts(text, opts) when is_binary(text) and is_list(opts) do
-    with {:ok, serving} <- resolve_serving(opts),
+    with :ok <- AdapterOptions.validate(opts, :bumblebee),
+         {:ok, serving} <- resolve_serving(opts),
          {:ok, outputs} <- predict(serving, text, opts),
          artifacts <- Artifacts.build(text) do
       Artifacts.put_model_outputs(artifacts, outputs)
@@ -25,7 +27,8 @@ defmodule Obscura.NLP.Engine.Bumblebee do
 
   @impl true
   def build_many(texts, opts) when is_list(texts) and is_list(opts) do
-    with {:ok, serving} <- resolve_serving(opts),
+    with :ok <- AdapterOptions.validate(opts, :bumblebee),
+         {:ok, serving} <- resolve_serving(opts),
          {:ok, outputs_by_text} <- predict_many(serving, texts, opts) do
       put_outputs_by_text(texts, outputs_by_text)
     end
@@ -35,7 +38,7 @@ defmodule Obscura.NLP.Engine.Bumblebee do
     case Keyword.get(opts, :serving) do
       nil ->
         if Keyword.get(opts, :build_serving, false),
-          do: Serving.build(opts),
+          do: Serving.build(AdapterOptions.take(opts, :ner_build)),
           else: {:error, :missing_ner_serving}
 
       serving ->

@@ -2,6 +2,7 @@ defmodule Obscura.Internal.PhoenixLog do
   @moduledoc false
 
   alias Obscura.Internal.LogSafety
+  alias Obscura.Structured.Engine, as: StructuredEngine
 
   require Logger
 
@@ -56,6 +57,13 @@ defmodule Obscura.Internal.PhoenixLog do
 
   @spec filtered() :: String.t()
   def filtered, do: @filtered
+
+  @spec start_link(module(), keyword(), [atom()]) :: GenServer.on_start()
+  def start_link(module, opts, allowed) do
+    with :ok <- validate_options(opts, allowed) do
+      GenServer.start_link(module, opts, name: Keyword.get(opts, :name, module))
+    end
+  end
 
   @spec validate_options(term(), [atom()]) :: :ok | {:error, term()}
   def validate_options(opts, allowed) when is_list(allowed) do
@@ -128,7 +136,7 @@ defmodule Obscura.Internal.PhoenixLog do
            |> Keyword.put(:include_text, false)
            |> Keyword.put(:traverse_structs, false)
            |> Keyword.put(:skip_protocol, true),
-         {:ok, _probe} <- Obscura.Structured.redact(%{"sample" => "safe"}, redaction_opts) do
+         {:ok, _probe} <- StructuredEngine.redact(%{"sample" => "safe"}, redaction_opts) do
       {:ok,
        %{
          mode: :redact,
@@ -158,7 +166,7 @@ defmodule Obscura.Internal.PhoenixLog do
   def render_params(params, %{mode: :redact} = policy) do
     with true <- LogSafety.within_budget?(params, :realtime),
          filtered <- apply_parameter_filter(params, policy.filter),
-         {:ok, result} <- Obscura.Structured.redact(filtered, policy.redaction_opts),
+         {:ok, result} <- StructuredEngine.redact(filtered, policy.redaction_opts),
          true <- LogSafety.within_budget?(result.data, :realtime) do
       result.data
       |> LogSafety.sanitize(policy.key_entities, :realtime)

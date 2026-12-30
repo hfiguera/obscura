@@ -6,6 +6,7 @@ defmodule Obscura.PrivacyFilter.Checkpoint.Setup do
   assets only when called explicitly by a Mix task or by developer tooling.
   """
 
+  alias Obscura.Internal.Options
   alias Obscura.PrivacyFilter.Checkpoint
 
   @default_repo "openai/privacy-filter"
@@ -52,8 +53,15 @@ defmodule Obscura.PrivacyFilter.Checkpoint.Setup do
           resume_hf_command: String.t() | nil
         }
 
+  @options ~w(repo revision checkpoint layout download_tool files curl hf runner download_timeout
+              download_output_limit validate materialize encoding connect_timeout hf_token hf_max_workers)a
+
   @spec plan(keyword()) :: {:ok, plan()} | {:error, term()}
   def plan(opts \\ []) when is_list(opts) do
+    with :ok <- Options.validate(opts, @options), do: build_plan(opts)
+  end
+
+  defp build_plan(opts) do
     repo = Keyword.get(opts, :repo, @default_repo)
     revision = Keyword.get(opts, :revision, @default_revision)
     checkpoint = Keyword.get(opts, :checkpoint, @default_checkpoint)
@@ -128,6 +136,7 @@ defmodule Obscura.PrivacyFilter.Checkpoint.Setup do
 
   @spec curl_command(file_plan(), keyword()) :: {String.t(), [String.t()]}
   def curl_command(file_plan, opts \\ []) do
+    Options.validate!(opts, @options)
     curl = Keyword.get(opts, :curl, "curl")
 
     args =
@@ -149,6 +158,7 @@ defmodule Obscura.PrivacyFilter.Checkpoint.Setup do
 
   @spec hf_command(plan(), file_plan(), keyword()) :: {String.t(), [String.t()]}
   def hf_command(setup_plan, file_plan, opts \\ []) do
+    Options.validate!(opts, @options)
     hf = Keyword.get(opts, :hf, "hf")
 
     args =

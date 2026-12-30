@@ -116,7 +116,7 @@ defmodule Mix.Tasks.Obscura.Operational.Benchmark do
 
   defp parse(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [
           profiles: :string,
           datasets: :string,

@@ -13,17 +13,28 @@ defmodule Obscura.Spacy.Serving do
   `stop/1` for explicit release. Status and crash formatting omit request data.
   """
   use GenServer
+  alias Obscura.Internal.AdapterOptions
+  alias Obscura.Internal.Options
   alias Obscura.Spacy.Assets
 
   @max_bytes 1_048_576
   @response_bytes 8_388_608
 
   def build(opts \\ []) do
-    opts = Keyword.put_new(opts, :runtime_owner, self())
-    start(:start, opts)
+    with :ok <- AdapterOptions.validate(opts, :spacy) do
+      start(:start, Keyword.put_new(opts, :runtime_owner, self()))
+    end
   end
 
-  def start_link(opts), do: start(:start_link, opts)
+  def start_link(opts) do
+    with :ok <- AdapterOptions.validate(opts, :spacy), do: start(:start_link, opts)
+  end
+
+  @doc false
+  def child_spec(opts) do
+    Options.validate!(opts, AdapterOptions.keys(:spacy))
+    super(opts)
+  end
 
   def stop(server) do
     GenServer.stop(server, :normal)

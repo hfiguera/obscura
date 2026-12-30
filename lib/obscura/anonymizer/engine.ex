@@ -15,6 +15,7 @@ defmodule Obscura.Anonymizer.Engine do
   alias Obscura.Input
   alias Obscura.Internal.CoverageSpan
   alias Obscura.Telemetry
+  alias Obscura.Vault.Token
 
   @default_operators %{
     default: %{type: :replace, value: "[REDACTED]"},
@@ -28,21 +29,16 @@ defmodule Obscura.Anonymizer.Engine do
     domain: %{type: :replace, value: "[DOMAIN]"}
   }
 
-  @token_option_keys [
-    :token_prefix,
-    :token_suffix,
-    :token_separator,
-    :token_width,
-    :token_case,
-    :token_strategy
-  ]
+  @token_option_keys Keyword.keys(Token.default_options())
 
   @doc false
   def redact(text, analyze_opts, opts) do
     analyze_opts = Coverage.analyzer_options(analyze_opts, opts)
 
-    with {:ok, spans} <- Analyzer.Engine.analyze(text, analyze_opts) do
-      anonymize(text, spans, opts)
+    with {:ok, options} <- Analyzer.Options.prepare(analyze_opts),
+         {:ok, operators} <- validate_options(opts),
+         {:ok, spans} <- Analyzer.Engine.analyze_prepared(text, options) do
+      do_anonymize(text, spans, opts, operators)
     end
   end
 
@@ -52,7 +48,8 @@ defmodule Obscura.Anonymizer.Engine do
   @spec anonymize(String.t(), [map() | struct()], keyword()) ::
           {:ok, Result.t()} | {:error, term()}
   def anonymize(text, spans, opts) when is_binary(text) and is_list(spans) and is_list(opts) do
-    do_anonymize(text, spans, opts)
+    with {:ok, operators} <- validate_options(opts),
+         do: do_anonymize(text, spans, opts, operators)
   end
 
   def anonymize(_text, _spans, _opts) do
@@ -63,13 +60,12 @@ defmodule Obscura.Anonymizer.Engine do
      )}
   end
 
-  defp do_anonymize(text, spans, opts) do
+  defp do_anonymize(text, spans, opts, operators) do
     start = System.monotonic_time()
     telemetry? = Keyword.get(opts, :telemetry, true)
 
     result =
       with :ok <- Input.validate_text(text),
-           {:ok, operators} <- validate_options(opts),
            {:ok, normalized, coverage} <- normalize_spans(text, spans),
            {:ok, resolved} <- resolve_spans(normalized, text, operators, opts, coverage) do
         apply_replacements(Coverage.protect(resolved, coverage), text, operators, opts)
@@ -81,21 +77,40 @@ defmodule Obscura.Anonymizer.Engine do
 
   @doc false
   @spec validate_options(keyword()) :: {:ok, map()} | {:error, Error.t()}
-  def validate_options(opts) when is_list(opts) do
+  def validate_options(opts), do: validate_options(opts, :check_vault)
+
+  @doc false
+  @spec validate_options(keyword(), :check_vault | :defer_vault) ::
+          {:ok, map()} | {:error, Error.t()}
+  def validate_options(opts, mode) when is_list(opts) do
     with {:ok, operators} <- normalize_operators(Keyword.get(opts, :operators, %{})),
          :ok <- validate_merge_whitespace(operators, opts),
          :ok <- validate_conflict_strategy(operators, opts),
-         :ok <- Operator.validate_configs(operators, validation_context(opts)) do
+         context = Map.put(validation_context(opts), :defer_vault, mode == :defer_vault),
+         :ok <- Operator.validate_configs(operators, context),
+         :ok <- validate_token_options(context.token_options) do
       {:ok, operators}
     end
   end
 
-  def validate_options(_opts) do
+  def validate_options(_opts, _mode) do
     {:error,
      Error.new(:invalid_operator_collection,
        field: :options,
        reason: :expected_keyword_list
      )}
+  end
+
+  defp validate_token_options([]), do: :ok
+
+  defp validate_token_options(opts) do
+    case Token.validate_options(opts) do
+      :ok ->
+        :ok
+
+      {:error, reason} ->
+        {:error, Error.new(:invalid_operator_option, field: :token_options, reason: reason)}
+    end
   end
 
   defp normalize_operators(operators) when is_map(operators) and map_size(operators) == 0,

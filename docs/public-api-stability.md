@@ -1,7 +1,7 @@
 # Public API Stability
 
-This document defines the supported caller contract for the Obscura `0.4.x`
-release line. The machine-readable baseline is
+This document describes the Obscura `0.4.x` baseline and the unreleased
+option validation changes in this checkout. The machine-readable baseline is
 `priv/obscura/public_api.exs`. Contract tests verify that its functions,
 struct fields, behaviours, profiles, operators, and error codes remain
 available.
@@ -36,6 +36,7 @@ Default-argument functions are listed at every exported arity.
 | Analyzer results | `Obscura.Analyzer.Result`, `Obscura.Analyzer.Explanation` |
 | Anonymization | `Obscura.Anonymizer.anonymize/2,3`, `validate_options/1`; result, item, and error structs |
 | Profiles | `Obscura.Profile` query, preflight, validation, description, and preparation functions; `Obscura.Profile.Runtime` values |
+| Configuration errors | `Obscura.ConfigurationError` fields and `message/1` |
 | Diagnostics | `Obscura.Diagnostic` codes, constructors, normalization, formatting, map conversion, and remediation |
 | Recognizer extension | `Obscura.Recognizer` callbacks and `Obscura.Recognizer.PatternDefinition.new!/1` |
 | Operators | `Obscura.Operator.Custom` callback and `Obscura.Operator.Hash.verify/2` |
@@ -124,7 +125,7 @@ whose established Elixir convention is construction-time failure, such as
 
 The baseline records stable fields for:
 
-- analyzer result and explanation;
+- configuration error, analyzer result and explanation;
 - anonymizer result, item, and error;
 - structured result and item;
 - profile descriptor and prepared runtime;
@@ -266,6 +267,36 @@ breaking. Adding an optional callback is compatible.
 
 ## Stable Option Schemas
 
+### Strict validation (unreleased)
+
+Public entry points check the supplied keyword list before splitting or
+merging options. Each key must belong to that operation and appear once.
+This applies to empty batches and containers too. Repeated keys in input
+data remain valid. Application-defined options inside a custom operator or
+engine belong to the extension.
+
+For the primary API, match on `{:error, %Obscura.ConfigurationError{}}`
+for the following configuration failures.
+
+| Code | Meaning |
+| --- | --- |
+| `:unknown_option` | The function does not accept this key. `suggestion` may name a similar supported key. |
+| `:duplicate_option` | The key occurs more than once, even if both values are identical. |
+| `:invalid_options` | A malformed keyword list cannot be read safely. |
+| `:invalid_option` | An option has an invalid value, such as a non-boolean telemetry flag. |
+
+The error contains only `code`, `option` and `suggestion` as application
+fields. Use static atoms as option names. The validator excludes values and
+never corrects a key for you. Existing errors for specific values, such as
+`:invalid_score_threshold` and `Obscura.Anonymizer.Error`, still apply.
+
+Profile checks and preparation return `Obscura.Diagnostic` with
+`component: :profile_options` for rejected keys. `available?/2` returns
+`false`. Plug initialization and raising constructors use `ArgumentError`.
+Phoenix logger startup, vault startup and stream setup retain their existing
+error formats. Invalid keys in supervisor child specs and diagnostic
+constructors raise `ArgumentError`. See the [migration examples](../RELEASE_NOTES.md#strict-option-validation).
+
 ### Analyze
 
 Core stable options and defaults are:
@@ -298,10 +329,6 @@ Core stable options and defaults are:
 
 Low-level `:ner`, serving, NLP-engine, and model-routing options are
 experimental. Stable prepared profiles are the supported application path.
-
-Analyzer keyword lists currently ignore unknown keys. Unknown keys are outside
-the supported schema and callers must not rely on that tolerance; a future
-minor release may return a structured configuration error after deprecation.
 
 ### Anonymize And Redact
 
@@ -336,9 +363,9 @@ Unknown operator keys are errors.
 
 Structured redaction accepts `:field_policies` (`%{}`), `:traverse_structs`
 (`false`), `:preserve_structs` (`true`), `:max_depth` (`20`), and `:dry_run`
-(`false`) plus analyzer/anonymizer options for string leaves. Unknown
-top-level option keys are currently ignored. [Field policies](structured-redaction.md#field-policies)
-are validated. Malformed policies and non-string values passed to string-only
+(`false`) plus analyzer/anonymizer options for string leaves.
+Obscura validates [field policies](structured-redaction.md#field-policies)
+before traversal. Malformed policies and non-string values passed to string-only
 policies return an error. Each nested derived struct applies its own policies
 and retains its full path in the returned items.
 
@@ -346,11 +373,16 @@ and retains its full path in the returned items.
 
 Vault token options are `:token_prefix` (`"<<"`), `:token_suffix` (`">>"`),
 `:token_separator` (`"_"`), `:token_width` (`3`), `:token_case` (`:upper`),
-and `:token_strategy` (`:sequential`). These options are strictly validated
-when used by pseudonymization.
+and `:token_strategy` (`:sequential`). Use these on vault startup and
+`get_or_create/4`. Lookup and clear accept only an empty options list.
+String rehydration accepts token options, `:vault`, `:unknown` (`:keep` or
+`:error`) and `:telemetry`. `Vault.rehydrate/3` takes the vault as its first
+argument. Structured rehydration also accepts `:traverse_structs` and
+`:preserve_structs`.
 
 LLM redaction adds `:vault`, `:create_vault` (`false`), and `:roles`
-(`[:user]`) and forwards supported redaction options.
+(`[:user]`) and forwards supported string redaction options. Rehydrating
+messages or a response accepts string rehydration options.
 
 Streaming rehydration requires `:vault` and supports `:token_prefix`,
 `:token_suffix`, `:max_token_length` (`128`), `:unknown` (`:keep`), and

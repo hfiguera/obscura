@@ -1,13 +1,24 @@
 defmodule Obscura.Recognizer.GLiNER.AdapterSupport do
   @moduledoc false
 
+  alias Obscura.Internal.AdapterOptions
+  alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.GLiNER.Config
 
-  @spec merge_config(Config.t(), keyword()) :: Config.t()
-  def merge_config(config, []), do: config
+  @spec run_many(Config.t(), [String.t()], keyword(), (String.t(), Config.t() ->
+                                                         {:ok, [map()]} | {:error, term()})) ::
+          {:ok, [[map()]]} | {:error, term()}
+  def run_many(config, texts, opts, run) do
+    with {:ok, override} <- merge_config(config, opts) do
+      Batch.run_many(texts, &run.(&1, override))
+    end
+  end
+
+  @spec merge_config(Config.t(), keyword()) :: {:ok, Config.t()} | {:error, term()}
+  def merge_config(config, []), do: {:ok, config}
 
   def merge_config(config, opts) do
-    {:ok, override} =
+    with :ok <- AdapterOptions.validate(opts, :gliner) do
       opts
       |> Keyword.put_new(:model, config.model)
       |> Keyword.put_new(:label_profile, config.label_profile)
@@ -20,7 +31,6 @@ defmodule Obscura.Recognizer.GLiNER.AdapterSupport do
       |> Keyword.put_new(:class_token_index, config.class_token_index)
       |> Keyword.put_new(:embed_ent_token, config.embed_ent_token)
       |> Config.new()
-
-    override
+    end
   end
 end

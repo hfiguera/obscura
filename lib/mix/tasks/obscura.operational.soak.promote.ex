@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Obscura.Operational.Soak.Promote do
   @impl true
   def run(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [report: :string, manifest: :string, reports_dir: :string]
       )
 

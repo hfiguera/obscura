@@ -6,6 +6,8 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   is not available, validation returns a safe missing-dependency error.
   """
 
+  alias Obscura.Internal.AdapterOptions
+
   @default_regions ["US", "GB", "DE", "FR", "IL", "IN", "CA", "BR", "JP", "CN"]
 
   @doc """
@@ -13,6 +15,10 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   """
   @spec valid?(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def valid?(value, opts) when is_binary(value) and is_list(opts) do
+    with :ok <- AdapterOptions.validate(opts, :phone), do: validate(value, opts)
+  end
+
+  defp validate(value, opts) do
     if Code.ensure_loaded?(ExPhoneNumber) do
       validate_with_parser(value, opts)
     else

@@ -15,7 +15,6 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Internal.ResultText
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine
-  alias Obscura.Profile
   alias Obscura.Recognizer.DenyList
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.PatternDefinition
@@ -38,9 +37,13 @@ defmodule Obscura.Analyzer.Engine do
   """
   @spec analyze(String.t(), keyword()) :: {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
+    with {:ok, options} <- Options.prepare(opts), do: analyze_prepared(text, options)
+  end
+
+  @doc false
+  @spec analyze_prepared(String.t(), Options.t()) :: {:ok, [Result.t()]} | {:error, term()}
+  def analyze_prepared(text, %Options{} = options) do
     with :ok <- Input.validate_text(text),
-         {:ok, opts} <- Profile.configure_options(opts),
-         {:ok, options} <- Options.new(opts),
          {:ok, options} <- maybe_detect_language(text, options),
          {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, artifacts} <- artifacts_for_text(text, options),
@@ -80,9 +83,8 @@ defmodule Obscura.Analyzer.Engine do
   def analyze_many(texts, opts) when is_list(texts) and is_list(opts) do
     start = System.monotonic_time()
 
-    with :ok <- validate_texts(texts),
-         {:ok, opts} <- Profile.configure_options(opts),
-         {:ok, options} <- Options.new(opts),
+    with {:ok, options} <- Options.prepare(opts),
+         :ok <- validate_texts(texts),
          {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, results} <- analyze_many_by_language(texts, options, recognizers) do
       Telemetry.execute(

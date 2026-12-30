@@ -14,7 +14,11 @@ defmodule Obscura.Operator.Pseudonymize do
   def validate(config, context) when is_map(config) and is_map(context) do
     with :ok <- validate_options(config),
          :ok <- validate_token_options(Map.get(context, :token_options, [])) do
-      validate_vault(Map.get(config, :vault) || Map.get(context, :vault))
+      if Map.get(context, :defer_vault, false) do
+        :ok
+      else
+        validate_vault(Map.get(config, :vault) || Map.get(context, :vault))
+      end
     end
   end
 

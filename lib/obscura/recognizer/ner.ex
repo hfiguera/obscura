@@ -6,6 +6,7 @@ defmodule Obscura.Recognizer.NER do
   @behaviour Obscura.Recognizer
 
   alias Obscura.Analyzer.ModelOutput
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Artifacts
   alias Obscura.Recognizer.Batch
@@ -32,6 +33,10 @@ defmodule Obscura.Recognizer.NER do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
+    with :ok <- validate_options(opts), do: do_analyze(text, opts)
+  end
+
+  defp do_analyze(text, opts) do
     start = System.monotonic_time()
 
     result =
@@ -56,6 +61,10 @@ defmodule Obscura.Recognizer.NER do
           {:ok, [[Obscura.Analyzer.Result.t()]]} | {:error, term()}
   @impl true
   def analyze_many(texts, opts) when is_list(texts) and is_list(opts) do
+    with :ok <- validate_options(opts), do: do_analyze_many(texts, opts)
+  end
+
+  defp do_analyze_many(texts, opts) do
     start = System.monotonic_time()
 
     result =
@@ -68,6 +77,12 @@ defmodule Obscura.Recognizer.NER do
 
     emit(:analyze_many, start, result, opts)
     result
+  end
+
+  defp validate_options(opts) do
+    with :ok <- AdapterOptions.validate(opts, :ner) do
+      AdapterOptions.validate(Keyword.get(opts, :ner, []), :ner)
+    end
   end
 
   defp resolve_outputs(text, config) do

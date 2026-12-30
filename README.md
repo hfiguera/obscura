@@ -47,6 +47,10 @@ iex> result.data
 %{notes: ["Email [EMAIL]"]}
 ```
 
+On the development branch, unknown and duplicate options return an error.
+See [strict option validation](RELEASE_NOTES.md#strict-option-validation)
+before upgrading from 0.4.0.
+
 Read `result.text` for strings and `result.data` for structured input.
 Tuples are left unchanged. Convert sensitive tuples to lists or maps first.
 See [structured redaction](docs/structured-redaction.md) for struct support.

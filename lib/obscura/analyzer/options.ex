@@ -4,6 +4,8 @@ defmodule Obscura.Analyzer.Options do
   """
 
   alias Obscura.Eval.EntityMapping
+  alias Obscura.Internal.AdapterOptions
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Profile
 
   @enforce_keys [
@@ -123,14 +125,33 @@ defmodule Obscura.Analyzer.Options do
   """
   @spec new(keyword()) :: {:ok, t()} | {:error, term()}
   def new(opts) when is_list(opts) do
-    requested_profile = Keyword.get(opts, :profile, Profile.default())
-
-    with {:ok, normalized_profile} <- Profile.normalize(requested_profile) do
-      build(opts, normalized_profile.requested, normalized_profile.implementation)
-    end
+    with :ok <- RedactionOptions.validate(opts, :analyze),
+         :ok <- validate_keyword(Keyword.get(opts, :ner, []), :ner),
+         do: normalize(opts)
   end
 
   def new(_opts), do: {:error, :invalid_analyzer_options}
+
+  # Model routing consumes these inputs before normalization.
+  @spec prepare(keyword()) :: {:ok, t()} | {:error, term()}
+  def prepare(opts) do
+    with :ok <- validate_entities(Keyword.get(opts, :entities, [])),
+         :ok <- validate_keyword(Keyword.get(opts, :ner, []), :ner),
+         :ok <- validate_request_timeout(Keyword.get(opts, :request_timeout, 30_000)),
+         {:ok, configured} <- Profile.configure_options(opts) do
+      normalize(configured)
+    end
+  end
+
+  defp validate_request_timeout(value) when is_integer(value) and value > 0, do: :ok
+  defp validate_request_timeout(_value), do: {:error, :invalid_request_timeout}
+
+  defp normalize(opts) do
+    with {:ok, normalized_profile} <-
+           Profile.normalize(Keyword.get(opts, :profile, Profile.default())) do
+      build(opts, normalized_profile.requested, normalized_profile.implementation)
+    end
+  end
 
   defp build(opts, requested_profile, profile) do
     options = %__MODULE__{
@@ -181,6 +202,10 @@ defmodule Obscura.Analyzer.Options do
          :ok <- validate_boost(options.context_min_score),
          :ok <- validate_context_match(options.context_match),
          :ok <- validate_context_policies(options.context_policies),
+         :ok <- validate_boolean(options.include_text, :include_text),
+         :ok <- validate_boolean(options.explain, :explain),
+         :ok <- validate_strategy(options.conflict_strategy),
+         :ok <- validate_allow_list(options.allow_list),
          :ok <- validate_boolean(options.built_ins, :built_ins),
          :ok <- validate_boolean(options.detect_language, :detect_language),
          :ok <- validate_batch_size(options.batch_size),
@@ -305,21 +330,31 @@ defmodule Obscura.Analyzer.Options do
   end
 
   defp validate_entities(entities) when is_list(entities) do
-    Enum.reduce_while(entities, :ok, fn
-      entity, :ok when is_atom(entity) -> {:cont, :ok}
-      _entity, :ok -> {:halt, {:error, :invalid_entities}}
-    end)
+    if not List.improper?(entities) and Enum.all?(entities, &is_atom/1),
+      do: :ok,
+      else: {:error, :invalid_entities}
   end
 
   defp validate_entities(_entities), do: {:error, :invalid_entities}
 
-  defp validate_score_threshold(threshold) when is_number(threshold) and threshold >= 0.0,
-    do: :ok
+  defp validate_score_threshold(threshold)
+       when is_number(threshold) and threshold >= 0.0 and threshold <= 1.0,
+       do: :ok
 
   defp validate_score_threshold(_threshold), do: {:error, :invalid_score_threshold}
 
+  defp validate_allow_list(nil), do: :ok
+
+  defp validate_allow_list(list) when is_list(list) do
+    if List.improper?(list), do: {:error, :invalid_allow_list}, else: :ok
+  end
+
+  defp validate_allow_list(_other), do: {:error, :invalid_allow_list}
+
   defp validate_context(context) when is_list(context) do
-    if Enum.all?(context, &is_binary/1), do: :ok, else: {:error, :invalid_context}
+    if not List.improper?(context) and Enum.all?(context, &is_binary/1),
+      do: :ok,
+      else: {:error, :invalid_context}
   end
 
   defp validate_window(window) when is_integer(window) and window >= 0, do: :ok
@@ -359,7 +394,7 @@ defmodule Obscura.Analyzer.Options do
   defp validate_phone_validator(_validator), do: {:error, :invalid_phone_validator}
 
   defp validate_phone_regions(regions) when is_list(regions) do
-    if Enum.all?(regions, &(is_binary(&1) or is_atom(&1))),
+    if not List.improper?(regions) and Enum.all?(regions, &(is_binary(&1) or is_atom(&1))),
       do: :ok,
       else: {:error, :invalid_phone_regions}
   end
@@ -368,9 +403,29 @@ defmodule Obscura.Analyzer.Options do
 
   defp validate_nlp_engine(nil), do: :ok
   defp validate_nlp_engine(module) when is_atom(module), do: :ok
-  defp validate_nlp_engine({module, opts}) when is_atom(module) and is_list(opts), do: :ok
+
+  defp validate_nlp_engine({module, opts}) when is_atom(module),
+    do: validate_keyword(opts, :nlp_engine_opts)
+
   defp validate_nlp_engine(_engine), do: {:error, :invalid_nlp_engine}
 
-  defp validate_keyword(value, _key) when is_list(value), do: :ok
-  defp validate_keyword(_value, key), do: {:error, {:invalid_keyword, key}}
+  defp validate_strategy(value)
+       when value in [
+              :default,
+              false,
+              :none,
+              :aggressive,
+              :prefer_longer,
+              :prefer_higher_confidence,
+              :presidio_like
+            ],
+       do: :ok
+
+  defp validate_strategy(_value), do: {:error, :invalid_conflict_strategy}
+
+  defp validate_keyword(value, :ner), do: AdapterOptions.validate(value, :ner)
+
+  defp validate_keyword(value, key) do
+    if Keyword.keyword?(value), do: :ok, else: {:error, {:invalid_keyword, key}}
+  end
 end

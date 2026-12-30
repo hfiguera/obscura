@@ -211,7 +211,7 @@ defmodule Obscura.Profile.ClinicalAdmissionTest do
             [context_prefix_count: 1]
           ] do
         restricted = Keyword.merge(opts, restriction)
-        assert {:ok, []} = Obscura.analyze(text, restricted)
+        assert {:ok, []} = Obscura.analyze(text, Keyword.delete(restricted, :operators))
         assert {:ok, %{text: ^text, items: []}} = Obscura.redact(text, restricted)
 
         assert {:ok, %{data: %{note: ^text}, items: []}} =

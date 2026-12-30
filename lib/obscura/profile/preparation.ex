@@ -16,8 +16,9 @@ defmodule Obscura.Profile.Preparation do
 
   @spec prepare(Profile.name() | String.t(), keyword()) ::
           {:ok, Runtime.t()} | {:error, Diagnostic.t()}
-  def prepare(profile, opts) when is_list(opts) do
-    with {:ok, descriptor} <- Profile.fetch(profile),
+  def prepare(profile, opts) do
+    with :ok <- Profile.Options.validate(opts, :prepare),
+         {:ok, descriptor} <- Profile.fetch(profile),
          {:ok, config} <- validate_options(descriptor, opts) do
       run_controlled(descriptor, opts, config)
     end

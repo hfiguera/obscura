@@ -3,6 +3,10 @@ defmodule Obscura.LLM do
   Provider-independent LLM message redaction and rehydration helpers.
   """
 
+  alias Obscura.Analyzer.Options, as: AnalyzerOptions
+  alias Obscura.Anonymizer.Engine, as: AnonymizerEngine
+  alias Obscura.Internal.Options
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.LLM.Message
   alias Obscura.Telemetry
   alias Obscura.Vault.Memory
@@ -12,7 +16,26 @@ defmodule Obscura.LLM do
   """
   @spec redact_messages([map()], keyword()) ::
           {:ok, [map()], GenServer.server()} | {:error, term()}
-  def redact_messages(messages, opts \\ []) when is_list(messages) and is_list(opts) do
+  def redact_messages(messages, opts \\ []) when is_list(messages) do
+    with :ok <- RedactionOptions.validate(opts, :llm),
+         :ok <- Options.booleans(opts, [:create_vault]),
+         :ok <- validate_roles(Keyword.get(opts, :roles, [:user])),
+         {:ok, _} <- AnalyzerOptions.prepare(RedactionOptions.analyzer(opts)),
+         {:ok, _} <-
+           AnonymizerEngine.validate_options(
+             RedactionOptions.anonymizer(opts),
+             :defer_vault
+           ) do
+      do_redact_messages(messages, opts)
+    end
+  end
+
+  defp validate_roles(roles) do
+    if is_list(roles) and not List.improper?(roles) and
+         Enum.all?(roles, &(is_atom(&1) or is_binary(&1))), do: :ok, else: Options.invalid(:roles)
+  end
+
+  defp do_redact_messages(messages, opts) do
     start = System.monotonic_time()
 
     result =
@@ -39,7 +62,12 @@ defmodule Obscura.LLM do
   """
   @spec rehydrate_response(String.t(), keyword()) :: {:ok, String.t()} | {:error, term()}
   def rehydrate_response(response_text, opts \\ [])
-      when is_binary(response_text) and is_list(opts) do
+      when is_binary(response_text) do
+    with :ok <- RedactionOptions.validate(opts, :rehydrate),
+         do: do_rehydrate_response(response_text, opts)
+  end
+
+  defp do_rehydrate_response(response_text, opts) do
     start = System.monotonic_time()
     result = Obscura.rehydrate(response_text, opts)
 
@@ -57,10 +85,12 @@ defmodule Obscura.LLM do
   Rehydrates message content fields.
   """
   @spec rehydrate_messages([map()], keyword()) :: {:ok, [map()]} | {:error, term()}
-  def rehydrate_messages(messages, opts \\ []) when is_list(messages) and is_list(opts) do
-    Enum.reduce_while(messages, {:ok, []}, fn message, {:ok, acc} ->
-      reduce_rehydrated_message(message, acc, opts)
-    end)
+  def rehydrate_messages(messages, opts \\ []) when is_list(messages) do
+    with :ok <- Obscura.Rehydrator.validate_options(opts) do
+      Enum.reduce_while(messages, {:ok, []}, fn message, {:ok, acc} ->
+        reduce_rehydrated_message(message, acc, opts)
+      end)
+    end
   end
 
   defp resolve_vault(opts) do

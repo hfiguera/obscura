@@ -4,6 +4,14 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- **Breaking change.** Public APIs reject unknown and duplicate option keys
+  by default. Check callers that share keyword lists across operations.
+  See [strict option validation](RELEASE_NOTES.md#strict-option-validation)
+  for migration examples and error handling.
+- Correct the experimental Stanford deidentifier policy to put the string
+  label `"ID"` in `:low_score_labels`. The entity option requires atoms.
+  The existing ignore list still excludes this label.
+
 ## 0.4.0
 
 See the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before testing the candidate.

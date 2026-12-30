@@ -1,10 +1,12 @@
 defmodule Obscura.Internal.RedactionOptions do
   @moduledoc false
 
+  alias Obscura.Internal.Options
+  alias Obscura.Vault.Token
+
   @analyzer_keys [
     :entities,
     :profile,
-    :profile_runtime,
     :language,
     :score_threshold,
     :explain,
@@ -30,6 +32,13 @@ defmodule Obscura.Internal.RedactionOptions do
     :primary_serving,
     :location_serving,
     :privacy_filter_serving,
+    :gliner_serving,
+    :gliner_threshold,
+    :gliner_per_label_thresholds,
+    :gliner_flat_ner,
+    :gliner_multi_label,
+    :spacy_serving,
+    :request_timeout,
     :batch_size,
     :recognizer_timeout,
     :parallel_recognizers,
@@ -41,19 +50,31 @@ defmodule Obscura.Internal.RedactionOptions do
     :nlp_engine_opts,
     :telemetry
   ]
-  @anonymizer_keys [
-    :operators,
-    :conflict_strategy,
-    :merge_whitespace,
-    :telemetry,
-    :vault,
-    :token_prefix,
-    :token_suffix,
-    :token_separator,
-    :token_width,
-    :token_case,
-    :token_strategy
-  ]
+  @token_keys Keyword.keys(Token.default_options())
+  @anonymizer_keys ~w(operators conflict_strategy merge_whitespace telemetry vault)a ++
+                     @token_keys
+  @text_keys Enum.uniq(@analyzer_keys ++ @anonymizer_keys)
+  @structured_keys ~w(field_policies traverse_structs preserve_structs max_depth dry_run)a ++
+                     @text_keys
+  @rehydration_keys [:unknown, :telemetry] ++ @token_keys
+
+  @spec keys(atom()) :: [atom()]
+  def keys(:analyze), do: @analyzer_keys
+  def keys(:anonymize), do: @anonymizer_keys
+  def keys(:text), do: @text_keys
+  def keys(:structured), do: @structured_keys
+  def keys(:protocol), do: [:path, :redact_credentials | @structured_keys]
+  def keys(:llm), do: [:roles, :create_vault | @text_keys]
+  def keys(:rehydrate), do: [:vault | @rehydration_keys]
+  def keys(:vault_rehydrate), do: @rehydration_keys
+  def keys(:structured_rehydrate), do: [:traverse_structs, :preserve_structs | keys(:rehydrate)]
+
+  @spec validate(term(), atom()) :: Options.result()
+  def validate(opts, scope) do
+    with :ok <- Options.validate(opts, keys(scope)) do
+      Options.booleans(opts, [:telemetry])
+    end
+  end
 
   @spec analyzer(keyword()) :: keyword()
   def analyzer(opts), do: Keyword.take(opts, @analyzer_keys)

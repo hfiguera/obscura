@@ -6,6 +6,8 @@ defmodule Obscura.Diagnostic do
   actionable message and remediation. They never contain analyzed source text.
   """
 
+  alias Obscura.Internal.Options
+
   @enforce_keys [:code, :message, :remediation]
   defstruct [
     :code,
@@ -72,6 +74,19 @@ defmodule Obscura.Diagnostic do
     inference_timeout: "Increase the explicit timeout or reduce the request/model workload."
   }
 
+  @attributes [
+    :message,
+    :remediation,
+    :component,
+    :profile,
+    :dependency,
+    :backend,
+    :asset,
+    :path,
+    :cause,
+    :metadata
+  ]
+
   @supported_codes @remediations |> Map.keys() |> Enum.sort()
   @sensitive_metadata_fragments [
     "authorization",
@@ -91,7 +106,9 @@ defmodule Obscura.Diagnostic do
   Builds a diagnostic with a default remediation for the code.
   """
   @spec new(atom(), keyword()) :: t()
-  def new(code, attrs \\ []) when is_atom(code) and is_list(attrs) do
+  def new(code, attrs \\ []) when is_atom(code) do
+    Options.validate!(attrs, @attributes)
+
     %__MODULE__{
       code: code,
       message: default_message(code),
@@ -111,21 +128,26 @@ defmodule Obscura.Diagnostic do
   Converts common legacy reasons into a structured diagnostic.
   """
   @spec normalize(term(), keyword()) :: t()
-  def normalize(%__MODULE__{} = diagnostic, _attrs), do: diagnostic
+  def normalize(reason, attrs) do
+    Options.validate!(attrs, @attributes)
+    do_normalize(reason, attrs)
+  end
 
-  def normalize({:missing_optional_dependency, dependency}, attrs) do
+  defp do_normalize(%__MODULE__{} = diagnostic, _attrs), do: diagnostic
+
+  defp do_normalize({:missing_optional_dependency, dependency}, attrs) do
     new(:missing_optional_dependency, Keyword.put(attrs, :dependency, dependency))
   end
 
-  def normalize({:unknown_profile, profile}, attrs) do
+  defp do_normalize({:unknown_profile, profile}, attrs) do
     new(:unknown_profile, Keyword.put(attrs, :profile, profile))
   end
 
-  def normalize(code, attrs) when code in @supported_codes do
+  defp do_normalize(code, attrs) when code in @supported_codes do
     new(code, Keyword.put_new(attrs, :cause, code))
   end
 
-  def normalize(reason, attrs) when is_tuple(reason) and tuple_size(reason) > 0 do
+  defp do_normalize(reason, attrs) when is_tuple(reason) and tuple_size(reason) > 0 do
     code = elem(reason, 0)
 
     if code in @supported_codes do
@@ -135,7 +157,7 @@ defmodule Obscura.Diagnostic do
     end
   end
 
-  def normalize(reason, attrs) do
+  defp do_normalize(reason, attrs) do
     fallback(reason, attrs)
   end
 

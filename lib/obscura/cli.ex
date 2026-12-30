@@ -6,7 +6,22 @@ defmodule Obscura.CLI do
   alias Obscura.Anonymizer.Error, as: AnonymizerError
   alias Obscura.Diagnostic
   alias Obscura.Eval.Profile
+  alias Obscura.Internal.Options
   alias Obscura.Telemetry
+
+  # OptionParser otherwise silently replaces repeated single-value flags.
+  @spec parse([String.t()], keyword()) :: {keyword(), [String.t()], list()}
+  def parse(args, parser_opts) do
+    switches = Keyword.fetch!(parser_opts, :strict)
+    single = for {key, type} <- switches, type != :keep, do: key
+    keep = for {key, type} <- switches, do: {key, Enum.uniq([:keep | List.wrap(type)])}
+    {parsed, rest, invalid} = OptionParser.parse(args, Keyword.put(parser_opts, :strict, keep))
+
+    case Options.validate(Keyword.take(parsed, single), single) do
+      :ok -> {parsed, rest, invalid}
+      {:error, error} -> Mix.raise(Exception.message(error))
+    end
+  end
 
   @config_example """
   # Obscura is library-first. Stable profiles are local and never download
@@ -119,7 +134,6 @@ defmodule Obscura.CLI do
     ]
     |> Keyword.merge(
       Keyword.take(opts, [
-        :profile_runtime,
         :serving,
         :servings,
         :primary_serving,

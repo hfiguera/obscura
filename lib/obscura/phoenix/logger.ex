@@ -40,6 +40,7 @@ defmodule Obscura.Phoenix.Logger do
 
   require Elixir.Logger
 
+  alias Obscura.Internal.Options
   alias Obscura.Internal.PhoenixLog
   alias Plug.Conn.Status, as: ConnStatus
 
@@ -80,8 +81,13 @@ defmodule Obscura.Phoenix.Logger do
   """
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts \\ []) do
-    name = Keyword.get(opts, :name, __MODULE__)
-    GenServer.start_link(__MODULE__, opts, name: name)
+    PhoenixLog.start_link(__MODULE__, opts, @allowed_options)
+  end
+
+  @doc false
+  def child_spec(opts) do
+    Options.validate!(opts, @allowed_options)
+    super(opts)
   end
 
   @impl true

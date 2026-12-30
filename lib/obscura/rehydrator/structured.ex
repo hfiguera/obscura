@@ -3,6 +3,8 @@ defmodule Obscura.Rehydrator.Structured do
   Structured data rehydration for vault tokens.
   """
 
+  alias Obscura.Internal.Options
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Rehydrator
 
   @opaque_structs [Date, Time, NaiveDateTime, DateTime, URI, Regex, MapSet, Range]
@@ -11,11 +13,18 @@ defmodule Obscura.Rehydrator.Structured do
   Rehydrates binary leaf values in supported structured data.
   """
   @spec rehydrate(term(), keyword()) :: {:ok, term()} | {:error, term()}
-  def rehydrate(data, opts \\ []) when is_list(opts) do
-    walk(data, opts)
+  def rehydrate(data, opts \\ []) do
+    with :ok <- RedactionOptions.validate(opts, :structured_rehydrate),
+         :ok <- Options.booleans(opts, [:traverse_structs, :preserve_structs]),
+         :ok <- Rehydrator.validate_options(leaf_options(opts)) do
+      walk(data, opts)
+    end
   end
 
-  defp walk(value, opts) when is_binary(value), do: Rehydrator.rehydrate(value, opts)
+  defp leaf_options(opts), do: Keyword.drop(opts, [:traverse_structs, :preserve_structs])
+
+  defp walk(value, opts) when is_binary(value),
+    do: Rehydrator.rehydrate(value, leaf_options(opts))
 
   defp walk(value, opts) when is_list(value) do
     if Keyword.keyword?(value) do

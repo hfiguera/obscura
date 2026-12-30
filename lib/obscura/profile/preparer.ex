@@ -13,17 +13,24 @@ defmodule Obscura.Profile.Preparer do
   use GenServer
 
   alias Obscura.Diagnostic
+  alias Obscura.Internal.Options
   alias Obscura.Profile
   alias Obscura.Profile.Preparation
   alias Obscura.Profile.Runtime
+
+  @keys [:name, :profile, :id, :prepare_options]
 
   @type status :: :preparing | :ready | :failed
   @type server :: GenServer.server()
 
   @doc "Starts a supervised profile preparer."
   @spec start_link(keyword()) :: GenServer.on_start()
-  def start_link(opts) when is_list(opts) do
-    GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
+  def start_link(opts) do
+    with :ok <- Options.validate(opts, @keys),
+         :ok <- Profile.Options.validate(Keyword.get(opts, :prepare_options, []), :prepare),
+         true <- Keyword.has_key?(opts, :profile) || Options.invalid(:profile) do
+      GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
+    end
   end
 
   @doc "Returns readiness and the latest safe progress event."
@@ -52,6 +59,9 @@ defmodule Obscura.Profile.Preparer do
   def subscribe(server), do: GenServer.call(server, {:subscribe, self()})
 
   def child_spec(opts) do
+    Options.validate!(opts, @keys)
+    Options.validate!(Keyword.get(opts, :prepare_options, []), Profile.Options.keys(:prepare))
+
     %{
       id: Keyword.get(opts, :id, Keyword.get(opts, :name, __MODULE__)),
       start: {__MODULE__, :start_link, [opts]},
