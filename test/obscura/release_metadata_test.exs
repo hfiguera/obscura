@@ -8,8 +8,8 @@ defmodule Obscura.ReleaseMetadataTest do
     project = Mix.Project.config()
     package = Keyword.fetch!(project, :package)
 
-    assert project[:version] == "0.3.0"
-    assert project[:docs][:source_ref] == System.get_env("OBSCURA_DOCS_SOURCE_REF", "v0.3.0")
+    assert project[:version] == "0.4.0-rc.1"
+    assert project[:docs][:source_ref] == System.get_env("OBSCURA_DOCS_SOURCE_REF", "v0.4.0-rc.1")
     assert project[:source_url] == @source_url
     assert project[:homepage_url] == @source_url
     assert package[:links]["GitHub"] == @source_url

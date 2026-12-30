@@ -1,6 +1,6 @@
 %{
   baseline_version: 1,
-  release_line: "0.3.x",
+  release_line: "0.4.x",
   stable: %{
     Obscura => %{
       functions: [

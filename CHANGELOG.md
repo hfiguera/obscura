@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.4.0-rc.1
+
+See the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before testing the candidate.
+
 - Redact [credential fields](docs/logger-and-plug.md#credential-fields) in
   Logger, Phoenix request parameters, selected headers and realtime logs.
   Recognize common aliases across case and separator variations, including
