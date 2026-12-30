@@ -27,8 +27,11 @@ defmodule Obscura.Recognizer.Fields do
   end
 
   def person_boundary?(text, start, emails) do
-    Map.has_key?(emails, start) or
-      Regex.match?(@label, binary_part(text, start, byte_size(text) - start))
+    Map.has_key?(emails, start) or person_label?(text, start)
+  end
+
+  def person_label?(text, start) do
+    Regex.match?(@label, binary_part(text, start, byte_size(text) - start))
   end
 
   # Resolve before entity filtering and conflict resolution. A model may

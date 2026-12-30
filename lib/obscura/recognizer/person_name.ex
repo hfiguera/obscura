@@ -2,8 +2,9 @@ defmodule Obscura.Recognizer.PersonName do
   @moduledoc """
   Context-limited deterministic person-name recognizer.
 
-  It handles names in explicit title, billing-address, and account-address
-  contexts. Broad person extraction remains a model task.
+  A bounded token parser handles introductions and explicit name cues.
+  Layout and narrative rules retain their separate evidence requirements.
+  Broad person extraction remains a model task.
   """
 
   @behaviour Obscura.Recognizer
@@ -13,6 +14,7 @@ defmodule Obscura.Recognizer.PersonName do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Organization
+  alias Obscura.Recognizer.PersonName.Tokens
   alias Obscura.Recognizer.Postal
 
   # A colon can introduce dialogue after a wrapped surname. Only treat
@@ -57,16 +59,8 @@ defmodule Obscura.Recognizer.PersonName do
   @postal_block_name ~r/\A(?![^\n]*address:)([^\n]+)\n\n\s*\d+\s+/iu
   @huge_fan ~r/\b([A-Z][\p{L}'-]+)\s+was a huge\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,2})\s+fan\b/u
   @listed_subject ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+listed\b/u
-  @my_name ~r/\bMy name is\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})(?=\s+but\b|[,.])/u
-  @called_name ~r/\bcalls me\s+([A-Z][\p{L}'-]+)\b/u
-  @partner_name ~r/\bpartner's name\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\b/u
   @address_owner ~r/\bhere'?s\s+([\p{L}-]+)(?:'s)?\s+address:/iu
   @said_to ~r/\bsaid\s+([A-Z][\p{L}'-]+)\s+to\s+([A-Z][\p{L}'-]+)\b/u
-  @last_name_question ~r/\blast name\?\s+([A-Z][\p{L}'-]+)\b/u
-  @people_call_me ~r/\bpeople call me\s+([A-Z][\p{L}'-]+)\b/u
-  @maiden_name ~r/\bmaiden name is\s+([A-Z][\p{L}'-]+)\b/u
-  @starring ~r/\bstarring\s+([A-Z][\p{L}'-]+)\b/u
-  @says_person ~r/\bsays\s+([A-Z][\p{L}'-]+)\b/u
   @ex_zombie_by ~r/\bby ex-Zombie\s+([A-Z][\p{L}'-]+)\b/u
   @contact_org_name ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\n[^\n]+\n\d/iu
   @shouted_at ~r/\A([A-Z][\p{L}'-]+)\s+shouted at\s+([A-Z][\p{L}'-]+):/u
@@ -74,13 +68,11 @@ defmodule Obscura.Recognizer.PersonName do
   @conference_speaker ~r/\A([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+will be talking\b/u
   @boss_request ~r/\A([A-Z][\p{L}'-]+),\s+can I please speak to your boss\?/u
   @remove_kid ~r/\bkid\s+([A-Z][\p{L}'-]+)\s+from the will\b/u
-  @follow_up_with ~r/\bFollow up with\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\b/u
   @concert_before ~r/\bto a\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\s+concert\b/u
   @cautionary_tales ~r/\bverses from\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})'s Cautionary Tales\b/u
   @early_artist ~r/\bearly\s+([A-Z][\p{L}'-]+)\?/u
   @true_gender ~r/\btrue gender of\s+([\p{L}'-]+)\s+has been\b/iu
   @between_him_and_kid ~r/\bbetween him and\s+([A-Z][\p{L}-]+)(?:'s)?\s+kid\b/u
-  @assistant_to ~r/\bassistant to\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){1,2})\b/u
   @spent_year_subject ~r/\A([A-Z][\p{L}'-]+)\s+spent a year\b/u
   @began_writing_subject ~r/\A([A-Z][\p{L}'-]+)\s+began writing\b/u
   @dialogue_speaker ~r/(?:\A|\n)([\p{Lu}][\p{L}'-]+):\s*\\?"/u
@@ -97,16 +89,8 @@ defmodule Obscura.Recognizer.PersonName do
     {@postal_block_name, [:postal_block]},
     {@huge_fan, [:huge_fan_subject, :huge_fan_object]},
     {@listed_subject, [:listed_subject]},
-    {@my_name, [:my_name]},
-    {@called_name, [:called_name]},
-    {@partner_name, [:partner_name]},
     {@address_owner, [:address_owner]},
     {@said_to, [:said_to_speaker, :said_to_addressee]},
-    {@last_name_question, [:last_name_question]},
-    {@people_call_me, [:people_call_me]},
-    {@maiden_name, [:maiden_name]},
-    {@starring, [:starring]},
-    {@says_person, [:says_person]},
     {@ex_zombie_by, [:ex_zombie_by]},
     {@contact_org_name, [:contact_org_name]},
     {@shouted_at, [:shouted_at_speaker, :shouted_at_addressee]},
@@ -114,13 +98,11 @@ defmodule Obscura.Recognizer.PersonName do
     {@conference_speaker, [:conference_speaker]},
     {@boss_request, [:boss_request]},
     {@remove_kid, [:remove_kid]},
-    {@follow_up_with, [:follow_up_with]},
     {@concert_before, [:concert_before]},
     {@cautionary_tales, [:cautionary_tales]},
     {@early_artist, [:early_artist]},
     {@true_gender, [:true_gender]},
     {@between_him_and_kid, [:between_him_and_kid]},
-    {@assistant_to, [:assistant_to]},
     {@spent_year_subject, [:spent_year_subject]},
     {@began_writing_subject, [:began_writing_subject]},
     {@dialogue_speaker, [:dialogue_speaker]},
@@ -147,12 +129,17 @@ defmodule Obscura.Recognizer.PersonName do
 
       bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
       matches = captures ++ bylines
-      emails = if matches == [], do: %{}, else: Fields.email_ends(text)
+      cues = Tokens.cues(text)
+      emails = if matches == [] and cues == [], do: %{}, else: Fields.email_ends(text)
 
-      for {pattern, {start, len}} <- matches,
-          size = name_length(text, start, len, pattern, emails),
-          size > 0 do
-        result(text, {start, size}, pattern, opts)
+      validated =
+        for {pattern, {start, len}} <- matches,
+            size = name_length(text, start, len, pattern, emails),
+            size > 0,
+            do: {pattern, {start, size}}
+
+      for {pattern, span} <- Tokens.matches(text, cues, emails) ++ validated do
+        result(text, span, pattern, opts)
       end
     else
       []

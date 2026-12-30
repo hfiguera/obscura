@@ -17,6 +17,8 @@ defmodule Obscura.Recognizer.PersonBoundaryTest do
   end
 
   @prefixes [
+    "My name is ",
+    "Their name is ",
     "Follow up with ",
     "assistant to ",
     "partner's name ",

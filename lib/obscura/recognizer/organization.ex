@@ -63,6 +63,11 @@ defmodule Obscura.Recognizer.Organization do
   )
   """ux
 
+  @suffix ~r/\A(?:#{@legal}|#{@sector})\z/u
+
+  @doc false
+  def suffix?(word), do: Regex.match?(@suffix, word)
+
   @impl true
   def name, do: :organization
 
