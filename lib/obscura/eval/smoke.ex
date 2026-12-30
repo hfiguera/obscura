@@ -17,7 +17,7 @@ defmodule Obscura.Eval.Smoke do
   """
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     limit = Keyword.get(opts, :limit, 25)
 
     with {:ok, dataset} <- PresidioResearchLoader.load(profile: profile),
@@ -43,7 +43,11 @@ defmodule Obscura.Eval.Smoke do
         )
 
       {:error, {:missing_presidio_research_dataset, path, reason}} ->
-        write_missing_dataset_report(path, reason)
+        write_missing_dataset_report(
+          path,
+          reason,
+          Keyword.get(opts, :profile, Obscura.Profile.default())
+        )
 
       {:error, reason} ->
         {:error, reason}
@@ -114,9 +118,9 @@ defmodule Obscura.Eval.Smoke do
 
   defp analyzer_opts(_sample, profile), do: [profile: profile]
 
-  defp write_missing_dataset_report(path, _reason) do
+  defp write_missing_dataset_report(path, _reason, profile) do
     metrics =
-      Metrics.score([], [], :regex_only,
+      Metrics.score([], [], profile,
         total_samples: 0,
         latency_ms: []
       )
@@ -126,7 +130,7 @@ defmodule Obscura.Eval.Smoke do
         run_id: "phase_3_presidio_research_smoke",
         phase: "phase_3",
         adapter: "Obscura.Fixtures.ObscuraAnalyzerAdapter",
-        profile: :regex_only,
+        profile: profile,
         dataset: %{
           name: "synth_dataset_v2",
           source: path,

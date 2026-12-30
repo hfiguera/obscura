@@ -16,11 +16,11 @@ defmodule Mix.Tasks.ObscuraRedactTest do
     dir = tmp_dir!("redact")
     input = Path.join(dir, "input.txt")
     out = Path.join(dir, "redacted.txt")
-    File.write!(input, "Email ana@example.com")
+    File.write!(input, "My name is Ana Lee. Email ana@example.com")
 
     Mix.Task.rerun("obscura.redact", [input, "--out", out])
 
-    assert File.read!(out) == "Email [EMAIL]"
+    assert File.read!(out) == "My name is [REDACTED]. Email [EMAIL]"
     assert_receive {:mix_shell, :info, [_message]}
 
     assert_raise Mix.Error, fn ->

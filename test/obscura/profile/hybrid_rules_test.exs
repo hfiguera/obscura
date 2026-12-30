@@ -83,7 +83,7 @@ defmodule Obscura.Profile.HybridRulesTest do
 
   test "basic and historical profile defaults do not gain the extra rules" do
     for profile <- [
-          :regex_only,
+          :context,
           :hybrid_ner_tner_high_recall,
           :hybrid_ner_tner_jean_location
         ] do

@@ -113,9 +113,9 @@ defmodule Obscura.Recognizer.PhoneCoverageTest do
     end
   end
 
-  test "local rules respect regex-only mode and an explicit validator veto" do
+  test "the default recognizes local phones and respects an explicit validator veto" do
     text = "Phone: 555 0124"
-    assert {:ok, []} = Obscura.analyze(text, profile: :regex_only, entities: [:phone])
+    assert {:ok, [%{text: "555 0124"}]} = Obscura.analyze(text, entities: [:phone])
 
     assert {:ok, []} =
              Obscura.analyze(text, Keyword.put(@opts, :phone_validator, fn _ -> false end))

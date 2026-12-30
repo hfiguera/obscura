@@ -105,12 +105,13 @@ defmodule Obscura.Eval.PresidioResearchLoader do
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
     dataset = Keyword.get(opts, :dataset, @default_dataset)
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     invalid_span = Keyword.get(opts, :invalid_span, :error)
     template_split = Keyword.get(opts, :template_split, :all)
     train_ratio = Keyword.get(opts, :template_train_ratio, 0.7)
 
-    with {:ok, metadata} <- dataset_metadata(dataset),
+    with :ok <- validate_profile(profile),
+         {:ok, metadata} <- dataset_metadata(dataset),
          path <- Keyword.get(opts, :path, metadata.path),
          {:ok, binary} <- read_dataset(path),
          sha256 <- sha256(binary),
@@ -139,6 +140,13 @@ defmodule Obscura.Eval.PresidioResearchLoader do
          unsupported_entity_counts: support.unsupported_counts,
          template_split: Map.delete(split_metadata, :samples)
        }}
+    end
+  end
+
+  defp validate_profile(profile) do
+    case Profile.supported_entities(profile) do
+      [] -> {:error, {:unknown_profile, profile}}
+      [_ | _] -> :ok
     end
   end
 

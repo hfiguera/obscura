@@ -3,6 +3,9 @@
 Run these Mix tasks inside a project that depends on Obscura. Start with
 synthetic text. Real values on a command line can end up in shell history.
 
+Detection, redaction and prediction export use `:fast` unless you select
+another profile with `--profile`. The default runs locally without a model.
+
 ## Detect
 
 ```sh
@@ -43,9 +46,9 @@ task against a local dataset. The Hex package excludes the datasets.
 ```sh
 mix obscura.export.predictions \
   --dataset synth_dataset_v2 \
-  --profile regex_only \
+  --profile fast \
   --limit 25 \
-  --out eval/predictions/obscura_regex_only.jsonl
+  --out eval/predictions/obscura_fast.jsonl
 ```
 
 Each JSONL line uses Presidio-compatible character offsets and omits raw text and detected values.

@@ -3,6 +3,13 @@ defmodule Obscura.Eval.PresidioResearchLoaderTest do
 
   alias Obscura.Eval.PresidioResearchLoader
 
+  test "rejects unknown profiles before selecting an empty smoke subset" do
+    for profile <- [:unknown_profile, "unknown_profile"] do
+      assert {:error, {:unknown_profile, ^profile}} =
+               PresidioResearchLoader.load(profile: profile)
+    end
+  end
+
   test "reports a deterministic missing-file error" do
     path = "eval/datasets/presidio_research/does_not_exist.json"
 
@@ -48,14 +55,14 @@ defmodule Obscura.Eval.PresidioResearchLoaderTest do
   test "loads and verifies the committed synth_dataset_v2 snapshot" do
     path = PresidioResearchLoader.default_path()
 
-    assert {:ok, dataset} = PresidioResearchLoader.load(path: path, profile: :regex_only)
+    assert {:ok, dataset} = PresidioResearchLoader.load(path: path, profile: :fast)
     assert dataset.name == "synth_dataset_v2"
     assert dataset.sample_count == 1500
     assert dataset.sha256 == "ec08a771ba8135314cafb60752b2295212222ba3a4cd75d73811839c699e0012"
     assert dataset.entity_counts == PresidioResearchLoader.expected_entity_counts()
     assert Enum.any?(dataset.samples)
 
-    subset = PresidioResearchLoader.smoke_subset(dataset.samples, :regex_only, 5)
+    subset = PresidioResearchLoader.smoke_subset(dataset.samples, :fast, 5)
     assert match?([_, _, _, _, _], subset)
     assert Enum.all?(subset, fn sample -> Enum.any?(sample.spans) end)
   end
@@ -65,12 +72,12 @@ defmodule Obscura.Eval.PresidioResearchLoaderTest do
     assert {:ok, path} = PresidioResearchLoader.path_for(:generated_small)
 
     assert {:error, {:invalid_presidio_research_sample, _id, _reason}} =
-             PresidioResearchLoader.load(dataset: :generated_small, profile: :regex_only)
+             PresidioResearchLoader.load(dataset: :generated_small, profile: :fast)
 
     assert {:ok, dataset} =
              PresidioResearchLoader.load(
                dataset: :generated_small,
-               profile: :regex_only,
+               profile: :fast,
                invalid_span: :drop_sample
              )
 

@@ -6,33 +6,43 @@ or replace it. Use detection for sensitive values mixed into other text.
 
 | What does your input look like? | Start with | What to expect |
 | --- | --- | --- |
-| Contact details and identifiers | No profile needed | Built-in rules, no setup |
-| Forms, dates and labeled addresses | `:fast` | More rules that use surrounding words |
+| Identifiers, forms, dates and labeled addresses | `:fast` (default) | Local rules, no setup |
 | English prose with names and places | [`:efficient`](efficient.md) | One native CPU model |
 | Prose with people, places and organizations | [`:balanced`](hybrid-setup.md) | One local model |
 | Prose where missing a location is costly | [`:accurate`](hybrid-setup.md) | A second model for location recovery, with higher memory and latency |
 
 ## Try the rules
 
-Omitting `profile:` selects `:regex_only` for compatibility.
-Choose `:fast` explicitly for the broader rules. Neither needs a model.
+Omitting `profile:` is equivalent to passing `profile: :fast`. The same
+rules apply to strings, batches and nested values. No model is required.
 
 ```elixir
-iex> {:ok, result} = Obscura.redact("Contact jane@example.com", profile: :fast)
+iex> text = "My name is Maya Chen and my email is maya@example.org."
+iex> {:ok, result} = Obscura.redact(text)
 iex> result.text
-"Contact [EMAIL]"
+"My name is [REDACTED] and my email is [EMAIL]."
+iex> {:ok, limited} = Obscura.redact(text, entities: [:email])
+iex> limited.text
+"My name is Maya Chen and my email is [EMAIL]."
 ```
 
 ## Supported entities
 
-| Scope | Values for `entities:` |
+All four stable profiles support these types.
+
+| Group | Values for `entities:` |
 | --- | --- |
-| Default and all four stable profiles | `:email`, `:phone`, `:credit_card`, `:us_ssn`, `:iban`, `:ip_address`, `:url`, `:domain` |
-| Additional rules in the four stable profiles in 0.3.0 | `:date_time`, `:street_address`, `:title`, `:person`, `:location`, `:organization` |
+| Identifiers | `:email`, `:phone`, `:credit_card`, `:us_ssn`, `:iban`, `:ip_address`, `:url`, `:domain` |
+| Contextual entities | `:date_time`, `:street_address`, `:title`, `:person`, `:location`, `:organization` |
 
 Use `entities: [:email, :phone]` to limit detection to those types. Leaving
 out `entities:` enables the selected profile's usual set. Selecting a type
 doesn't add a model or enable rules absent from your profile.
+
+When upgrading from the former identifier-only default, remove the old
+profile setting. To keep the same eight entity types, pass the identifiers
+listed above. The phone rules can still recognize additional local formats
+and include extensions. Check any callbacks that depend on exact spans.
 
 A label describes what a match means. It doesn't promise every instance
 will be found. For example, `:fast` can recognize “by North Ridge

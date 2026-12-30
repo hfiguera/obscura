@@ -123,7 +123,7 @@ defmodule Obscura.Analyzer.Options do
   """
   @spec new(keyword()) :: {:ok, t()} | {:error, term()}
   def new(opts) when is_list(opts) do
-    requested_profile = Keyword.get(opts, :profile, :regex_only)
+    requested_profile = Keyword.get(opts, :profile, Profile.default())
 
     with {:ok, normalized_profile} <- Profile.normalize(requested_profile) do
       build(opts, normalized_profile.requested, normalized_profile.implementation)

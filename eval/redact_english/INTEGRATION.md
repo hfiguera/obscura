@@ -45,7 +45,7 @@ Required implementation work would include:
   This evaluation kills/restarts owned processes; it does not implement a new
   production supervisor or validate an SDK admission policy.
 - A health check that detects neural failure, rather than accepting successful
-  JSON or regex-only output. Mac CPU currently fails this gate.
+  JSON or output from fallback rules alone. Mac CPU currently fails this gate.
 - Decisions about unsupported types, model upgrades and the offline contract.
   Preserving required usage reporting must remain part of that decision.
 

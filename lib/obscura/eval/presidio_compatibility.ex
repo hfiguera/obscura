@@ -169,7 +169,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   end
 
   defp do_run(opts) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, ProductProfile.default())
 
     case opt_in_skip_reason(profile, opts) do
       nil ->
@@ -356,7 +356,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   @spec write_reports(keyword()) :: :ok | {:error, term()}
   def write_reports(opts \\ []) do
     opts
-    |> Keyword.get(:profiles, [Keyword.get(opts, :profile, :regex_only)])
+    |> Keyword.get(:profiles, [Keyword.get(opts, :profile, ProductProfile.default())])
     |> Enum.reduce_while(:ok, fn profile, :ok ->
       case write_report(Keyword.put(opts, :profile, profile)) do
         :ok -> {:cont, :ok}
@@ -366,7 +366,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   end
 
   defp run_local_profile(opts) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, ProductProfile.default())
     dataset = dataset_for(opts)
 
     with {:ok, loaded} <-
@@ -2315,7 +2315,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   end
 
   defp write_missing_dataset_report(opts, path, _reason) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, ProductProfile.default())
     dataset = dataset_for(opts)
 
     report =
@@ -2411,7 +2411,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   end
 
   defp normalize_product_profile_opts(opts) do
-    requested = Keyword.get(opts, :profile, :regex_only)
+    requested = Keyword.get(opts, :profile, ProductProfile.default())
 
     with {:ok, normalized} <- ProductProfile.normalize(requested) do
       {:ok,

@@ -15,8 +15,8 @@ defmodule Obscura do
   * Apply different replacements to existing detections with `anonymize/3`.
   * Restore tokens created with a vault using `rehydrate/2`.
 
-  The default rules cover common identifiers. Use `profile: :fast` for
-  additional context rules. For names and places in prose,
+  The default `:fast` profile uses local rules for common identifiers,
+  names, dates and addresses. For broader coverage in prose,
   [choose a profile](profiles.md) and prepare its runtime once.
 
   All five functions return `{:ok, value}` or `{:error, reason}`. On error,
@@ -47,7 +47,7 @@ defmodule Obscura do
   * `:entities` limits detection to the listed types. By default all
     entities supported by the selected profile are eligible.
   * `:profile` accepts a profile name or prepared runtime. The default
-    is `:regex_only`. See [supported entities](profiles.md#supported-entities).
+    is `:fast`. See [supported entities](profiles.md#supported-entities).
   * `:include_text` defaults to `true`. Set it to `false` to omit matched
     text from built-in results. Metadata can still contain personal data.
   * `:score_threshold` filters out lower scores. The default is `0.0`.

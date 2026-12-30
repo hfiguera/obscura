@@ -14,7 +14,7 @@ defmodule Obscura.Eval.MetricsTest do
       %{entity: :phone, byte_start: 99, byte_end: 100}
     ]
 
-    metrics = Metrics.score(expected, predicted, :regex_only)
+    metrics = Metrics.score(expected, predicted, :fast)
 
     assert metrics.true_positives == 1
     assert metrics.false_positives == 1
@@ -31,7 +31,7 @@ defmodule Obscura.Eval.MetricsTest do
     expected = [%{entity: :email, byte_start: 0, byte_end: 5}]
     predicted = [%{entity: :phone, byte_start: 0, byte_end: 5}]
 
-    metrics = Metrics.score(expected, predicted, :regex_only)
+    metrics = Metrics.score(expected, predicted, :fast)
 
     assert metrics.wrong_entity_type == 1
     assert metrics.offset_mismatches == 0
@@ -44,7 +44,7 @@ defmodule Obscura.Eval.MetricsTest do
     expected = [%{entity: :email, byte_start: 0, byte_end: 16}]
     predicted = [%{entity: :email, byte_start: 0, byte_end: 15}]
 
-    metrics = Metrics.score(expected, predicted, :regex_only)
+    metrics = Metrics.score(expected, predicted, :fast)
 
     assert metrics.offset_mismatches == 1
     assert metrics.wrong_entity_type == 0
@@ -101,7 +101,7 @@ defmodule Obscura.Eval.MetricsTest do
   end
 
   test "handles zero denominators deterministically" do
-    metrics = Metrics.score([], [], :regex_only)
+    metrics = Metrics.score([], [], :fast)
 
     assert metrics.precision == nil
     assert metrics.recall == nil
@@ -156,7 +156,7 @@ defmodule Obscura.Eval.MetricsTest do
       }
     ]
 
-    metrics = Metrics.score_results(results, :regex_only)
+    metrics = Metrics.score_results(results, :fast)
 
     assert metrics.true_positives == 0
     assert metrics.false_negatives == 1

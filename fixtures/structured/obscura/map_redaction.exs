@@ -43,7 +43,14 @@ expected_data = %{user: %{email: "[EMAIL]"}, note: "Call [PHONE]"}
         replacement_byte_start: 5,
         replacement_byte_end: 12,
         replacement: "[PHONE]",
-        metadata: %{country: :us, context_words: ["phone", "mobile", "tel", "call"]}
+        metadata: %{
+          country: :us,
+          context_words: ["call"],
+          context_matched: true,
+          context_strength: :strong,
+          supportive_context_word: "call",
+          context_score_delta: 0.9 - 0.75
+        }
       }
     ],
     tags: [:structured, :map, :email, :phone, :password],

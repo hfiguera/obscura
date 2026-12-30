@@ -31,7 +31,7 @@ mk = fn id, text, spans, tags ->
     entities: Enum.map(spans, fn {entity, _source, _value} -> entity end),
     expected: expected,
     should_match: true,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:obscura, :overlap, :offset | tags],
     notes: "Fixture records candidate spans before conflict resolution.",
     metadata: %{}

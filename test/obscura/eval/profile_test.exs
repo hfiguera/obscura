@@ -6,7 +6,7 @@ defmodule Obscura.Eval.ProfileTest do
   test "stable product aliases expose their resolved entity surfaces" do
     assert Profile.supported_entities(:fast) == Profile.supported_entities(:deterministic_plus)
 
-    for profile <- [:balanced, :accurate] do
+    for profile <- [:efficient, :balanced, :accurate] do
       assert {:ok, resolved} = Obscura.Profile.resolve(profile)
       assert Profile.supported_entities(profile) == Profile.supported_entities(resolved)
 
@@ -18,8 +18,8 @@ defmodule Obscura.Eval.ProfileTest do
              Profile.supported_entities(:privacy_filter_native)
   end
 
-  test "regex_only profile includes Phase 0 supported entities" do
-    assert Profile.supported_entities(:regex_only) == [
+  test "context profile includes Phase 0 supported entities" do
+    assert Profile.supported_entities(:context) == [
              :email,
              :phone,
              :credit_card,
@@ -40,7 +40,7 @@ defmodule Obscura.Eval.ProfileTest do
     ]
 
     assert %{supported: supported, unsupported: unsupported} =
-             Profile.split_spans(spans, :regex_only)
+             Profile.split_spans(spans, :context)
 
     assert Enum.map(supported, & &1.entity) == [:email, :credit_card]
     assert Enum.map(unsupported, & &1.entity) == [:person, :organization]

@@ -5,7 +5,7 @@ defmodule Obscura.Fixtures.ContextAdapter do
 
   @spec run(map()) :: {:ok, map()} | {:error, term()}
   def run(fixture) when is_map(fixture) do
-    base_opts = [entities: fixture.entities, explain: true, context: [], profile: :regex_only]
+    base_opts = [entities: fixture.entities, explain: true, context: []]
 
     context_opts = [
       entities: fixture.entities,

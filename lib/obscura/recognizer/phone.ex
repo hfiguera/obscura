@@ -20,7 +20,8 @@ defmodule Obscura.Recognizer.Phone do
     {:e164_extension, ~r/(?<!\d)\+1-\d{3}-\d{3}-\d{4}x\d+(?!\d)/},
     {:us_parens_compact_extension, ~r/(?<!\d)\(\d{3}\)\d{3}-\d{4}x\d+(?!\d)/},
     {:generated_short_dashed, ~r/(?<!\d)\d{3}-\d{3}-\d{3}(?!\d)/},
-    {:generated_local_7, ~r/(?<!\d)\d{3}[ .-]\d{4}(?!\d)/},
+    # A rejected full number must not be retried as a local suffix.
+    {:generated_local_7, ~r/(?<!\d)(?<!\d[ .-])\d{3}[ .-]\d{4}(?!\d)/},
     {:generated_local_2_8, ~r/(?<!\d)\d{2}-\d{8}(?!\d)/},
     {:generated_local_2_2_2_2, ~r/(?<!\d)\d{2}-\d{2}-\d{2}-\d{2}(?!\d)/},
     {:generated_spaced_3_2_2_2, ~r/(?<!\d)\d{3}\s\d{2}\s\d{2}\s\d{2}(?!\d)/},

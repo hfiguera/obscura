@@ -322,7 +322,7 @@ defmodule Obscura.Fixtures.Runner do
   defp adapter_name(:placeholder, _suite), do: "Obscura.Fixtures.PlaceholderAnalyzer"
   defp adapter_name(_adapter, _suite), do: "Obscura.Fixtures.ObscuraAnalyzerAdapter"
 
-  defp default_profile(suite) when suite in [:vault, :llm, :stream], do: :regex_only
+  defp default_profile(suite) when suite in [:vault, :llm, :stream], do: Obscura.Profile.default()
   defp default_profile(:accuracy), do: :deterministic_plus
   defp default_profile(_suite), do: :nlp
 

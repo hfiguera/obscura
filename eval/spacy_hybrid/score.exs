@@ -91,7 +91,7 @@ defmodule Obscura.SpacyHybrid.Score do
     {:ok, loaded} =
       PresidioResearchLoader.load(
         dataset: dataset,
-        profile: :regex_only,
+        profile: :fast,
         invalid_span: :drop_sample,
         template_split: split,
         template_train_ratio: 0.7
@@ -269,7 +269,7 @@ defmodule Obscura.SpacyHybrid.Score do
 
   defp summarize(results, profile, repetition, entities, out_dir, dataset) do
     metrics =
-      Metrics.score_results(results, :regex_only,
+      Metrics.score_results(results, :fast,
         supported_entities: entities,
         iou_threshold: 0.9
       )

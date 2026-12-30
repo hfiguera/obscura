@@ -40,7 +40,7 @@ Current metrics and regression policy are in `docs/benchmark-status.md`.
 
 The [person recognizer comparison](person_names/README.md) measures
 exact person matches and changes to protected bytes across the four stable
-profiles and the default identifier rules.
+profiles, including the default `:fast` profile.
 
 ## End-to-end redaction coverage
 

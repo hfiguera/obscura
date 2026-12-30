@@ -63,7 +63,7 @@ defmodule Obscura.Profile.Runtime do
   @doc false
   @spec configure_options(keyword()) :: {:ok, keyword()} | {:error, Diagnostic.t()}
   def configure_options(opts) when is_list(opts) do
-    case Keyword.get(opts, :profile, :regex_only) do
+    case Keyword.get(opts, :profile, Profile.default()) do
       %__MODULE__{} = runtime ->
         configure_runtime(runtime, opts)
 

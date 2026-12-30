@@ -17,9 +17,7 @@ defmodule Obscura.CLI do
   config :obscura,
     default_profile: :fast,
     profiles: %{
-      fast: [
-        entities: [:email, :phone, :credit_card, :us_ssn, :iban, :ip_address, :url, :domain]
-      ],
+      fast: [],
       balanced: [
         entities: [:person, :location, :organization, :email, :phone]
       ]
@@ -31,7 +29,7 @@ defmodule Obscura.CLI do
   """
   @spec detect(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def detect(text, opts) when is_binary(text) and is_list(opts) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     start = System.monotonic_time()
 
     analyze_opts =
@@ -57,7 +55,7 @@ defmodule Obscura.CLI do
   """
   @spec redact(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def redact(text, opts) when is_binary(text) and is_list(opts) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     start = System.monotonic_time()
 
     redact_opts =

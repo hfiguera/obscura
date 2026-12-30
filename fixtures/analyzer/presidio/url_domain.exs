@@ -28,7 +28,7 @@ mk = fn id, text, value, entity, source_entity, tags ->
       }
     ],
     should_match: true,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:presidio, :url_domain, :core_mvp | tags],
     notes: nil,
     metadata: %{}
@@ -46,7 +46,7 @@ negative = fn id, text, entity, tags ->
     entities: [entity],
     expected: [],
     should_match: false,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:presidio, :url_domain, :invalid | tags],
     notes: nil,
     metadata: %{}

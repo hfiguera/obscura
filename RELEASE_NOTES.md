@@ -1,3 +1,9 @@
+# Unreleased
+
+The default for the API and CLI is now `:fast`. The former identifier-only
+profile has been removed. Omit the profile option or select `:fast`.
+Use [entity filters](docs/profiles.md#supported-entities) to limit detection.
+
 # Obscura 0.3.0
 
 Obscura 0.3.0 protects more of an address, phone number or URL while
@@ -9,12 +15,10 @@ It also fixes missed IPv4 addresses at the end of a sentence. For example,
 
 1. Set the Obscura requirement in `mix.exs` to `~> 0.3.0` and run
    `mix deps.update obscura` when the package is available. Elixir 1.17
-   remains the minimum. The default identifier rules and `:fast` still
-   work without model dependencies.
+   remains the minimum. The `:fast` profile works without model dependencies.
 2. Review any explicit `entities:` lists and per-entity operators. A byline
    such as “by North Ridge Bank” now routes to `:organization`. An application
    that requests only `:person` can leave that organization visible.
-   The default profile when omitted remains `:regex_only`.
 3. Test representative inputs before deploying. Dates, street addresses,
    titles and names can have different boundaries. Balanced and Accurate
    now use more of the same rules as Fast. Check any stored offsets,

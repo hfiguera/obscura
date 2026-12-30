@@ -267,13 +267,12 @@ defmodule Obscura.Eval.EntityMapping do
   Returns true when the entity is supported by the given profile.
   """
   @spec supported?(atom(), atom()) :: boolean()
-  def supported?(entity, :regex_only), do: entity in phase_0_supported_entities()
   def supported?(entity, :spacy_cpu), do: entity in deterministic_base_supported_entities()
-  def supported?(entity, :efficient), do: entity in deterministic_plus_supported_entities()
-  def supported?(entity, :context), do: supported?(entity, :regex_only)
-  def supported?(entity, :llm_safe), do: supported?(entity, :regex_only)
 
-  def supported?(entity, :deterministic_plus),
+  def supported?(entity, profile) when profile in [:context, :llm_safe],
+    do: entity in phase_0_supported_entities()
+
+  def supported?(entity, profile) when profile in [:fast, :efficient, :deterministic_plus],
     do: entity in deterministic_plus_supported_entities()
 
   def supported?(entity, :nlp), do: entity in nlp_supported_entities()
@@ -311,7 +310,7 @@ defmodule Obscura.Eval.EntityMapping do
 
   defp supported_rows do
     Enum.map(@phase_0_supported, fn {source_entity, obscura_entity} ->
-      row(:presidio_research, source_entity, obscura_entity, :phase_0_supported, :regex_only, nil)
+      row(:presidio_research, source_entity, obscura_entity, :phase_0_supported, :fast, nil)
     end)
   end
 
@@ -344,7 +343,7 @@ defmodule Obscura.Eval.EntityMapping do
        Enum.map(@phase_4_supported, fn {_source, obscura} -> obscura end))
     |> Enum.uniq()
     |> Enum.map(fn entity ->
-      profile = if entity in phase_0_supported_entities(), do: :regex_only, else: :nlp
+      profile = if entity in phase_0_supported_entities(), do: :fast, else: :nlp
 
       status =
         if entity in phase_0_supported_entities(),

@@ -38,11 +38,10 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
       assert {:ok, report} =
                PresidioCompatibility.run(
                  dataset: :generated_small,
-                 profile: :regex_only,
                  limit: 3
                )
 
-      assert report.run_id == "presidio_compatibility_generated_small_regex_only_smoke"
+      assert report.run_id == "presidio_compatibility_generated_small_deterministic_plus_smoke"
       assert report.phase == "presidio_compatibility"
       assert report.dataset.name == "generated_small"
       assert report.dataset.sample_count == 3
@@ -50,16 +49,19 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
       assert report.dataset.template_summary.template_count >= 1
       assert Map.has_key?(report.metrics, :offset_mismatches)
       assert byte_size(report.metrics.output_fingerprint_sha256) == 64
-      assert report.metrics.unsupported_expected_spans >= 0
+      assert report.metrics.unsupported_expected_spans == 0
+
+      assert {:ok, limited} =
+               PresidioCompatibility.run(dataset: :generated_small, profile: :context, limit: 3)
 
       unsupported_examples =
-        report.metrics.error_buckets.unsupported
+        limited.metrics.error_buckets.unsupported
         |> Enum.flat_map(fn {_entity, bucket} -> bucket.examples end)
 
       assert Enum.any?(unsupported_examples, &Map.has_key?(&1.metadata, :sample_id))
     else
       assert {:error, {:missing_presidio_research_dataset, ^path, :enoent}} =
-               PresidioCompatibility.run(dataset: :generated_small, profile: :regex_only)
+               PresidioCompatibility.run(dataset: :generated_small, profile: :fast)
     end
   end
 

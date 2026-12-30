@@ -10,8 +10,8 @@ To add a detector, choose the simplest option that fits your data.
 
 ## Built-In Recognizers
 
-The default rules cover identifiers like emails and phone numbers.
-In 0.3.0, all four stable profiles add context rules for dates, times,
+The default `:fast` profile detects identifiers like emails and phone
+numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
@@ -195,8 +195,7 @@ Labels, separators between fields and adjacent credentials stay outside
 the phone operator's input.
 
 These are format checks. They do not verify that a phone number is
-assigned or dialable. The new rules leave the `:regex_only` profile and
-caller-supplied validators unchanged.
+assigned or dialable. A caller-supplied validator can reject a candidate.
 
 ## Optional Phone Parser
 

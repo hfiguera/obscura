@@ -43,8 +43,8 @@ across the 2,648 documents before computing ratios.
 No profile lost an exact match of any type or exposed a previously
 protected annotated byte in the measured documents. Fast protected 535
 additional annotated bytes, Efficient 105, and Balanced and Accurate two
-each. The default `:regex_only` path does not recognize people. Its
-predictions and replacement ranges stayed identical in all comparisons.
+each. The comparison covers the four stable profiles. Fast is now the
+default when callers omit `profile:`.
 
 Fast gained 39 exact names on Synth v2 and four on Nemotron. The
 generated holdout counts were unchanged. On Nemotron, false positives
@@ -134,7 +134,7 @@ runs makes the size and cause of the slowdown uncertain.
 
 An earlier version of the parser increased Fast p95 by about 30%. After
 indexing the context vocabulary and limiting classification to nearby
-words, we repeated the complete comparison. Across all 15,680 observations,
+words, we repeated the complete comparison. Across the four stable profiles,
 the predictions and replacement ranges were identical
 to those before this optimization. The table and JSON show the final
 implementation. Four pairs of measurements cannot establish a stable
@@ -183,3 +183,29 @@ python3 -B eval/person_names/compare.py "$work/before" "$work/after" \
 The comparison checks input hashes and gold labels across revisions,
 then exits unsuccessfully on any lost exact match or annotated byte.
 Review false positives, extra replacement and timing separately.
+
+## Changing the default to Fast
+
+We separately compared calls that omit `profile:` with the previous
+default at `904e90d`. On the 2,648 frozen documents, predictions or
+replacement ranges changed in 1,265 documents. Across all entity types,
+Fast protected 33,149 additional annotated bytes and masked 378 additional
+bytes outside annotations. It lost no exact matches and exposed no
+previously protected annotated bytes. Predictions and replacement ranges
+matched explicit Fast at `904e90d` on all frozen documents and 320 controls.
+
+The broader rules cost more time per document. We timed `Obscura.redact/2`
+on the frozen documents in a local test build, first at `904e90d`, then
+with the new default, and repeated in reverse order. Each process warmed
+up both options and measured three passes per option, alternating their
+order. These are medians of six per-pass percentiles in microseconds.
+
+| Revision | Profile option | p50 | p95 |
+| --- | --- | ---: | ---: |
+| `904e90d` | Omitted | 67 | 318.5 |
+| `904e90d` | `:fast` | 141.5 | 599.5 |
+| New default | Omitted | 149.5 | 619.5 |
+| New default | `:fast` | 140.5 | 584 |
+
+The small differences between the Fast runs varied across passes.
+Measure representative inputs before setting latency budgets.

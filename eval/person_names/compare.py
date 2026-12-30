@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 from statistics import median
 
-PROFILES = ("regex_only", "fast", "efficient", "balanced", "accurate")
+PROFILES = ("fast", "efficient", "balanced", "accurate")
 FROZEN = ("generated_large_template_heldout", "synth_dataset_v2_all", "nemotron_pii_test_subset_all")
 COUNTS = dict(zip(FROZEN, (648, 1500, 500)), controls=320, gretel_cues=168)
 
@@ -94,7 +94,7 @@ def main(before, after, timings=None, initial=None):
                 totals[0].extend(old)
                 totals[1].extend(new)
         result["frozen"] = compare(*totals)
-        if timings and profile != "regex_only":
+        if timings:
             result["redact_us"] = timing(timings, profile)
             if initial:
                 result["initial_redact_us"] = timing(initial, profile)

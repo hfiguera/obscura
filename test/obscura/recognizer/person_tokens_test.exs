@@ -97,7 +97,8 @@ defmodule Obscura.Recognizer.PersonTokensTest do
     assert {:ok, %{data: %{notes: [^expected]}}} =
              Obscura.redact(%{notes: [text]}, profile: :fast)
 
-    assert {:ok, %{text: "My name is Maya Chen and my email is [EMAIL]."}} = Obscura.redact(text)
+    assert {:ok, %{text: "My name is Maya Chen and my email is [EMAIL]."}} =
+             Obscura.redact(text, profile: :fast, entities: [:email])
   end
 
   property "different cues share the same name grammar and exact UTF-8 offsets" do

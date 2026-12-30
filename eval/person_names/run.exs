@@ -3,7 +3,7 @@ defmodule PersonBenchmark do
   alias Obscura.Eval.Operational.Dataset
 
   def run([output | names]) do
-    profiles = [:regex_only | Obscura.Profile.names()]
+    profiles = Obscura.Profile.names()
 
     selected =
       if names == [],
@@ -82,8 +82,6 @@ defmodule PersonBenchmark do
 
     [{:gretel_cues, samples}]
   end
-
-  defp prepare(:regex_only), do: :regex_only
 
   defp prepare(profile) do
     {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)

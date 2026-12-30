@@ -27,7 +27,7 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
   end
 
   test "missing detections fail the benchmark without including source data in the report" do
-    report = OperatorPrivacy.run(:regex_only)
+    report = OperatorPrivacy.run(:context)
     assert report.passed < report.total
     assert report.failed_checks.output > 0
     assert report.failed_checks.address_vault > 0
