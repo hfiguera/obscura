@@ -180,6 +180,27 @@ defmodule Obscura.Recognizer.PersonBoundaryTest do
     end
   end
 
+  test "a form label does not shorten a model prediction ending before it" do
+    name = "Dr. Ella Perry"
+    prefix = "Full Name: "
+
+    serving =
+      FakeServing.new([
+        %{
+          label: "PER",
+          start: byte_size(prefix),
+          end: byte_size(prefix <> name),
+          score: 0.99,
+          offset_unit: :byte
+        }
+      ])
+
+    for field <- ["", "\nDate of Birth: 1990-07-01", " Delivery Window: Monday"] do
+      opts = [profile: :balanced, serving: serving, entities: [:person], score_threshold: 0.9]
+      assert {:ok, [%{text: ^name}]} = Obscura.analyze(prefix <> name <> field, opts)
+    end
+  end
+
   test "unlabeled follow-up email stays outside a reversible person token" do
     assert {:ok, people} = Memory.start_link()
     ops = %{person: %{type: :pseudonymize, vault: people}}
