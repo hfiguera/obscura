@@ -1,8 +1,8 @@
-# Structured Redaction
+# Redacting maps, lists and structs
 
-`Obscura.Structured` recursively redacts maps, lists, keyword lists, strings,
-and opted-in structs. String inputs return `%Obscura.Anonymizer.Result{}`;
-structured inputs return `%Obscura.Structured.Result{}`.
+Use `Obscura.redact/2` directly on a nested value. Read the redacted copy
+from `result.data`. A field policy can remove a known secret even if its
+contents match no detection rule.
 
 ## Maps and Lists
 
@@ -22,14 +22,27 @@ result.data
 #=> %{user: %{email: "[EMAIL]"}, phones: ["[PHONE]"]}
 ```
 
-Each redaction item records the structured path, entity, operator, source byte offsets within the leaf string, replacement, and safe metadata.
+Read `result.items` to locate changes. Each item includes the path, entity,
+operator and byte offsets relative to its own string.
+
+## Tuples
+
+Tuples pass through unchanged. Convert them before redaction if their
+elements can contain personal data.
+
+```elixir
+iex> contact = {"jane@example.com", "office"}
+iex> {:ok, result} = Obscura.redact(%{contact: Tuple.to_list(contact)})
+iex> result.data
+%{contact: ["[EMAIL]", "office"]}
+```
+
+## Input limits
 
 Structured traversal validates UTF-8 string leaves, option shapes, field
 policies, and recursion depth. Improper lists and inputs exceeding `max_depth`
-return controlled errors rather than partially redacted output. Tuples remain
-opaque values; callers must convert tuple-held data explicitly when it needs
-redaction. Very wide collections can still consume proportional CPU and
-memory, so untrusted input size needs an application-level limit.
+return an error. Limit the size of untrusted inputs. A wide collection can
+still consume considerable CPU and memory.
 
 ## Field Policies
 

@@ -1,12 +1,10 @@
-# Efficient CPU profile
+# Efficient on CPU
 
-The stable `:efficient` profile, introduced in Obscura 0.2.0, combines
-Obscura's deterministic recognizers with a native port of spaCy's pinned
-`en_core_web_lg` 3.8.0 NER model and the frozen `efficient_v1` boundary policy.
-Use it when CPU cost and memory matter and English person/location recognition
-is needed. `:balanced` remains the stronger general accuracy choice on the
-existing shared benchmarks. This profile does not replace `:fast` for minimum
-dependencies or `:accurate` for the best measured general accuracy.
+Choose `:efficient` for English names and locations on Apple Silicon macOS
+or glibc Linux (x86-64 or ARM64). It adds a native version of spaCy’s
+`en_core_web_lg` 3.8.0 model to the built-in rules. You need neither
+Python nor a GPU at inference time. For organizations in prose, see
+[Balanced and Accurate](hybrid-setup.md).
 
 Linux x86-64 and ARM64 servers are the production targets and the focus of
 release CI. Apple Silicon macOS is supported for local development on the
@@ -18,10 +16,10 @@ policy. It does not silently acquire the new form-field boundary rules.
 
 ## Install once, prepare at startup
 
-Install Obscura from the `v0.2.0` GitHub tag as shown in the
-[installation guide](../README.md#installation). Native binaries are attached
-to that GitHub release; model weights are downloaded from Explosion and
-exported locally. Hex publication is separate.
+Start with the [base installation](../README.md#installation).
+The installer gets the native binary from a GitHub release and exports
+the model locally from Explosion’s wheel. Review the
+[asset terms](model-asset-licensing.md) before downloading.
 
 Install the platform libraries: `brew install pcre2` on Apple Silicon macOS,
 or `apt-get install curl libopenblas0-pthread libpcre2-8-0` on supported Debian/Ubuntu

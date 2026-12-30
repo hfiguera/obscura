@@ -219,7 +219,7 @@ Before deployment, callers must:
 8. load-test depth, width, memory, and model latency limits;
 9. handle detection misses as expected risk;
 10. route suspected vulnerabilities through the private process in
-    `SECURITY.md` rather than a public issue.
+    [security policy](https://github.com/hfiguera/obscura/blob/main/SECURITY.md) rather than a public issue.
 
 ## Verification Evidence
 

@@ -1,53 +1,34 @@
-# LLM Workflows
+# Redacting LLM messages
 
-Obscura includes provider-independent helpers for message lists. It does not
-depend on OpenAI, Anthropic, Gemini, LangChain, or another provider SDK.
+Replace sensitive values before sending a conversation to a model. Keep the
+vault in your application so you can restore tokens in a reply for the
+intended recipient. These helpers make no provider calls.
 
-```elixir
-messages = [
-  %{role: "system", content: "Be concise."},
-  %{role: "user", content: "Email jane@example.com"}
-]
-
-{:ok, safe_messages, vault} =
-  Obscura.LLM.redact_messages(messages, vault: :memory, entities: [:email])
-```
-
-Only configured roles are redacted. The default role list is `[:user]`.
+By default, only user messages are processed. System messages, other roles
+and extra fields can still contain sensitive data. Check them separately
+before sending anything.
 
 ```elixir
-safe_messages
-#=> [
-#=>   %{role: "system", content: "Be concise."},
-#=>   %{role: "user", content: "Email <<EMAIL_001>>"}
-#=> ]
+iex> messages = [%{role: "user", content: "Email jane@example.com"}]
+iex> {:ok, outgoing, vault} = Obscura.LLM.redact_messages(messages, vault: :memory, entities: [:email])
+iex> outgoing
+[%{role: "user", content: "Email <<EMAIL_001>>"}]
+iex> reply = "I will contact <<EMAIL_001>>."
+iex> Obscura.LLM.rehydrate_response(reply, vault: vault)
+{:ok, "I will contact jane@example.com."}
+iex> GenServer.stop(vault)
+:ok
 ```
 
-Responses can be rehydrated with the same vault:
+Message maps can use atom or string keys. In this example only email
+addresses are eligible. Choose the entities and roles your application
+needs. Treat the output as sensitive even after redaction.
 
-```elixir
-Obscura.LLM.rehydrate_response("I will contact <<EMAIL_001>>.", vault: vault)
-```
+## Keep conversations separate
 
-Message maps with atom keys and string keys are supported. Unknown keys are preserved.
+Use one [vault](vaults.md) per session. Anyone who can resolve tokens can
+recover original values, including tokens that a model invents or repeats.
+Check the recipient before restoring values. Never send the vault to the
+provider or log the original messages.
 
-Explicit experimental NER options pass through to message redaction:
-
-```elixir
-serving =
-  Obscura.Recognizer.NER.FakeServing.new(%{
-    "Alice" => [%{label: "PER", start: 0, end: 5, score: 0.9}]
-  })
-
-Obscura.LLM.redact_messages([%{role: :user, content: "Alice"}],
-  vault: :memory,
-  entities: [:person],
-  recognizers: [{Obscura.Recognizer.NER, serving: serving}]
-)
-```
-
-NER is never enabled implicitly.
-
-## Safety
-
-Vault-backed prompts are reversible. The application must protect vault access and avoid logging raw prompts before redaction.
+For responses that arrive in chunks, see [streaming rehydration](streaming-rehydration.md).

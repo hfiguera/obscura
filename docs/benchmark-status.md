@@ -1,4 +1,9 @@
-# Authoritative Benchmark Status
+# Performance and accuracy
+
+These measurements compare specific model versions and datasets. Use them
+to shortlist [profiles](profiles.md), then check missed values, unnecessary
+redaction and latency on your workload. For Efficient, see the
+[separate CPU evaluation](efficient.md#evidence-and-limits).
 
 The source of truth for current product evidence is
 `eval/authoritative/manifest.json`. Reports under ignored `eval/reports/` are
@@ -163,5 +168,5 @@ cycle, while `:balanced` slowdown is localized to model serving.
 
 Experimental adapters which are absent from the authoritative manifest are not
 product accuracy claims. Their asset and compatibility contracts remain
-available for controlled evaluation through `profiles.md` and
-`optional-dependencies-and-assets.md`.
+available for controlled evaluation through [experimental profiles](experimental.md) and
+[asset reference](optional-dependencies-and-assets.md).

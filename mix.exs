@@ -86,58 +86,37 @@ defmodule Obscura.MixProject do
   defp docs do
     {manifest, _binding} = Code.eval_file("priv/obscura/public_api.exs")
 
-    documented_modules =
-      manifest.stable
-      |> Map.keys()
-      |> Kernel.++(Map.keys(manifest.experimental))
-      |> Kernel.++(manifest.stable_mix_tasks)
-      |> Kernel.++(manifest.experimental_mix_tasks)
-      |> MapSet.new()
+    stable = Map.keys(manifest.stable) ++ manifest.stable_mix_tasks
+    experimental = Map.keys(manifest.experimental) ++ manifest.experimental_mix_tasks
+    documented_modules = MapSet.new(stable ++ experimental)
+
+    guides = [
+      "Getting started": ~w(README.md docs/profiles.md),
+      Guides:
+        ~w(docs/structured-redaction.md docs/operators.md docs/logger-and-plug.md docs/llm-workflows.md docs/cli.md),
+      "Reversible redaction":
+        ~w(docs/pseudonymization.md docs/rehydration.md docs/streaming-rehydration.md docs/vaults.md),
+      "Model setup":
+        ~w(docs/efficient.md docs/hybrid-setup.md docs/model-asset-licensing.md docs/runtime-diagnostics.md),
+      Advanced:
+        ~w(docs/recognizers.md docs/context-enhancement.md docs/language-detection.md docs/telemetry.md docs/optional-dependencies-and-assets.md docs/model-backed-recognition.md),
+      Experimental: ~w(docs/experimental.md docs/spacy-cpu.md),
+      Reference:
+        ~w(docs/known-limitations.md docs/security-threat-model.md docs/benchmark-status.md docs/public-api-stability.md)
+    ]
 
     [
-      main: "Obscura",
+      main: "readme",
+      # The package omits guides, so Hex Preview's per-page links would 404.
+      footer: false,
+      # CoverageSpan is deliberately private. Its role is documented on the result.
+      skip_undefined_reference_warnings_on: ["t:Obscura.Analyzer.Result.t/0"],
       source_url: @source_url,
-      source_ref: source_ref(),
+      source_ref: System.get_env("OBSCURA_DOCS_SOURCE_REF", source_ref()),
       filter_modules: fn module, _metadata -> MapSet.member?(documented_modules, module) end,
-      groups_for_modules: [
-        "Stable API": &(Map.has_key?(manifest.stable, &1) or &1 in manifest.stable_mix_tasks),
-        "Experimental API":
-          &(Map.has_key?(manifest.experimental, &1) or &1 in manifest.experimental_mix_tasks)
-      ],
-      groups_for_extras: [
-        "Start Here":
-          ~r/README|profiles|public-api-stability|security-threat-model|operators|model-asset-licensing|benchmark-status|known-limitations/,
-        Operations: ~r/optional-dependencies|runtime-diagnostics/,
-        Guides:
-          ~r/cli|recognizers|model-backed|language-detection|context-enhancement|structured-redaction|vaults|pseudonymization|rehydration|llm-workflows|streaming-rehydration|logger-and-plug|telemetry/
-      ],
-      extras: [
-        "README.md",
-        "docs/profiles.md",
-        "docs/spacy-cpu.md",
-        "docs/efficient.md",
-        "docs/public-api-stability.md",
-        "docs/security-threat-model.md",
-        "docs/operators.md",
-        "docs/model-asset-licensing.md",
-        "docs/benchmark-status.md",
-        "docs/optional-dependencies-and-assets.md",
-        "docs/runtime-diagnostics.md",
-        "docs/cli.md",
-        "docs/recognizers.md",
-        "docs/model-backed-recognition.md",
-        "docs/language-detection.md",
-        "docs/context-enhancement.md",
-        "docs/structured-redaction.md",
-        "docs/vaults.md",
-        "docs/pseudonymization.md",
-        "docs/rehydration.md",
-        "docs/llm-workflows.md",
-        "docs/streaming-rehydration.md",
-        "docs/logger-and-plug.md",
-        "docs/telemetry.md",
-        "docs/known-limitations.md"
-      ]
+      groups_for_modules: ["Stable API": stable, "Experimental API": experimental],
+      groups_for_extras: guides,
+      extras: Enum.flat_map(guides, &elem(&1, 1))
     ]
   end
 

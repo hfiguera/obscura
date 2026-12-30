@@ -172,4 +172,4 @@ does not predict performance on physical x86-64 hardware.
 
 The model package declares MIT licensing; review its training/vector provenance
 for deployment. Obscura does not bundle or license the model weights. See
-`model-asset-licensing.md` and `native/spacy_cpu/THIRD_PARTY_NOTICES.md`.
+[model terms](model-asset-licensing.md) and [native notices](https://github.com/hfiguera/obscura/blob/main/native/spacy_cpu/THIRD_PARTY_NOTICES.md).

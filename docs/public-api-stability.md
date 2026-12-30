@@ -81,7 +81,7 @@ third-party model assets are not bundled or licensed by Obscura; stable API
 classification is not a grant of checkpoint rights. In direct correspondence
 on 2026-07-22, LDC confirmed that commercial use of
 `tner/roberta-large-ontonotes5` requires an LDC for-profit membership. See
-`docs/model-asset-licensing.md`.
+[model terms](model-asset-licensing.md).
 
 The `:efficient` contract and asset upgrade policy are defined in
 [the efficient guide](efficient.md). The legacy `:spacy_cpu` alias keeps its
@@ -187,8 +187,15 @@ The names, classification, dependency/asset reporting, explicit preparation,
 and no-implicit-download rule are stable. Downloads require
 `allow_download: true`; cache-only behavior is the default and `offline: true`
 forbids network access. Preparation returns a reusable runtime or a structured
-diagnostic and supports bounded timeouts and safe progress events. Benchmark
-values may change as new evidence is promoted. Changing a profile's intended
+diagnostic and supports bounded timeouts and safe progress events.
+
+Explicit options take precedence over the prepared runtime's settings,
+then any environment values used for setup, then profile defaults.
+Locked profile policies take priority over caller options. For example,
+`:accurate` uses a missing-location trigger, a secondary location
+threshold of `0.999` and no secondary context policy.
+
+Benchmark values may change as new evidence is promoted. Changing a profile's intended
 category, silently adding a network operation, or requiring new assets without
 a release note is breaking.
 
@@ -201,7 +208,7 @@ consume.
 Model licenses are not granted by Obscura. Commercial use of
 `tner/roberta-large-ontonotes5` requires LDC for-profit membership; OpenMed
 still requires independent license review, as documented in
-`docs/known-limitations.md`.
+[known limitations](known-limitations.md).
 
 The experimental product aliases are:
 

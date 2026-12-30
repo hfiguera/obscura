@@ -1,22 +1,12 @@
-# Model-Backed Recognition
+# Custom model integration
 
-Obscura supports optional local models for open-class entities such as people,
-organizations, and locations. Model-backed recognition does not change the
-dependency-light default: `Obscura.analyze/2` never downloads weights, starts a
-serving, or contacts a remote service unless the caller explicitly prepares a
-model profile.
+Start with a [prepared profile](profiles.md) if you want to recognize
+people, places or organizations. Use this guide when you need to test a
+model adapter, supply predictions or integrate your own serving.
 
-Applications should use the public profile boundary:
-
-- `:balanced` uses one TNER model and is the practical general recommendation
-  when its external asset terms are acceptable for the deployment.
-- `:accurate` adds conditional location recovery and has the highest measured
-  general F1.
-- `:hybrid_gliner_urchade` is an experimental CPU-only GLiNER option.
-- `:openmed_pii` is an experimental specialist for OpenMed-style PII.
-
-See `profiles.md` for profile contracts, `optional-dependencies-and-assets.md`
-for setup, and `benchmark-status.md` for promoted evidence.
+These low-level interfaces are experimental. Check the
+[asset requirements](optional-dependencies-and-assets.md) before running
+a real model.
 
 ## Fake Serving
 
@@ -42,20 +32,8 @@ downstream anonymization. It is not evidence of model accuracy.
 
 ## Real Local Serving
 
-Stable model profiles should be prepared once during controlled application
-startup and reused for every request:
-
-```elixir
-{:ok, runtime} =
-  Obscura.Profile.prepare(:balanced,
-    allow_download: true,
-    real_model_backend: :emily,
-    emily_fallback: :raise,
-    compile: [batch_size: 1, sequence_length: 128]
-  )
-
-Obscura.analyze("Rachel works at Google in Paris.", profile: runtime)
-```
+For application setup, follow [Balanced and Accurate](hybrid-setup.md).
+Reuse the runtime across requests.
 
 With the default Emily compiler options and a single fixed sequence length,
 preparation compiles each NER model once. The runtime reuses that function
@@ -86,7 +64,7 @@ Obscura.analyze("Rachel works at Google in Paris.",
 
 The low-level recognizer, serving, model registry, and model-specific options
 are experimental in `0.2.x`. Public profile names and their documented runtime
-contracts have the stability described in `public-api-stability.md`.
+contracts have the stability described in the [API stability policy](public-api-stability.md).
 
 ## Optional Backend Selection
 
@@ -143,7 +121,7 @@ These third-party checkpoints are not bundled or licensed by Obscura. In direct
 correspondence on 2026-07-22, LDC confirmed that commercial use of
 `tner/roberta-large-ontonotes5` requires an LDC for-profit membership. Obscura
 does not grant or verify that authorization. Review
-`model-asset-licensing.md` before deployment.
+[model terms](model-asset-licensing.md) before deployment.
 
 ## Model Policy
 
@@ -250,7 +228,7 @@ compatibility promise.
 Experimental adapters require explicit local assets and dependencies. They do
 not run during the dependency-light test suite, do not download during normal
 analysis, and are not included in the Hex package. Their current requirements
-are listed in `optional-dependencies-and-assets.md` and machine-readable form
+are listed in [asset reference](optional-dependencies-and-assets.md) and machine-readable form
 in `priv/obscura/capabilities.json`.
 
 ## Evidence Boundary
@@ -258,9 +236,9 @@ in `priv/obscura/capabilities.json`.
 Successful loading or inference proves adapter compatibility, not accuracy.
 Accuracy claims require real model inference against pinned datasets, exact
 sample IDs, declared entity mappings, and promoted reports. Current promoted
-results are summarized in `benchmark-status.md` and recorded in
+results are summarized in [performance and accuracy](benchmark-status.md) and recorded in
 `eval/authoritative/manifest.json`.
 
 Latency claims additionally require the same hardware, backend, compile shape,
 dataset fingerprint, and concurrency. Current promoted operational conclusions
-and their evidence boundary are summarized in `benchmark-status.md`.
+and their evidence boundary are summarized in [performance and accuracy](benchmark-status.md).

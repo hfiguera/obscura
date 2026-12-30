@@ -1,30 +1,25 @@
-# Pseudonymization
+# Replacing values with tokens
 
-Pseudonymization replaces detected values with deterministic vault tokens. It
-is reversible only when the caller has access to the vault. It is tokenization,
-not encryption: the vault retains the original values in memory or ETS until
-the caller clears or stops it.
-
-```elixir
-{:ok, vault} = Obscura.Vault.Memory.start_link()
-
-{:ok, result} =
-  Obscura.redact("Email jane@example.com",
-    entities: [:email],
-    operators: %{email: %{type: :pseudonymize}},
-    vault: vault
-  )
-
-result.text
-#=> "Email <<EMAIL_001>>"
-```
-
-The same entity/value pair reuses the same token within one vault session:
+Use a token when a later step needs the original value. Repeated values of
+the same type share a token within one vault. Use a [fixed replacement](operators.md)
+if you never need the original.
 
 ```elixir
-Obscura.Vault.get_or_create(vault, :email, "jane@example.com")
-#=> {:ok, "<<EMAIL_001>>"}
+iex> {:ok, vault} = Obscura.Vault.Memory.start_link()
+iex> operators = %{email: %{type: :pseudonymize}}
+iex> {:ok, result} = Obscura.redact("Email jane@example.com", operators: operators, vault: vault)
+iex> result.text
+"Email <<EMAIL_001>>"
+iex> Obscura.rehydrate(result.text, vault: vault)
+{:ok, "Email jane@example.com"}
+iex> GenServer.stop(vault)
+:ok
 ```
+
+The [vault](vaults.md) holds the originals in memory. Tokens are reversible
+and reveal repeated values. Restrict access and stop the vault when the
+session ends, including when a request fails. For unknown tokens and
+missing vaults, see [restoring tokens](rehydration.md).
 
 ## Token Format
 
@@ -44,12 +39,16 @@ Missing or unavailable vaults and malformed token options return
 
 ## Structured Data
 
-Structured redaction can use pseudonymization because structured leaf strings flow through the anonymizer:
+Use the same operator on a nested map. Pass `result.data` to restore it.
 
 ```elixir
-Obscura.redact(%{message: "Email jane@example.com"},
-  entities: [:email],
-  operators: %{email: %{type: :pseudonymize}},
-  vault: vault
-)
+iex> {:ok, vault} = Obscura.Vault.Memory.start_link()
+iex> opts = [operators: %{email: %{type: :pseudonymize}}, vault: vault]
+iex> {:ok, result} = Obscura.redact(%{email: "jane@example.com"}, opts)
+iex> result.data
+%{email: "<<EMAIL_001>>"}
+iex> Obscura.rehydrate(result.data, vault: vault)
+{:ok, %{email: "jane@example.com"}}
+iex> GenServer.stop(vault)
+:ok
 ```

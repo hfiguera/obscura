@@ -26,7 +26,7 @@ defmodule MyApp.LanguageDetector do
   def detect(_text, _opts), do: {:ok, :en}
 end
 
-Obscura.analyze(text,
+Obscura.analyze("Email jane@example.com",
   detect_language: true,
   language_detector: MyApp.LanguageDetector
 )

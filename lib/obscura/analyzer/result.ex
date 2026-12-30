@@ -3,8 +3,9 @@ defmodule Obscura.Analyzer.Result do
   Normalized analyzer result.
 
   `start` and `end` are byte offsets. `byte_start` and `byte_end` are retained
-  for fixture and benchmark interoperability. Documented fields are stable in
-  `0.1.x`; metadata keys are additive unless documented separately.
+  for fixture and benchmark interoperability. Use `include_text: false` to
+  omit source text. Metadata can still contain sensitive values.
+
   `coverage` contains extra half-open byte ranges for irreversible
   replacement. Pass complete results to `Obscura.anonymize/3` to retain
   these protections. Ranges grant no additional access to operators.

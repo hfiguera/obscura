@@ -1,4 +1,8 @@
-# Runtime Diagnostics
+# Troubleshooting model setup
+
+Start with a local readiness check. It needs no user data and makes no
+network requests. For installation steps, see [Efficient](efficient.md)
+or [Balanced and Accurate](hybrid-setup.md).
 
 Optional runtimes fail through `%Obscura.Diagnostic{}` at the product profile
 boundary. The struct carries a machine-readable code, safe message,

@@ -1,32 +1,19 @@
-# Recognizers
+# Recognition rules and custom identifiers
 
-Recognizers return `%Obscura.Analyzer.Result{}` values with byte offsets.
-Built-ins stay dependency-light, while controlled extension points support
-project-specific identifiers.
+For a list of entity names, see [supported entities](profiles.md#supported-entities).
+To add a detector, choose the simplest option that fits your data.
+
+- Match known values with a [deny list](#deny-lists).
+- Exclude specific values with an [allow list](#allow-lists).
+- Find identifiers with a predictable format using [inline patterns](#inline-patterns).
+- Use a [custom module](#custom-modules) for more complex logic.
 
 ## Built-In Recognizers
 
-The registry supports:
-
-- `:email`
-- `:phone`
-- `:credit_card`
-- `:us_ssn`
-- `:iban`
-- `:ip_address`
-- `:url`
-- `:domain`
-
-Built-ins remain regex and validator based. Optional NER uses explicit
-recognizer configuration and is not enabled by default.
-
-The stable profiles share these conservative recognizers.
-
-- Calendar dates, ISO timestamps and clock times with explicit markers or nearby context.
-- Explicit address contexts such as contact blocks, return-address requests, restaurant-address sentences, and moved/lived-at address prompts.
-- High-confidence person and location contexts where the surrounding words make boundaries clear.
-- Organization names after “by” with a recognized business, institution or legal suffix.
-- Honorifics and local phone formats near contact terms.
+The default rules cover identifiers like emails and phone numbers.
+On main, all four stable profiles add context rules for dates, times,
+street addresses, names, places, titles, organizations and local phone
+formats. The following sections describe where they apply.
 
 The byline rules choose one label per match. For example, “by North Ridge
 Bank” uses the `:organization` operator and “by Jordan Banks” uses the
@@ -197,26 +184,8 @@ before calling the validator. Phone-only redaction preserves the timestamp
 and still processes a phone number immediately after it. Request `:date_time`
 with `:fast` to detect the timestamp separately.
 
-The following promoted heldout results predate the timestamp filter.
-
-- phone recall improves from deterministic `0.6239` to filtered parser `0.8624`
-- phone F1 improves from `0.7684` to `0.8744`
-- phone false positives increase from `0` to `12`
-- overall deterministic-plus F1 improves from `0.6631` to `0.6721`
-- compared with the earlier parser policy, phone false positives drop from
-  `39` to `12`
-
-This is why the parser remains opt-in. It is useful for recall-focused or international-phone workflows, but the conservative default avoids the extra false positives.
-
-Benchmark CLI:
-
-```sh
-mix obscura.eval --compatibility --dataset generated_large \
-  --profile deterministic_plus \
-  --full \
-  --template-split template_heldout \
-  --phone-parser ex_phone_number
-```
+The parser can find more international numbers and increase false positives.
+Check both on your data before enabling it. See the [parser setup](optional-dependencies-and-assets.md#parser-backed-phone-validation).
 
 Optional parser settings:
 
@@ -247,7 +216,7 @@ Obscura.analyze("Alice works at Acme.",
 )
 ```
 
-See `docs/model-backed-recognition.md` for label mapping, fake serving, optional analyzer-level NLP engines, Bumblebee/Nx serving hooks, and batch analysis.
+See [custom model integration](model-backed-recognition.md) for label mapping, fake serving, optional analyzer-level NLP engines, Bumblebee/Nx serving hooks, and batch analysis.
 
 ## Custom Modules
 
