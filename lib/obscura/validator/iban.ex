@@ -1,62 +1,65 @@
 defmodule Obscura.Validator.IBAN do
   @moduledoc """
-  IBAN checksum validator for Phase 1 fixture-covered countries.
+  National IBAN layouts from the SWIFT ISO 13616 registry and MOD-97-10.
   """
 
-  @lengths %{
-    "DE" => 22,
-    "GB" => 22,
-    "FR" => 27,
-    "NL" => 18
-  }
+  @registry "priv/obscura/iban_formats.csv"
+  @external_resource @registry
+
+  # One character per BBAN position: numeric, alphabetic or alphanumeric.
+  @formats @registry
+           |> File.stream!()
+           |> Stream.drop(1)
+           |> Map.new(fn row ->
+             [country, length, mask] = String.split(String.trim(row), ",")
+             true = byte_size(mask) + 4 == String.to_integer(length)
+             true = Regex.match?(~r/\A[A-Z]{2}\z/, country) and Regex.match?(~r/\A[nac]+\z/, mask)
+             {country, mask}
+           end)
+
+  @doc false
+  @spec formats() :: %{String.t() => String.t()}
+  def formats, do: @formats
 
   @doc """
-  Returns true when an IBAN has a supported country, length, format, and mod-97 checksum.
+  Checks the country-specific length and character classes, then the international checksum.
   """
   @spec valid?(String.t()) :: boolean()
   def valid?(iban) when is_binary(iban) do
-    normalized =
-      iban
-      |> String.replace(" ", "")
-      |> String.upcase()
+    normalized = iban |> String.replace([" ", "\u00A0", "\u202F"], "") |> String.upcase(:ascii)
 
-    country = String.slice(normalized, 0, 2)
-
-    with {:ok, expected_length} <- Map.fetch(@lengths, country),
-         true <- String.length(normalized) == expected_length,
-         true <- Regex.match?(~r/^[A-Z]{2}\d{2}[A-Z0-9]+$/, normalized) do
-      checksum_valid?(normalized)
+    with <<country::binary-size(2), check::binary-size(2), bban::binary>> <- normalized,
+         {:ok, mask} <- Map.fetch(@formats, country),
+         true <- byte_size(bban) == byte_size(mask),
+         true <- valid_check_digits?(check),
+         true <- matches?(bban, mask) do
+      remainder(country <> check, remainder(bban, 0)) == 1
     else
-      _other -> false
+      _ -> false
     end
   end
 
-  def valid?(_iban), do: false
+  def valid?(_), do: false
 
-  defp checksum_valid?(normalized) do
-    rearranged = String.slice(normalized, 4..-1//1) <> String.slice(normalized, 0, 4)
+  # Only 02 through 98 are canonical, even if another pair has the same remainder.
+  defp valid_check_digits?(<<a, b>>) when a in ?0..?9 and b in ?0..?9,
+    do: ((a - ?0) * 10 + b - ?0) in 2..98
 
-    rearranged
-    |> String.graphemes()
-    |> Enum.reduce_while(0, fn char, remainder ->
-      case iban_integer(char) do
-        {:ok, value} -> {:cont, reduce_digits(Integer.to_string(value), remainder)}
-        :error -> {:halt, :error}
-      end
-    end)
-    |> case do
-      1 -> true
-      _other -> false
-    end
-  end
+  defp valid_check_digits?(_), do: false
 
-  defp iban_integer(<<char>>) when char in ?0..?9, do: {:ok, char - ?0}
-  defp iban_integer(<<char>>) when char in ?A..?Z, do: {:ok, char - ?A + 10}
-  defp iban_integer(_char), do: :error
+  defp matches?(<<>>, <<>>), do: true
 
-  defp reduce_digits(digits, remainder) do
-    digits
-    |> String.graphemes()
-    |> Enum.reduce(remainder, fn digit, acc -> rem(acc * 10 + String.to_integer(digit), 97) end)
-  end
+  defp matches?(<<ch, rest::binary>>, <<type, mask::binary>>)
+       when (type in [?n, ?c] and ch in ?0..?9) or (type in [?a, ?c] and ch in ?A..?Z),
+       do: matches?(rest, mask)
+
+  defp matches?(_, _), do: false
+
+  defp remainder(<<>>, acc), do: acc
+
+  defp remainder(<<digit, rest::binary>>, acc) when digit in ?0..?9,
+    do: remainder(rest, rem(acc * 10 + digit - ?0, 97))
+
+  defp remainder(<<letter, rest::binary>>, acc),
+    do: remainder(rest, rem(acc * 100 + letter - ?A + 10, 97))
 end

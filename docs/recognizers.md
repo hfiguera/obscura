@@ -15,6 +15,26 @@ numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
+## IBANs
+
+All four profiles recognize `:iban` using the 89 national formats in
+[SWIFT’s IBAN Registry, release 103 (September 2026)](https://www.swift.com/sites/default/files/files/iban-registry_4.pdf).
+The format table is compiled into Obscura and works offline.
+
+An IBAN starts with a two-letter country code and two check digits.
+The country determines the exact length and which positions allow
+letters, digits or both. Obscura verifies these rules and the international
+MOD-97 checksum. For example, `from GB82 WEST 1234 5698 7654 32 today`
+becomes `from [IBAN] today`. The original byte range includes the spaces.
+
+Detection accepts compact or space-separated values in either case.
+Ordinary spaces are allowed after the country code and between digits.
+Print groups can also use nonbreaking spaces or narrow nonbreaking spaces.
+Hyphens, line breaks and identifiers embedded in longer words are excluded.
+The check cannot
+establish whether an account exists or passes additional domestic bank
+checks. SWIFT/BIC codes identify institutions and are outside `:iban`.
+
 ## Names in context
 
 The four stable profiles use the same token parser for people in prose.

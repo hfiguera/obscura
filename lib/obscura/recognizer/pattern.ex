@@ -15,6 +15,15 @@ defmodule Obscura.Recognizer.Pattern do
   """
   @spec scan(String.t(), Regex.t(), keyword()) :: [Result.t()]
   def scan(text, regex, opts) do
+    from_matches(text, Regex.scan(regex, text, return: :index), opts)
+  end
+
+  @doc false
+  @spec from_matches(String.t(), [[{non_neg_integer(), non_neg_integer()}]], keyword()) ::
+          [Result.t()]
+  def from_matches(_text, [], _opts), do: []
+
+  def from_matches(text, matches, opts) do
     entity = Keyword.fetch!(opts, :entity)
     source_entity = Keyword.fetch!(opts, :source_entity)
     recognizer = Keyword.fetch!(opts, :recognizer)
@@ -25,9 +34,7 @@ defmodule Obscura.Recognizer.Pattern do
     allow_list = Keyword.get(opts, :allow_list)
     validate = Keyword.get(opts, :validate, fn _value -> :ok end)
 
-    regex
-    |> Regex.scan(text, return: :index)
-    |> Enum.flat_map(fn [{start, match_length} | _captures] ->
+    Enum.flat_map(matches, fn [{start, match_length} | _captures] ->
       value = binary_part(text, start, match_length)
       {final_start, trimmed_value} = trim_leading(start, value)
       final_value = Keyword.get(opts, :trim_trailing, &trim_trailing/1).(trimmed_value)

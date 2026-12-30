@@ -4,6 +4,9 @@ Obscura separates dependency-light correctness, governed product benchmarks,
 optional real-model validation, and external Python comparisons. Only reports
 promoted by `eval/authoritative/manifest.json` are current product evidence.
 
+See the [IBAN comparison](iban/README.md) for registry verification,
+country coverage and per-profile regressions against the previous detector.
+
 ## Deterministic Smoke
 
 These commands need no model assets, accelerator, remote service, or network:
