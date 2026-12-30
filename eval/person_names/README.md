@@ -1,9 +1,29 @@
 # Person recognition before and after token parsing
 
-Compared `44813be` (main after PR #62) with `0eb9d35`. This is a focused
-comparison of the shared person rules. It does not replace the
+Compared `44813be` (main after PR #62) with `2d7d39c`. This is a focused
+comparison of the shared person rules after replacing sentence-specific
+patterns with a token grammar and local context. It does not replace the
 [authoritative benchmark](../authoritative/README.md).
 [Aggregate results](results.json) include the counts for each dataset.
+
+## Scope
+
+The deterministic recognizer indexes nearby context words, tokenizes
+the surrounding text with original UTF-8 byte offsets, and considers
+up to six name parts at a time. It uses the same grammar for introductions,
+speech, family relationships and other supported contexts. Explicit
+personal cues carry more weight than indirect evidence when a surname
+could also be an organization suffix. This ordering controls acceptance.
+The emitted score stays at 0.77 for compatibility. It does not represent a calibrated
+probability. Structured contact layouts, titles and bylines still have
+separate rules. No name dictionary or additional runtime is required.
+
+The [token tests](../../test/obscura/recognizer/person_tokens_test.exs)
+cover ambiguous surnames, line wrapping, rephrased questions and UTF-8
+ranges. The [boundary tests](../../test/obscura/recognizer/person_boundary_test.exs)
+check what a callback receives when a model includes an adjacent label.
+The timing corpus and the frozen selections do not exercise every one
+of these edge cases.
 
 ## Frozen documents
 
@@ -15,25 +35,25 @@ across the 2,648 documents before computing ratios.
 
 | Profile | Exact people | False positives | Precision | Recall | F1 | Fully protected people |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Fast | 569 → 596 | 68 → 62 | 89.32 → 90.58% | 28.24 → 29.58% | 42.91 → 44.59% | 632 → 665 |
-| Efficient | 1,233 → 1,235 | 843 → 843 | 59.39 → 59.43% | 61.19 → 61.29% | 60.28 → 60.35% | 1,828 → 1,830 |
-| Balanced | 1,427 → 1,428 | 394 → 392 | 78.36 → 78.46% | 70.82 → 70.87% | 74.40 → 74.47% | 1,832 → 1,833 |
-| Accurate | 1,427 → 1,428 | 394 → 392 | 78.36 → 78.46% | 70.82 → 70.87% | 74.40 → 74.47% | 1,832 → 1,833 |
+| Fast | 569 → 612 | 68 → 61 | 89.32 → 90.94% | 28.24 → 30.37% | 42.91 → 45.54% | 632 → 683 |
+| Efficient | 1,233 → 1,241 | 843 → 840 | 59.39 → 59.63% | 61.19 → 61.59% | 60.28 → 60.60% | 1,828 → 1,836 |
+| Balanced | 1,427 → 1,428 | 394 → 390 | 78.36 → 78.55% | 70.82 → 70.87% | 74.40 → 74.51% | 1,832 → 1,833 |
+| Accurate | 1,427 → 1,428 | 394 → 390 | 78.36 → 78.55% | 70.82 → 70.87% | 74.40 → 74.51% | 1,832 → 1,833 |
 
 No profile lost an exact match of any type or exposed a previously
-protected annotated byte in the measured documents. Fast protected 298
-additional annotated bytes, Efficient 13, and Balanced and Accurate two
+protected annotated byte in the measured documents. Fast protected 535
+additional annotated bytes, Efficient 105, and Balanced and Accurate two
 each. The default `:regex_only` path does not recognize people. Its
 predictions and replacement ranges stayed identical in all comparisons.
 
-Fast gained 25 exact matches on Synth v2 and two on Nemotron. Generated
-holdout results were unchanged. On Nemotron the count of false positives
-increased from 19 to 22, even as precision rose from 8/27 to 10/32.
-Three new full-name predictions each span two separately labeled first
-and last names. They count as false positives under exact matching.
-The intervening one-byte gaps account for all three newly replaced bytes
-outside annotations in these datasets. This is a development sample
-used while refining the field triggers.
+Fast gained 39 exact names on Synth v2 and four on Nemotron. The
+generated holdout counts were unchanged. On Nemotron, false positives
+rose from 19 to 23. All four new false positives joined separately
+annotated first and last names. The spaces between them account for
+the four newly masked bytes outside annotations. Each stable profile
+also masked four fewer unannotated bytes on Synth v2. These selections
+were used during development, so the results do not establish expected
+accuracy on new inputs. Fast still missed 1,403 of 2,015 exact names.
 
 ## Additional checks
 
@@ -46,7 +66,7 @@ people and cannot estimate general prose performance.
 | Profile | Exact people | False positives | Fully protected people | Added annotated bytes | Added bytes outside labels |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Fast | 0 → 87 | 2 → 5 | 0 → 87 | 1,548 | 16 |
-| Efficient | 100 → 109 | 58 → 55 | 101 → 110 | 131 | 0 |
+| Efficient | 100 → 109 | 58 → 54 | 101 → 110 | 131 | 0 |
 | Balanced | 107 → 111 | 26 → 20 | 108 → 112 | 10 | 0 |
 | Accurate | 107 → 111 | 26 → 20 | 108 → 112 | 10 | 0 |
 
@@ -60,6 +80,17 @@ and were visible during development. All four profiles found all 256
 names exactly. Fast and Efficient each returned zero person predictions
 on negatives. Balanced and Accurate each returned 11. The model can
 predict a person independently of the rules.
+
+### Person callback checks
+
+[Five synthetic cases](callbacks.exs) exercise `Jordan Bank`, a wrapped
+surname, two different form labels and a rephrased direct question.
+Each check requires exactly one callback containing only the expected
+name, and checks every byte of the resulting text. All four profiles
+passed all five cases. On main, Fast passed two, Efficient passed four
+and both GPU profiles passed five. Fast missed the two names next to
+form labels and the name in the question. Efficient included the first
+word of `Order ID` in a name.
 
 ## Method
 
@@ -82,36 +113,40 @@ calls `Obscura.redact/2` on 192 length-stratified documents with one
 caller. Each process warms up on 32 documents and then measures 7,680
 calls for Fast, 960 for Efficient and 192 for each GPU profile.
 We ran baseline then candidate and repeated in reverse order with
-fresh runtimes. The first round overlapped with local CI. We repeated
-both orders after CI finished. The table shows the median of the two
-process percentiles from the isolated round, in milliseconds.
+fresh runtimes after CI finished. Balanced p95 changed from 18.41 to
+40.76 ms in the first pair and from 31.57 to 30.25 ms in the second.
+We repeated both orders for all profiles to check the variation.
+The table shows the median of all four process percentiles for each
+version, in milliseconds. The JSON retains both rounds under
+`initial_redact_us` and `redact_us`.
 
 | Profile | p50 before → after | p95 before → after | Change in p95 |
 | --- | ---: | ---: | ---: |
-| Fast | 0.1180 → 0.1140 | 0.5375 → 0.5425 | +0.93% |
-| Efficient | 0.4345 → 0.4100 | 2.1080 → 2.0350 | -3.46% |
-| Balanced | 23.6375 → 22.8535 | 36.4200 → 31.2610 | -14.17% |
-| Accurate | 41.1420 → 42.4435 | 61.7105 → 60.1890 | -2.47% |
+| Fast | 0.1155 → 0.1030 | 0.5205 → 0.5175 | -0.58% |
+| Efficient | 0.4100 → 0.3675 | 2.0090 → 1.9920 | -0.85% |
+| Balanced | 20.2990 → 20.3290 | 25.7315 → 29.5230 | +14.73% |
+| Accurate | 39.2290 → 40.0325 | 56.0470 → 54.3630 | -3.00% |
 
-Individual times varied between processes, particularly on GPU. Fast
-p95 moved in opposite directions in the two isolated pairs. Its first
-round showed +9.35% while CI was active. Both rounds are retained in
-[the results](results.json). Two pairs per round cannot establish a
-stable speedup or a production latency bound.
+Balanced p95 increased in two pairs and decreased in two. Both increases
+exceeded the [15% latency alert](../../docs/benchmark-status.md#regression-policy).
+The increase in the median warrants monitoring. Variation between GPU
+runs makes the size and cause of the slowdown uncertain.
+
+An earlier version of the parser increased Fast p95 by about 30%. After
+indexing the context vocabulary and limiting classification to nearby
+words, we repeated the complete comparison. Across all 15,680 observations,
+the predictions and replacement ranges were identical
+to those before this optimization. The table and JSON show the final
+implementation. Four pairs of measurements cannot establish a stable
+speedup or a production latency bound.
 
 ## Validation
 
-The standard `mix ci.base` run passed 1,197 checks, with 23 optional
-checks excluded. The privacy differential found zero regressions in
-24,576 cases. All 11,008 callback checks and six separate spaCy model
-tests passed.
-
-Running the full unit suite with `OBSCURA_REAL_MODEL_BACKEND=emily`
-and seed 864181 also reproduced two failures on **both** revisions.
-The GLiNER relative-position test failed to load a Metal integer kernel
-and the Privacy Filter checkpoint test used an unsupported FP8 type.
-Both tests passed in isolation. The GPU comparisons above used the real
-Balanced and Accurate profiles successfully.
+`mix ci.base` passed with 1,205 standard checks and 23 optional checks
+excluded. The privacy differential found zero regressions in 24,576
+cases. All 11,008 callback checks and six separate spaCy model tests
+passed. An earlier run of the bounded-worker test timed out while
+benchmarking. The complete rerun passed without changes to the test.
 
 ## Reproduce
 
@@ -134,14 +169,15 @@ for version in before after; do
   tree=$root
   if [[ $version == before ]]; then tree=$base; fi
   (cd "$tree"
+   mix run "$root/eval/person_names/callbacks.exs"
    mix run "$root/eval/person_names/run.exs" "$work/$version"
    GRETEL_HELDOUT="$root/.cache/efficient/gretel/heldout.json" \
      mix run "$root/eval/person_names/run.exs" "$work/$version")
 done
 bash eval/person_names/time.sh "$base" "$work/initial"
-bash eval/person_names/time.sh "$base" "$work/isolated"
+bash eval/person_names/time.sh "$base" "$work/repeat"
 python3 -B eval/person_names/compare.py "$work/before" "$work/after" \
-  "$work/isolated" "$work/initial" > "$work/results.json"
+  "$work/repeat" "$work/initial" > "$work/results.json"
 ```
 
 The comparison checks input hashes and gold labels across revisions,

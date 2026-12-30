@@ -17,10 +17,12 @@ formats. The following sections describe where they apply.
 
 ## Names in context
 
-The four stable profiles use the same token parser after cues such as
-`My name is`, `Her name is`, `Follow up with`, `assistant to` and a
-line beginning with `Full name:`. A conjunction, punctuation or the end of
-the input can follow a name. For example, the `:fast` profile replaces
+The four stable profiles use the same token parser for people in prose.
+It looks at nearby words and punctuation on both sides of a candidate.
+Evidence can come from an introduction, a full-name field, a family
+relationship, a speech verb or a direct question. For example, it finds
+`Lena` in `Lena, could I speak to your manager?` and both names in
+`Nora Lee whispered to Jean-Luc.` The `:fast` profile replaces
 `My name is Maya Chen and my email is maya@example.org.` with
 `My name is [REDACTED] and my email is [EMAIL].`
 
@@ -28,8 +30,19 @@ The parser works on the original UTF-8 text. It accepts capitalized words,
 initials, apostrophes, hyphens and particles such as `de la` and `van der`.
 The cue determines whether a single name is enough. For example,
 `My name is Ada` can match, while `Follow up with` needs at least two
-parts. The parser checks up to six tokens in the first 512 bytes after
-the cue. Initials and particles need a following name.
+parts. Each candidate can contain up to six tokens within 512 bytes.
+Initials and particles need a following name. An explicit introduction
+can disambiguate a surname. For example, `My name is Jordan Bank.`
+matches `Jordan Bank`, while `Follow up with Jordan Bank.` needs more
+evidence.
+
+A single surname can wrap onto the next line. The original line break
+stays in the span. After a complete name, two capitalized words followed
+by a field delimiter can start a separate field. In
+`My name is Maya Chen Next Appointment: Monday.`, the person operator
+receives only `Maya Chen`. This heuristic can also split a long name
+followed by a colon. Honorifics, bylines and postal contact blocks
+retain separate layout rules.
 
 These English cues have limits. A bare `Name:` label can refer to a product
 or company, so it does not trigger this parser. Business suffixes and
