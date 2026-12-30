@@ -1,0 +1,1022 @@
+{
+  "regex_only": {
+    "generated_large_template_heldout": {
+      "documents": 648,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 499,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 499,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "synth_dataset_v2_all": {
+      "documents": 1500,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 857,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 857,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "nemotron_pii_test_subset_all": {
+      "documents": 500,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 659,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 659,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "controls": {
+      "documents": 320,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 256,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 256,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "gretel_cues": {
+      "documents": 168,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 116,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 116,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "frozen": {
+      "documents": 2648,
+      "before": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 2015,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 0,
+        "false_positive": 0,
+        "missed": 2015,
+        "fully_covered": 0,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    }
+  },
+  "fast": {
+    "generated_large_template_heldout": {
+      "documents": 648,
+      "before": {
+        "exact": 207,
+        "false_positive": 25,
+        "missed": 292,
+        "fully_covered": 230,
+        "precision": 0.89224,
+        "recall": 0.41483,
+        "f1": 0.56635
+      },
+      "after": {
+        "exact": 207,
+        "false_positive": 25,
+        "missed": 292,
+        "fully_covered": 230,
+        "precision": 0.89224,
+        "recall": 0.41483,
+        "f1": 0.56635
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "synth_dataset_v2_all": {
+      "documents": 1500,
+      "before": {
+        "exact": 354,
+        "false_positive": 24,
+        "missed": 503,
+        "fully_covered": 359,
+        "precision": 0.93651,
+        "recall": 0.41307,
+        "f1": 0.57328
+      },
+      "after": {
+        "exact": 379,
+        "false_positive": 15,
+        "missed": 478,
+        "fully_covered": 384,
+        "precision": 0.96193,
+        "recall": 0.44224,
+        "f1": 0.60592
+      },
+      "changed_documents": 25,
+      "lost_exact": 0,
+      "gained_bytes": 250,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "nemotron_pii_test_subset_all": {
+      "documents": 500,
+      "before": {
+        "exact": 8,
+        "false_positive": 19,
+        "missed": 651,
+        "fully_covered": 43,
+        "precision": 0.2963,
+        "recall": 0.01214,
+        "f1": 0.02332
+      },
+      "after": {
+        "exact": 10,
+        "false_positive": 22,
+        "missed": 649,
+        "fully_covered": 51,
+        "precision": 0.3125,
+        "recall": 0.01517,
+        "f1": 0.02894
+      },
+      "changed_documents": 5,
+      "lost_exact": 0,
+      "gained_bytes": 48,
+      "lost_bytes": 0,
+      "added_outside": 3,
+      "removed_outside": 0
+    },
+    "controls": {
+      "documents": 320,
+      "before": {
+        "exact": 54,
+        "false_positive": 35,
+        "missed": 202,
+        "fully_covered": 54,
+        "precision": 0.60674,
+        "recall": 0.21094,
+        "f1": 0.31304
+      },
+      "after": {
+        "exact": 256,
+        "false_positive": 0,
+        "missed": 0,
+        "fully_covered": 256,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "changed_documents": 237,
+      "lost_exact": 0,
+      "gained_bytes": 2858,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 485
+    },
+    "gretel_cues": {
+      "documents": 168,
+      "before": {
+        "exact": 0,
+        "false_positive": 2,
+        "missed": 116,
+        "fully_covered": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "after": {
+        "exact": 87,
+        "false_positive": 5,
+        "missed": 29,
+        "fully_covered": 87,
+        "precision": 0.94565,
+        "recall": 0.75,
+        "f1": 0.83654
+      },
+      "changed_documents": 90,
+      "lost_exact": 0,
+      "gained_bytes": 1548,
+      "lost_bytes": 0,
+      "added_outside": 16,
+      "removed_outside": 0
+    },
+    "frozen": {
+      "documents": 2648,
+      "before": {
+        "exact": 569,
+        "false_positive": 68,
+        "missed": 1446,
+        "fully_covered": 632,
+        "precision": 0.89325,
+        "recall": 0.28238,
+        "f1": 0.42911
+      },
+      "after": {
+        "exact": 596,
+        "false_positive": 62,
+        "missed": 1419,
+        "fully_covered": 665,
+        "precision": 0.90578,
+        "recall": 0.29578,
+        "f1": 0.44594
+      },
+      "changed_documents": 30,
+      "lost_exact": 0,
+      "gained_bytes": 298,
+      "lost_bytes": 0,
+      "added_outside": 3,
+      "removed_outside": 0
+    },
+    "redact_us": {
+      "before": {
+        "p50": [
+          120.0,
+          116.0
+        ],
+        "p95": [
+          550.0,
+          525.0
+        ],
+        "median_reductions": 12661
+      },
+      "after": {
+        "p50": [
+          114.0,
+          114.0
+        ],
+        "p95": [
+          536.0,
+          549.0
+        ],
+        "median_reductions": 12240
+      },
+      "p95_change_percent": 0.93
+    },
+    "initial_redact_us": {
+      "before": {
+        "p50": [
+          120.0,
+          120.0
+        ],
+        "p95": [
+          548.0,
+          543.0
+        ],
+        "median_reductions": 12662
+      },
+      "after": {
+        "p50": [
+          126.0,
+          117.0
+        ],
+        "p95": [
+          630.0,
+          563.0
+        ],
+        "median_reductions": 12251
+      },
+      "p95_change_percent": 9.35
+    }
+  },
+  "efficient": {
+    "generated_large_template_heldout": {
+      "documents": 648,
+      "before": {
+        "exact": 404,
+        "false_positive": 218,
+        "missed": 95,
+        "fully_covered": 465,
+        "precision": 0.64952,
+        "recall": 0.80962,
+        "f1": 0.72079
+      },
+      "after": {
+        "exact": 404,
+        "false_positive": 218,
+        "missed": 95,
+        "fully_covered": 465,
+        "precision": 0.64952,
+        "recall": 0.80962,
+        "f1": 0.72079
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "synth_dataset_v2_all": {
+      "documents": 1500,
+      "before": {
+        "exact": 660,
+        "false_positive": 329,
+        "missed": 197,
+        "fully_covered": 776,
+        "precision": 0.66734,
+        "recall": 0.77013,
+        "f1": 0.71506
+      },
+      "after": {
+        "exact": 662,
+        "false_positive": 329,
+        "missed": 195,
+        "fully_covered": 778,
+        "precision": 0.66801,
+        "recall": 0.77246,
+        "f1": 0.71645
+      },
+      "changed_documents": 2,
+      "lost_exact": 0,
+      "gained_bytes": 13,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "nemotron_pii_test_subset_all": {
+      "documents": 500,
+      "before": {
+        "exact": 169,
+        "false_positive": 296,
+        "missed": 490,
+        "fully_covered": 587,
+        "precision": 0.36344,
+        "recall": 0.25645,
+        "f1": 0.30071
+      },
+      "after": {
+        "exact": 169,
+        "false_positive": 296,
+        "missed": 490,
+        "fully_covered": 587,
+        "precision": 0.36344,
+        "recall": 0.25645,
+        "f1": 0.30071
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "controls": {
+      "documents": 320,
+      "before": {
+        "exact": 216,
+        "false_positive": 83,
+        "missed": 40,
+        "fully_covered": 216,
+        "precision": 0.72241,
+        "recall": 0.84375,
+        "f1": 0.77838
+      },
+      "after": {
+        "exact": 256,
+        "false_positive": 0,
+        "missed": 0,
+        "fully_covered": 256,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "changed_documents": 75,
+      "lost_exact": 0,
+      "gained_bytes": 328,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 437
+    },
+    "gretel_cues": {
+      "documents": 168,
+      "before": {
+        "exact": 100,
+        "false_positive": 58,
+        "missed": 16,
+        "fully_covered": 101,
+        "precision": 0.63291,
+        "recall": 0.86207,
+        "f1": 0.72993
+      },
+      "after": {
+        "exact": 109,
+        "false_positive": 55,
+        "missed": 7,
+        "fully_covered": 110,
+        "precision": 0.66463,
+        "recall": 0.93966,
+        "f1": 0.77857
+      },
+      "changed_documents": 10,
+      "lost_exact": 0,
+      "gained_bytes": 131,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "frozen": {
+      "documents": 2648,
+      "before": {
+        "exact": 1233,
+        "false_positive": 843,
+        "missed": 782,
+        "fully_covered": 1828,
+        "precision": 0.59393,
+        "recall": 0.61191,
+        "f1": 0.60279
+      },
+      "after": {
+        "exact": 1235,
+        "false_positive": 843,
+        "missed": 780,
+        "fully_covered": 1830,
+        "precision": 0.59432,
+        "recall": 0.6129,
+        "f1": 0.60347
+      },
+      "changed_documents": 2,
+      "lost_exact": 0,
+      "gained_bytes": 13,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "redact_us": {
+      "before": {
+        "p50": [
+          453.0,
+          416.0
+        ],
+        "p95": [
+          2124.0,
+          2092.0
+        ],
+        "median_reductions": 20849
+      },
+      "after": {
+        "p50": [
+          422.0,
+          398.0
+        ],
+        "p95": [
+          2057.0,
+          2013.0
+        ],
+        "median_reductions": 20420
+      },
+      "p95_change_percent": -3.46
+    },
+    "initial_redact_us": {
+      "before": {
+        "p50": [
+          451.0,
+          440.0
+        ],
+        "p95": [
+          2150.0,
+          2118.0
+        ],
+        "median_reductions": 20849
+      },
+      "after": {
+        "p50": [
+          448.0,
+          438.0
+        ],
+        "p95": [
+          2144.0,
+          2144.0
+        ],
+        "median_reductions": 20425
+      },
+      "p95_change_percent": 0.47
+    }
+  },
+  "balanced": {
+    "generated_large_template_heldout": {
+      "documents": 648,
+      "before": {
+        "exact": 435,
+        "false_positive": 89,
+        "missed": 64,
+        "fully_covered": 477,
+        "precision": 0.83015,
+        "recall": 0.87174,
+        "f1": 0.85044
+      },
+      "after": {
+        "exact": 435,
+        "false_positive": 89,
+        "missed": 64,
+        "fully_covered": 477,
+        "precision": 0.83015,
+        "recall": 0.87174,
+        "f1": 0.85044
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "synth_dataset_v2_all": {
+      "documents": 1500,
+      "before": {
+        "exact": 794,
+        "false_positive": 108,
+        "missed": 63,
+        "fully_covered": 829,
+        "precision": 0.88027,
+        "recall": 0.92649,
+        "f1": 0.90279
+      },
+      "after": {
+        "exact": 795,
+        "false_positive": 106,
+        "missed": 62,
+        "fully_covered": 830,
+        "precision": 0.88235,
+        "recall": 0.92765,
+        "f1": 0.90444
+      },
+      "changed_documents": 1,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "nemotron_pii_test_subset_all": {
+      "documents": 500,
+      "before": {
+        "exact": 198,
+        "false_positive": 197,
+        "missed": 461,
+        "fully_covered": 526,
+        "precision": 0.50127,
+        "recall": 0.30046,
+        "f1": 0.37571
+      },
+      "after": {
+        "exact": 198,
+        "false_positive": 197,
+        "missed": 461,
+        "fully_covered": 526,
+        "precision": 0.50127,
+        "recall": 0.30046,
+        "f1": 0.37571
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "controls": {
+      "documents": 320,
+      "before": {
+        "exact": 255,
+        "false_positive": 47,
+        "missed": 1,
+        "fully_covered": 255,
+        "precision": 0.84437,
+        "recall": 0.99609,
+        "f1": 0.91398
+      },
+      "after": {
+        "exact": 256,
+        "false_positive": 11,
+        "missed": 0,
+        "fully_covered": 256,
+        "precision": 0.9588,
+        "recall": 1.0,
+        "f1": 0.97897
+      },
+      "changed_documents": 35,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 347
+    },
+    "gretel_cues": {
+      "documents": 168,
+      "before": {
+        "exact": 107,
+        "false_positive": 26,
+        "missed": 9,
+        "fully_covered": 108,
+        "precision": 0.80451,
+        "recall": 0.92241,
+        "f1": 0.85944
+      },
+      "after": {
+        "exact": 111,
+        "false_positive": 20,
+        "missed": 5,
+        "fully_covered": 112,
+        "precision": 0.84733,
+        "recall": 0.9569,
+        "f1": 0.89879
+      },
+      "changed_documents": 4,
+      "lost_exact": 0,
+      "gained_bytes": 10,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "frozen": {
+      "documents": 2648,
+      "before": {
+        "exact": 1427,
+        "false_positive": 394,
+        "missed": 588,
+        "fully_covered": 1832,
+        "precision": 0.78364,
+        "recall": 0.70819,
+        "f1": 0.744
+      },
+      "after": {
+        "exact": 1428,
+        "false_positive": 392,
+        "missed": 587,
+        "fully_covered": 1833,
+        "precision": 0.78462,
+        "recall": 0.70868,
+        "f1": 0.74472
+      },
+      "changed_documents": 1,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "redact_us": {
+      "before": {
+        "p50": [
+          24089.0,
+          23186.0
+        ],
+        "p95": [
+          43943.0,
+          28897.0
+        ],
+        "median_reductions": 113602
+      },
+      "after": {
+        "p50": [
+          24718.0,
+          20989.0
+        ],
+        "p95": [
+          32829.0,
+          29693.0
+        ],
+        "median_reductions": 113017
+      },
+      "p95_change_percent": -14.17
+    },
+    "initial_redact_us": {
+      "before": {
+        "p50": [
+          17904.0,
+          25328.0
+        ],
+        "p95": [
+          29396.0,
+          32809.0
+        ],
+        "median_reductions": 113611
+      },
+      "after": {
+        "p50": [
+          25177.0,
+          24923.0
+        ],
+        "p95": [
+          27479.0,
+          27400.0
+        ],
+        "median_reductions": 113012
+      },
+      "p95_change_percent": -11.78
+    }
+  },
+  "accurate": {
+    "generated_large_template_heldout": {
+      "documents": 648,
+      "before": {
+        "exact": 435,
+        "false_positive": 89,
+        "missed": 64,
+        "fully_covered": 477,
+        "precision": 0.83015,
+        "recall": 0.87174,
+        "f1": 0.85044
+      },
+      "after": {
+        "exact": 435,
+        "false_positive": 89,
+        "missed": 64,
+        "fully_covered": 477,
+        "precision": 0.83015,
+        "recall": 0.87174,
+        "f1": 0.85044
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "synth_dataset_v2_all": {
+      "documents": 1500,
+      "before": {
+        "exact": 794,
+        "false_positive": 108,
+        "missed": 63,
+        "fully_covered": 829,
+        "precision": 0.88027,
+        "recall": 0.92649,
+        "f1": 0.90279
+      },
+      "after": {
+        "exact": 795,
+        "false_positive": 106,
+        "missed": 62,
+        "fully_covered": 830,
+        "precision": 0.88235,
+        "recall": 0.92765,
+        "f1": 0.90444
+      },
+      "changed_documents": 1,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "nemotron_pii_test_subset_all": {
+      "documents": 500,
+      "before": {
+        "exact": 198,
+        "false_positive": 197,
+        "missed": 461,
+        "fully_covered": 526,
+        "precision": 0.50127,
+        "recall": 0.30046,
+        "f1": 0.37571
+      },
+      "after": {
+        "exact": 198,
+        "false_positive": 197,
+        "missed": 461,
+        "fully_covered": 526,
+        "precision": 0.50127,
+        "recall": 0.30046,
+        "f1": 0.37571
+      },
+      "changed_documents": 0,
+      "lost_exact": 0,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "controls": {
+      "documents": 320,
+      "before": {
+        "exact": 255,
+        "false_positive": 47,
+        "missed": 1,
+        "fully_covered": 255,
+        "precision": 0.84437,
+        "recall": 0.99609,
+        "f1": 0.91398
+      },
+      "after": {
+        "exact": 256,
+        "false_positive": 11,
+        "missed": 0,
+        "fully_covered": 256,
+        "precision": 0.9588,
+        "recall": 1.0,
+        "f1": 0.97897
+      },
+      "changed_documents": 35,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 347
+    },
+    "gretel_cues": {
+      "documents": 168,
+      "before": {
+        "exact": 107,
+        "false_positive": 26,
+        "missed": 9,
+        "fully_covered": 108,
+        "precision": 0.80451,
+        "recall": 0.92241,
+        "f1": 0.85944
+      },
+      "after": {
+        "exact": 111,
+        "false_positive": 20,
+        "missed": 5,
+        "fully_covered": 112,
+        "precision": 0.84733,
+        "recall": 0.9569,
+        "f1": 0.89879
+      },
+      "changed_documents": 4,
+      "lost_exact": 0,
+      "gained_bytes": 10,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "frozen": {
+      "documents": 2648,
+      "before": {
+        "exact": 1427,
+        "false_positive": 394,
+        "missed": 588,
+        "fully_covered": 1832,
+        "precision": 0.78364,
+        "recall": 0.70819,
+        "f1": 0.744
+      },
+      "after": {
+        "exact": 1428,
+        "false_positive": 392,
+        "missed": 587,
+        "fully_covered": 1833,
+        "precision": 0.78462,
+        "recall": 0.70868,
+        "f1": 0.74472
+      },
+      "changed_documents": 1,
+      "lost_exact": 0,
+      "gained_bytes": 2,
+      "lost_bytes": 0,
+      "added_outside": 0,
+      "removed_outside": 0
+    },
+    "redact_us": {
+      "before": {
+        "p50": [
+          42874.0,
+          39410.0
+        ],
+        "p95": [
+          57112.0,
+          66309.0
+        ],
+        "median_reductions": 172314
+      },
+      "after": {
+        "p50": [
+          43201.0,
+          41686.0
+        ],
+        "p95": [
+          58492.0,
+          61886.0
+        ],
+        "median_reductions": 171858
+      },
+      "p95_change_percent": -2.47
+    },
+    "initial_redact_us": {
+      "before": {
+        "p50": [
+          46650.0,
+          47304.0
+        ],
+        "p95": [
+          63993.0,
+          66931.0
+        ],
+        "median_reductions": 172355
+      },
+      "after": {
+        "p50": [
+          46513.0,
+          48336.0
+        ],
+        "p95": [
+          62399.0,
+          61145.0
+        ],
+        "median_reductions": 171931
+      },
+      "p95_change_percent": -5.64
+    }
+  }
+}

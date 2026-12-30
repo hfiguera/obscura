@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Recognize names after introductions, follow-up phrases and full-name
+  labels using a shared token parser. All four stable profiles can now
+  match names before a conjunction or at end of input, including names
+  with initials and surname particles. Review person operators and
+  stored offsets when upgrading. The default identifier rules are unchanged.
 - Honor `:context_match`, `:context_suffix_count` and `:context_min_score`
   when analyzing or redacting strings in structured data. These options
   now affect matches and validation just as they do for standalone text.

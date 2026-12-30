@@ -15,6 +15,31 @@ In 0.3.0, all four stable profiles add context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
+## Names in context
+
+The four stable profiles use the same token parser after cues such as
+`My name is`, `Her name is`, `Follow up with`, `assistant to` and a
+line beginning with `Full name:`. A conjunction, punctuation or the end of
+the input can follow a name. For example, the `:fast` profile replaces
+`My name is Maya Chen and my email is maya@example.org.` with
+`My name is [REDACTED] and my email is [EMAIL].`
+
+The parser works on the original UTF-8 text. It accepts capitalized words,
+initials, apostrophes, hyphens and particles such as `de la` and `van der`.
+The cue determines whether a single name is enough. For example,
+`My name is Ada` can match, while `Follow up with` needs at least two
+parts. The parser checks up to six tokens in the first 512 bytes after
+the cue. Initials and particles need a following name.
+
+These English cues have limits. A bare `Name:` label can refer to a product
+or company, so it does not trigger this parser. Business suffixes and
+placeholders can rule out a candidate, including some genuine surnames.
+Lowercase names, scripts without letter case and long names can be missed
+or only partly covered. Use field policies for known name fields.
+Model-backed profiles can also find names outside these contexts.
+
+## Bylines
+
 The byline rules choose one label per match. For example, “by North Ridge
 Bank” uses the `:organization` operator and “by Jordan Banks” uses the
 `:person` operator. An exact suffix can also be a surname. A following
