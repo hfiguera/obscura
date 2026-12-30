@@ -4,6 +4,14 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Fix nested structured redaction. Derived structs now honor child policies,
+  preserve full item paths and share the traversal depth limit. Redaction
+  rules still cover repeated keys. Derived `:keep` and `:traverse` policies
+  apply only to the declaring struct's fields.
+- Reject malformed or duplicate field policies and return an error for
+  string-only policies on non-string values. Whole-field operators now
+  receive vault and token options. Ordinary `:drop` values survive traversal.
+  See [field policies](docs/structured-redaction.md#field-policies).
 - **Breaking change** — The API and CLI now use `:fast` by default.
   The former identifier-only profile has been removed. Remove its name
   from configuration or select `:fast`. Review newly detected names,

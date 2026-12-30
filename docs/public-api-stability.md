@@ -337,8 +337,10 @@ Unknown operator keys are errors.
 Structured redaction accepts `:field_policies` (`%{}`), `:traverse_structs`
 (`false`), `:preserve_structs` (`true`), `:max_depth` (`20`), and `:dry_run`
 (`false`) plus analyzer/anonymizer options for string leaves. Unknown
-structured keys are currently ignored and are not a supported extension
-mechanism.
+top-level option keys are currently ignored. [Field policies](structured-redaction.md#field-policies)
+are validated. Malformed policies and non-string values passed to string-only
+policies return an error. Each nested derived struct applies its own policies
+and retains its full path in the returned items.
 
 ### Vault And Tokens
 
