@@ -1,3 +1,106 @@
+# Obscura 0.4.0 release review
+
+**Hold for compatibility.** The 0.4.0 archive built from `7ed62e6` passed
+the automated checks and clean installations. The [release gate](../../docs/release-governance.md#verification)
+blocks publication on one migration issue. Fast p95 is a performance advisory.
+
+## Default profile and migration
+
+The 0.3.0 [stable option table](https://github.com/hfiguera/obscura/blob/v0.3.0/docs/public-api-stability.md#stable-option-schemas)
+documented `:regex_only` as the compatibility default. We verified that
+`Obscura.analyze/2` accepts this explicit setting in 0.3.0 and rejects it
+in 0.4.0. All four named stable profiles remain available. Their contract
+tests pass, but they do not test the removed input.
+
+The [deprecation policy](../../docs/public-api-stability.md#deprecation-and-migration)
+requires a transition spanning at least one subsequent minor release and
+90 days. The [upgrade instructions](../../RELEASE_NOTES.md#upgrading-from-030)
+explain the replacement. They do not supply that transition. Resolve this
+before publication by providing the compatibility period or documenting an
+applicable urgent security or data-corruption exception. No exception was
+assumed. The separate logging fixes do not establish a need to remove
+this profile immediately.
+
+Omitting the profile changed predictions or replacement ranges in 1,280
+of 2,648 documents. The new default matched explicit Fast throughout.
+It protected 33,387 additional annotated bytes and 378 extra bytes outside
+annotations, with no losses of protected annotated bytes or exact matches.
+Review callbacks, masks and entity filters before upgrading.
+
+## Paired detection results
+
+Each profile processed the same 648 generated, 1,500 Synth v2 and 500
+Nemotron documents on both revisions. Exact matches require the same label
+and byte boundaries. Micro F1 includes all 8,933 annotations, even those
+outside a profile's entity set. A fully protected span has every byte
+replaced, regardless of the predicted label. These development datasets
+support regression testing only. They do not estimate accuracy on unseen
+data or replace the [authoritative benchmarks](../authoritative/README.md).
+
+| Profile | Exact matches, 0.3.0 → 0.4.0 | Micro F1 | Fully protected spans | Additional annotated bytes protected |
+| --- | ---: | ---: | ---: | ---: |
+| Fast | 3,501 → 3,560 | 53.71% → 54.40% | 3,730 → 3,797 | 773 |
+| Efficient | 4,622 → 4,646 | 60.24% → 60.47% | 5,571 → 5,595 | 343 |
+| Balanced | 5,152 → 5,169 | 66.71% → 66.88% | 5,807 → 5,824 | 240 |
+| Accurate | 5,171 → 5,188 | 66.81% → 66.98% | 5,826 → 5,843 | 240 |
+
+No profile lost an exact match or exposed a previously protected annotated
+byte. Each gained ten exact card matches and six IBANs. The remaining gains
+were names. All profiles removed four fewer unannotated bytes on Synth.
+Fast also removed four additional bytes on Nemotron, consistent with spaces
+between [separately labeled names](../person_names/README.md).
+
+All four profiles recognized all 256 positive name controls exactly.
+Of 64 negative controls, Fast masked text in 0 (previously 35), Efficient
+in 6 (38), and Balanced and Accurate in 24 each (48 each). None introduced
+a new negative hit. The residual false positives are relevant when choosing
+a profile for short fields.
+
+## Warm redaction latency
+
+The table shows milliseconds for explicit profiles. Each pair ran on the
+same host with six schedulers and one caller. The second pair reversed
+the process order. Each cell is the median of the two process percentiles.
+The workload used 192 length-stratified documents. Each process timed 7,680
+Fast, 960 Efficient or 192 hybrid calls after warmup. Efficient used spaCy
+on CPU. The hybrids used Emily on GPU with fallback disabled.
+
+| Profile | p50, 0.3.0 → 0.4.0 | p95, 0.3.0 → 0.4.0 | p95 change |
+| --- | ---: | ---: | ---: |
+| Fast | 0.1145 → 0.1085 | 0.5415 → 0.6220 | +14.87% |
+| Efficient | 0.4125 → 0.3840 | 2.0430 → 2.0300 | −0.64% |
+| Balanced | 19.4930 → 17.0220 | 24.8955 → 18.5915 | −25.32% |
+| Accurate | 34.8180 → 34.7225 | 42.0605 → 43.0270 | +2.30% |
+
+Fast crossed the 10% review threshold. Two additional pairs confirmed a
+p95 increase of 12.93% (0.557 → 0.629 ms). Only one of four individual
+pairs exceeded 15%. Keep the original result and investigate the slowest
+documents before setting latency targets. Balanced's baseline p95 varied
+from 18.619 to 31.172 ms. Its apparent gain should not be treated as a
+sustained speedup.
+
+## Verification and provenance
+
+- Elixir 1.20.5 with OTP 29.2.1 passed `mix ci.base` with 1,262 tests and
+  six additional real spaCy tests. Elixir 1.17.3, 1.18.4 and 1.19.5 passed
+  compatibility CI. All four runtimes passed `mix ci.optional`.
+- The CI differential found zero regressions in 24,576 cases. All 11,008
+  callback isolation checks passed. All four profiles passed 779 operator
+  cases and 352 generated privacy cases each. All 108 supplied checks passed.
+- The two clean consumers installed the identical archive on 1.17.3 and 1.20.5
+  through a local Hex registry. Both compiled in production mode, passed nine
+  doctests and two tests, redacted stdin and prepared Efficient offline.
+  Neither default installation loaded Nx, Bumblebee or the phone parser.
+- The [protocol](rc040/PROTOCOL.md), [aggregate results](rc040/results.json),
+  [verification record](rc040/verification.json), [reproduction steps](rc040/REPRODUCE.md)
+  and [release decision](v0.4.0.json) cover this comparison. The tagged
+  baseline is `8e7c863`. The named profile replay used `8bd8047` with the
+  identical library, assets and dependency lock as the final package.
+  The omitted-profile analysis, timings, privacy checks and package tests
+  used `7ed62e6`. Only aggregate evidence is committed.
+
+---
+
 # Obscura 0.3.0 release review
 
 **Eligible for release.** All mandatory checks passed. The

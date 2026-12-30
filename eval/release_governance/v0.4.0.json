@@ -1,0 +1,44 @@
+{
+  "policy": 3,
+  "release": "v0.4.0",
+  "candidate": "7ed62e6efbaeec33cd9b8176153920f8e2dae329",
+  "baseline": "8e7c8631410cd1401cf1af2da69f37b35a1b204f",
+  "package_sha256": "1adf9c15f756edfe2b0fcda57ef8b28a77da7f367f375ab7cd89a735c2151429",
+  "evidence": {
+    "PROTOCOL.md": "1b14a96ee572ab1a131724ae26a8f5209fad1eb5ac7aa7616cc613d1421230a0",
+    "default.exs": "457edd6d594a6a1a30cbbf83301e5edee7e90c7778508663c0653db3876295bf",
+    "score.py": "890bb77668974565550683683c1dcd320864c83cdf3d83d9d05ce40befd3da00",
+    "results.json": "85b1c58114e54289561db0177565283a9d73a11d8ab832e063bf7852f3b958a9",
+    "verification.json": "f4f1e65c7f8e47623112ecc7f3bc9043f541298f376c81ab2aee671cc3820cee"
+  },
+  "required_checks": {
+    "test_suite": "pass",
+    "stable_api": "pass",
+    "deterministic_fixtures": "pass",
+    "operator_isolation": "pass",
+    "privacy_controls": "pass",
+    "clean_consumer": "pass"
+  },
+  "findings": [
+    {
+      "id": "profile-transition",
+      "classification": "block",
+      "checks": [],
+      "impact": "Explicit profile: :regex_only calls accepted in 0.3.0 fail in 0.4.0. Omitted profiles change output on 1,280 replay documents.",
+      "rationale": "The API inventory tests passed. The documented compatibility default was removed without the required deprecation period or a documented urgent exception.",
+      "owner": "Release maintainers",
+      "next": "Provide the documented migration period or establish and document an applicable urgent exception before publishing. Recheck the resulting archive."
+    },
+    {
+      "id": "fast-latency",
+      "classification": "advisory",
+      "checks": [
+        "fast/latency"
+      ],
+      "impact": "Fast p95 increased 14.87% in the frozen comparison and 12.93% in the repeat.",
+      "rationale": "The increase was reproducible, but only one of four pairs exceeded 15%. There is no contractual latency limit.",
+      "owner": "Performance maintainers",
+      "next": "Profile the slowest Fast documents and repeat on deployment hardware before promising a latency target."
+    }
+  ]
+}

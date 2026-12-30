@@ -1,0 +1,49 @@
+import hashlib
+import json
+import shutil
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from review import CURRENT, HERE, paired_release, review
+
+
+class PairedReleaseTest(unittest.TestCase):
+    def setUp(self):
+        self.record = json.loads(CURRENT.read_bytes())
+
+    def test_verified_evidence_reports_the_open_compatibility_issue(self):
+        report = review()
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("profile-transition", report["findings"]["block"])
+        self.assertFalse(report["package_verified"])
+
+    def test_wrong_revision_missing_evidence_and_different_package_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Revision mismatch"):
+            paired_release({**self.record, "candidate": "f" * 40}, None)
+        with self.assertRaisesRegex(ValueError, "Evidence changed"):
+            paired_release(self.record, CURRENT)
+        del self.record["evidence"]["results.json"]
+        with self.assertRaisesRegex(ValueError, "Incomplete release evidence"):
+            paired_release(self.record, None)
+
+    def test_pinned_losses_cannot_be_waived_by_the_decision_record(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "rc040"
+            shutil.copytree(HERE / "rc040", folder)
+            path = folder / "results.json"
+            results = json.loads(path.read_bytes())
+            results["profiles"]["balanced"]["lost_bytes"] = 1
+            path.write_text(json.dumps(results))
+            with patch("review.HERE", Path(tmp)):
+                with self.assertRaisesRegex(ValueError, "Evidence changed"):
+                    paired_release(self.record, None)
+                self.record["evidence"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                report = paired_release(self.record, None)
+                self.assertIn("balanced/loss", report["findings"]["block"])
+                del results["profiles"]["efficient"]
+                path.write_text(json.dumps(results))
+                self.record["evidence"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(ValueError, "Incomplete profile"):
+                    paired_release(self.record, None)
