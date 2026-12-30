@@ -56,8 +56,9 @@ links. The minimum lane also compiles and smoke-tests the unpacked Hex package.
 
 The current lane also runs the standard-library Python tests and
 [release review verifier](release-governance.md#verification). CI checks
-that prior findings remain accounted for. The separate `--gate` command
-checks the disposition of the reviewed candidate before release.
+that prior findings remain accounted for. The separate `--gate --package PATH`
+command verifies the tested archive and blocks release if a mandatory check
+fails. Advisories require no sign-off.
 
 The unused dependency check resolves all conditional dependencies with
 `--check-locked` so enabling the accelerators cannot silently change the

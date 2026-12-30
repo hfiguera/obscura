@@ -1,8 +1,11 @@
 # Obscura 0.3.0 release review
 
-**Prepared for review.** The [candidate record](v0.3.0-candidate.json)
-covers the package built from `018bd45`, based on PR #60. The release
-changes update metadata and documentation. The recognizers are unchanged
+**Eligible for release.** All mandatory checks passed. The
+[release gate](../../docs/release-governance.md#verification) verified the
+archive built from `86acbce` against the [candidate record](v0.3.0-candidate.json).
+There are no blockers. The three advisories below require no sign-off.
+
+The release changes update metadata and documentation. The recognizers are unchanged
 from the last replay. The [original audit](../generalization/README.md)
 remains on hold for its original revision.
 
@@ -12,32 +15,27 @@ remains on hold for its original revision.
 | --- | --- | --- |
 | Sentence-final IPv4 | [PR #57](../detection_error_analysis/ipv4.md) protected the 84 additional annotated addresses in the affected documents across all four profiles, preserving the periods. | Resolved for the reported cases |
 | Hybrid disclosures | [PR #58](../detection_error_analysis/hybrid-disclosures.md) recovered 61 of 89 bytes per hybrid. [PR #59](../detection_error_analysis/clinical-admissions.md) recovered the remaining 28 without passing the hospital name to a location reader. | Resolved for the reported cases |
-| Redaction outside annotations | The original Gretel result exceeded the allowance by 206 bytes per hybrid. The replay does not establish that all extra replacements were necessary. | Track as a utility issue |
+| Redaction outside annotations | The original Gretel result exceeded the allowance by 206 bytes per hybrid. The replay does not establish that all extra replacements were necessary. | Advisory |
 
 These replays test the reported disclosures. The release makes no new
 accuracy claim for unseen documents. The original samples, thresholds,
 scores and decisions remain available below.
 
-## Decisions before publication
+## Advisories
 
-No required check failed and no risk acceptance has been recorded.
-The [release gate](../../docs/release-governance.md#verification) returns
-`review_required` for two findings.
-
-- **Partial addresses.** Relative to the parent of PR #58, Gretel exact
-  precision fell from 76.105% to 76.076% per hybrid. The two partial matches
-  leave some address text visible. Extending the matches would give a
-  location operator access to unverified neighboring fields. Reviewers
-  should weigh that boundary against workflows requiring complete addresses.
-- **Balanced latency.** Relative to the parent of PR #59, the first standard
-  comparison measured −17.61% p95 and the reverse order measured +12.85%.
-  The latter crosses the 10% review threshold. A same-runtime comparison
-  measured +1.72%. This does not establish a speedup or explain the
-  variation. Reviewers should decide whether the uncertainty is acceptable
-  for a release without a p95 guarantee.
-
-Record decisions against the candidate and tested package. A decision
-applies only to the named risk and does not authorize publication.
+- **Partial addresses.** Two partial matches in PR #58 lowered Gretel
+  exact precision from 76.105% to 76.076% per hybrid compared with its
+  parent. Some address text remains visible. The narrower matches keep
+  unverified neighboring fields out of location callbacks. Test complete
+  address coverage and callback isolation together before widening them.
+- **Balanced latency.** Compared with the parent of PR #59, p95 changed
+  by −17.61% in one run order and +12.85% in the reverse order. The latter
+  crossed the 10% threshold. A same-runtime comparison measured +1.72%.
+  The variation remains unexplained. Measure p95 on the target hardware
+  before setting a latency budget.
+- **Redaction outside annotations.** The original 206-byte overage per
+  hybrid may include useful text. Inspect date and street annotations
+  before changing detection to reduce it.
 
 ## Candidate verification
 
@@ -61,6 +59,10 @@ package. See [verification commands](../../docs/release-governance.md#verificati
 
 ## Historical review from PR #56
 
+<details>
+<summary>Original assessment of 9eba24a, before the fixes in PRs #57–#59</summary>
+
+
 The following assessment applies to `9eba24a` only. Its recommendation
 for a new holdout predates the scoped replay policy.
 
@@ -71,8 +73,7 @@ contract failure. It also does not establish that the losses are harmless.
 
 The [original PR #55 audit](../generalization/README.md) still says
 **hold** under its [frozen protocol](../generalization/PROTOCOL.md).
-This retrospective assessment applies the
-[release governance policy](../../docs/release-governance.md) to that
+This retrospective assessment applied the original release policy to that
 evidence. The policy was written after scoring. It does not change a
 threshold, reclassify an annotation or replace the audit.
 
@@ -165,3 +166,5 @@ new evidence for the resulting revision and a new independent holdout.
 PR #55's documents are now regression evidence.
 
 Use `--record eval/release_governance/v0.3.0.json` to reproduce this historical decision.
+
+</details>

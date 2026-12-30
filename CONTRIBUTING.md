@@ -171,7 +171,7 @@ prove integration contracts, not model accuracy.
 See `docs/benchmark-status.md` and `docs/operational-benchmarking.md` for the
 current accuracy and performance protocols.
 For release decisions, follow the [release governance policy](docs/release-governance.md)
-and keep frozen audit evidence separate from risk acceptances.
+and preserve the original audit when reporting fixes and advisories.
 
 ## Documentation
 

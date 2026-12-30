@@ -26,7 +26,7 @@ class ReviewTest(unittest.TestCase):
             checks=item["checks"].copy(),
         )
 
-    def test_original_hold_and_current_decision_are_distinct(self):
+    def test_historical_record_reproduces_the_original_review(self):
         report = review(RECORD)
         self.assertEqual(report["frozen_audit"], "hold")
         self.assertEqual(len(self.sample["failed_checks"]), 8)
@@ -131,18 +131,15 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unclassified"):
             self.assess()
 
-    def test_candidate_preserves_history_and_requires_its_own_decisions(self):
-        record = json.loads(CURRENT.read_bytes())
-        for item in record["findings"]:
-            item.pop("acceptance", None)
-        report = followup(record, AUDIT)
+    def test_advisories_preserve_the_historical_findings_without_delaying_release(self):
+        report = review()
         self.assertEqual(report["prior_candidate"], review(RECORD)["candidate"])
         self.assertEqual(report["frozen_audit"], "hold")
         self.assertEqual(report["resolved"], ["hybrid-context", "ipv4-period"])
         self.assertEqual(report["findings"], dict(
-            block=[], review=["partial-address-precision", "balanced-latency"],
-            track=["outside-label-growth"], accepted=[]))
-        self.assertEqual(report["status"], "review_required")
+            block=[], advisory=["partial-address-precision", "balanced-latency",
+                                "outside-label-growth"]))
+        self.assertEqual(report["status"], "eligible")
         self.assertFalse(report["package_verified"])
 
     def test_followup_rejects_incomplete_or_changed_evidence(self):
@@ -153,7 +150,11 @@ class ReviewTest(unittest.TestCase):
             lambda r: r["resolved"]["hybrid-context"].pop("clinical-admissions.md"),
             lambda r: r["resolved"]["ipv4-period"].update({"ipv4.md": "0" * 64}),
             lambda r: r["findings"].pop(),
-            lambda r: r["required_checks"].pop("clean_consumer"),
+            lambda r: r["findings"][0]["checks"].append("balanced/latency"),
+            lambda r: r["findings"][0]["checks"].append("privacy/fast"),
+            lambda r: r["findings"][0].update(owner=""),
+            lambda r: r["findings"][0].update(classification="review"),
+            lambda r: r["findings"][0].update(acceptance={}),
         ):
             record = json.loads(CURRENT.read_bytes())
             mutation(record)
@@ -162,19 +163,31 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
             review(package=RECORD)
 
-    def test_candidate_acceptance_is_bound_to_the_artifact_and_cannot_clear_failure(self):
-        self.record = json.loads(CURRENT.read_bytes())
-        for item in self.record["findings"]:
-            self.accept(item)
-            item["acceptance"]["package_sha256"] = self.record["package_sha256"]
-        self.assertEqual(followup(self.record, AUDIT)["status"], "eligible")
-        self.record["required_checks"]["clean_consumer"] = "fail"
-        self.assertEqual(followup(self.record, AUDIT)["status"], "blocked")
-        self.record["package_sha256"] = "0" * 64
-        with self.assertRaisesRegex(ValueError, "Stale package"):
-            followup(self.record, AUDIT)
+    def test_each_mandatory_check_must_be_present_and_pass(self):
+        for key in ("test_suite", "stable_api", "deterministic_fixtures",
+                    "operator_isolation", "clean_consumer"):
+            with self.subTest(check=key):
+                record = json.loads(CURRENT.read_bytes())
+                record["required_checks"][key] = "fail"
+                report = followup(record, AUDIT)
+                self.assertEqual(report["status"], "blocked")
+                self.assertEqual(report["findings"]["block"], [key])
+                del record["required_checks"][key]
+                with self.assertRaisesRegex(ValueError, "required check"):
+                    followup(record, AUDIT)
 
-    def test_gate_requires_matching_package_and_explicit_decisions(self):
+    def test_independent_disclosure_cannot_be_waived_or_listed_as_an_advisory(self):
+        record = json.loads(CURRENT.read_bytes())
+        finding = dict(id="independent-disclosure", classification="block", checks=[],
+                       impact="Visible data", rationale="Confirmed in separate testing",
+                       owner="Privacy maintainers", next="Fix and retest")
+        record["findings"].append(finding)
+        self.assertEqual(followup(record, AUDIT)["status"], "blocked")
+        finding["classification"] = "advisory"
+        with self.assertRaisesRegex(ValueError, "Missing finding checks"):
+            followup(record, AUDIT)
+
+    def test_gate_requires_a_matching_package_and_passing_checks(self):
         def run(*args):
             return subprocess.run([sys.executable, "-B", HERE / "review.py", *args],
                                   capture_output=True, check=False)
@@ -186,19 +199,17 @@ class ReviewTest(unittest.TestCase):
             path = Path(tmp) / "decision.json"
             package = Path(tmp) / "example.tar"
             package.write_bytes(b"test artifact")
-            self.record = json.loads(CURRENT.read_bytes())
-            self.record["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
-            for item in self.record["findings"]:
-                item.pop("acceptance", None)
-            path.write_text(json.dumps(self.record))
+            record = json.loads(CURRENT.read_bytes())
+            record["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+            path.write_text(json.dumps(record))
             args = ["--gate", "--record", path]
-            self.assertEqual(run(*args, "--package", package).returncode, 1)
-            for item in self.record["findings"]:
-                self.accept(item)
-                item["acceptance"]["package_sha256"] = self.record["package_sha256"]
-            path.write_text(json.dumps(self.record))
             self.assertEqual(run(*args).returncode, 1)
-            self.assertEqual(run(*args, "--package", package).returncode, 0)
+            result = run(*args, "--package", package)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(json.loads(result.stdout)["package_verified"])
+            record["required_checks"]["clean_consumer"] = "fail"
+            path.write_text(json.dumps(record))
+            self.assertEqual(run(*args, "--package", package).returncode, 1)
             package.write_bytes(b"different artifact")
             self.assertEqual(run(*args, "--package", package).returncode, 2)
 

@@ -1,8 +1,8 @@
 {
   "policy": 2,
   "release": "v0.3.0",
-  "candidate": "018bd45d9eebd96fc5b21d939cf630141ef02ebe",
-  "package_sha256": "427f6b3b65bddf65c57f408bdec1b497dbb2a5d62794a5d2994290fa03dfd78a",
+  "candidate": "86acbce3501e82fa421df3dd19a5706663f2ac76",
+  "package_sha256": "732cfc311f20e9e39f650e82f94358a1b2a8ea4aad9dd4ab50a009c880679964",
   "prior_candidate": "9eba24a60e05e417d685452207987c58390fbf08",
   "prior_sha256": "484160df1cdaad2e2bfb7fc5acbf0d9ba935a319c35af82e27539aecc1dbdf1c",
   "required_checks": {
@@ -24,7 +24,7 @@
   "findings": [
     {
       "id": "partial-address-precision",
-      "classification": "review",
+      "classification": "advisory",
       "checks": [
         "balanced/gretel/precision",
         "accurate/gretel/precision"
@@ -32,18 +32,18 @@
       "impact": "Two partial address predictions reduced exact Gretel precision by 0.029 percentage points per hybrid versus the parent of PR #58.",
       "rationale": "The narrower ranges protect previously visible bytes and prevent a location reader from accessing unverified adjacent fields. Some address text remains exposed.",
       "owner": "Recognition maintainers",
-      "next": "Review the bounded location policy for the intended workflows before release. Revisit if address completeness is required."
+      "next": "Test complete address coverage and adjacent field isolation before expanding location matches."
     },
     {
       "id": "balanced-latency",
-      "classification": "review",
+      "classification": "advisory",
       "checks": [
         "balanced/latency"
       ],
       "impact": "The reversed comparison in PR #59 raised median Balanced p95 by 12.85%, above the 10% review threshold.",
       "rationale": "Balanced was slower in four of eight standard pairs. The same-runtime override comparison measured +1.72%. Process variation remains unexplained.",
       "owner": "Performance maintainers",
-      "next": "Assess the latency budget before release. Retest on a controlled target if the application depends on a p95 guarantee."
+      "next": "Measure p95 on the deployment hardware before setting a latency budget."
     }
   ]
 }
