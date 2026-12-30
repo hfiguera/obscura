@@ -1,7 +1,7 @@
 defmodule Obscura.MixProject do
   use Mix.Project
 
-  @version "0.2.0"
+  @version "0.3.0"
   @source_url "https://github.com/hfiguera/obscura"
   @security_url "#{@source_url}/security/advisories/new"
 
@@ -102,7 +102,7 @@ defmodule Obscura.MixProject do
         ~w(docs/recognizers.md docs/context-enhancement.md docs/language-detection.md docs/telemetry.md docs/optional-dependencies-and-assets.md docs/model-backed-recognition.md),
       Experimental: ~w(docs/experimental.md docs/spacy-cpu.md),
       Reference:
-        ~w(docs/known-limitations.md docs/security-threat-model.md docs/benchmark-status.md docs/public-api-stability.md)
+        ~w(RELEASE_NOTES.md docs/known-limitations.md docs/security-threat-model.md docs/benchmark-status.md docs/public-api-stability.md)
     ]
 
     [
@@ -228,7 +228,7 @@ defmodule Obscura.MixProject do
         "native/spacy_cpu/__pycache__"
       ],
       files:
-        ~w(lib priv/tiktoken priv/obscura native/spacy_cpu .formatter.exs mix.exs README.md CHANGELOG.md SECURITY.md LICENSE THIRD_PARTY_NOTICES.md),
+        ~w(lib priv/tiktoken priv/obscura native/spacy_cpu .formatter.exs mix.exs README.md CHANGELOG.md RELEASE_NOTES.md SECURITY.md LICENSE THIRD_PARTY_NOTICES.md),
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url, "Security" => @security_url}
     ]

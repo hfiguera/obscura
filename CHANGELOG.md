@@ -2,127 +2,54 @@
 
 All notable changes to Obscura are documented in this file.
 
-## Unreleased
+## 0.3.0
 
-- Keep recognized Markdown form labels visible when a numbered list
-  triggers contact block redaction. Preserve protection for unknown keys
-  and values across all four profiles.
+See the [release notes](RELEASE_NOTES.md) for the upgrade checklist.
+The four stable profiles keep their public names. Detection boundaries,
+labels and redacted output can change.
 
-- Keep full English weekdays and adjacent clock times with their dates
-  in a single match and replacement. Preserve separate clock ranges and
-  field boundaries.
+### Detection
 
-- Restore context-dependent location matches in numbered postal addresses
-  for Balanced and Accurate. Keep neighboring fields outside location
-  operators and honor location allow lists when model text is hidden.
+- Extend date, time, street address, title and contact rules to Balanced
+  and Accurate. Recognize more numbered streets, units, postal boxes,
+  international phones and extensions. Skip timestamps before phone
+  validation.
+- Validate calendar dates, recognize adjacent times and keep separate time
+  ranges distinct. Preserve Markdown field labels in contact blocks.
+- Include URL ports, paths, queries and fragments. Preserve surrounding
+  punctuation, including periods after IPv4 addresses.
+- Handle wrapped author names, company suffixes, affiliations and neighboring
+  contact fields. A company byline can now use the organization operator
+  instead of the person operator.
+- Recover context-supported postal and transit locations in the hybrid
+  profiles. Recognize named care providers after explicit admission phrases
+  as organizations without granting location readers the provider name.
 
-- Recognize local ISO timestamps, day-first dates with four-digit years,
-  English month names and explicit clock times. Check calendar validity
-  and require nearby context for compact dates and unmarked clocks.
+### Redaction and privacy
 
-- Redact complete HTTP, HTTPS and FTP URLs, including IP hosts, ports,
-  paths, queries and fragments. Keep sentence punctuation and surrounding
-  delimiters outside the URL span.
+- Carry extra protected byte ranges through overlap resolution. Keep nested
+  identifiers and adjacent fields out of unrelated masks, callbacks and
+  vault tokens. Preserve complete email tokens and protect deleted content
+  during restoration.
+- Fix crashes on overlapping spans and whitespace merging. Incompatible
+  operator assignments can return `:overlapping_spans` before a callback
+  or vault write for the affected string.
+- Match whole words within token limits and detect language per batch input.
+  Forward explicit context policies during redaction and respect prefix
+  limits in structured values.
+- Honor `telemetry: false` through anonymization, including nested values
+  and whole-field operators.
 
-- Redact more international phone numbers, including dialing prefixes
-  and extensions. Recognize additional local formats next to phone labels
-  or call instructions in all four stable profiles.
+### Dependencies and documentation
 
-- Recognize more numbered streets, units, ZIP codes and postal boxes in
-  all four stable profiles. Keep new address components separate from
-  neighboring fields and preserve existing callback and vault boundaries.
-
-- Keep adjacent email addresses and field labels out of person callbacks
-  and vaults across supported name contexts, including “Follow up with”.
-  Separate verified titles from names before resolving model overlaps.
-
-- Keep inline field labels and email addresses out of byline author
-  callbacks and person vaults, including when a model predicts a longer
-  name. Preserve the label and route detected emails to their own operator.
-
-- Keep following email addresses, contact labels and company lines out
-  of byline author spans and person operators. Preserve wrapped surnames
-  and redact recognized affiliations with the organization operator.
-- Keep names such as “Alex Bank Smith” and “Riley Bank Jr.” together in
-  bylines. A title such as “Company Secretary” after a comma now stays
-  outside the author's redaction.
-- Classify names such as “North Ridge Bank” after “by” as `:organization`
-  across the four stable profiles. Default redaction still masks them, now
-  with the organization operator. Person-only requests no longer receive
-  those matches from the `:by_person` rule.
-- Compile fixed-shape NER models once during profile preparation with the
-  default Emily compiler options. This avoids recompiling the model on
-  each `:balanced` and `:accurate` request.
-- Migrate the optional model stack to Nx 1.1, Bumblebee 0.8 and Safetensors
-  0.2. Hosts using model profiles must update their Nx dependencies together.
-  The tested accelerators are EXLA 1.1 and Emily 1.4. GLiNER users need the
-  Nx 1.x compatible Ortex fork described in the
-  [optional dependency guide](docs/optional-dependencies-and-assets.md).
-- Honor element limits when reading Ortex tensors, support copying and
-  deallocation, and reject unsupported element types before native conversion.
-  Check the complete optional dependency graph against the lockfile in CI.
-- Update the optional `ex_phone_number` parser to 0.4.12. Skip numeric
-  timestamps before phone validation so a nearby phone label cannot turn
-  a date and hour into a phone match.
-- Update the locked Plug, Plug Crypto, Phoenix and Telemetry versions.
-  Run `mix hex.audit` in pull request CI and remove the Rustler Precompiled
-  override now that Makeup Syntect supports 0.10.
-- Honor `telemetry: false` during anonymization in `Obscura.redact/2`, including
-  nested strings and whole-field operators.
-- Clarify that structured redaction leaves tuples opaque and show how to
-  redact their contents in the README.
-- Preserve the original conflict policy's coverage when a deletion or
-  another privacy rule splits a winning span.
-- Protect cities across blank lines, city labels and ZIP annotations.
-  Unit punctuation no longer routes a city to a weaker fallback mask,
-  a callback or another vault.
-- Protect cities wrapped after an address comma. Keep apartment and suite
-  numbers, cities, states and ZIP codes under the configured street address
-  mask or vault when a location match uses the fallback operator.
-- Resolve operator permissions using original span boundaries. Conflicting
-  callback configurations now fail with `:overlapping_spans` before any
-  callback or vault write for that string.
-- Keep the location operator scoped to a separately detected field when
-  a model labels the entire address line as a location.
-- Enabled the extended deterministic date, street address, title, person,
-  location and phone rules in `:balanced` and `:accurate`. Explicit entity
-  lists still control the scope.
-- Fixed partial exposure from overlapping detections. Redaction merges
-  overlapping replacements and deletions even when other fields use masks.
-- Restored detection of line-wrapped names after a title, including
-  compound surnames and names before contact fields, appointment times
-  or professional suffixes.
-  Title and billing name rules stop before validated email addresses.
-  A single billing name stays protected before a labeled contact field.
-- Fixed nested deletions so an enclosing mask cannot expose deleted digits
-  and restoring a vault token cannot recover deleted identifiers.
-- Protected identifiers marked for hashing, replacement or masking from
-  overlapping vault tokens, custom callbacks and less restrictive masks.
-  The default replacement also protects an SSN inside a street address.
-- Fixed email token collisions caused by masking or hashing a dotted
-  username as a separate domain. Restoring the token recovers the full email.
-- Routed nested identifiers to their assigned vaults, including the default
-  vault. An enclosing partial mask can no longer expose a tokenized
-  identifier's suffix.
-- Preserved custom callbacks on separate identifiers after a street address
-  when the address uses a vault or a partial mask.
-- Kept wrapped contact names and locations in nearby sentences out of
-  address tokens and visible mask suffixes.
-- Preserved distinct address tokens when a default mask or hash also
-  matches the city inside the address. Separately labeled locations such
-  as a birthplace or destination keep their own operator.
-- Fixed a crash when `merge_whitespace: true` joins the remaining pieces
-  of two groups of overlapping detections.
-- Fixed masking when a name overlaps an email or contains a domain.
-  Anonymization keeps enclosing spans and protects any remaining bytes
-  when crossing detections require separate operators.
-- Fixed a crash when `:none`, `false` or `:presidio_like` leaves overlapping
-  detections. Incompatible operators now return an `:overlapping_spans` error.
-
-- Fixed whole-word context matching to exclude substring-only matches, respect
-  token limits, and prevent phrases from crossing a detected span.
-- Fixed batch language detection to detect each input's language and pass it
-  to NLP engines and recognizers while preserving batching and result order.
+- Upgrade the optional stack to Nx 1.1, Bumblebee 0.8 and Safetensors 0.2.
+  Use Emily 1.4 or EXLA 1.1 where applicable. Compile fixed-shape Emily NER
+  models once during preparation with the default compiler options.
+- Update the phone parser to 0.4.12 and refresh Plug, Phoenix, Telemetry
+  and related dependencies. Update the experimental Ortex integration for
+  Nx 1.x, including bounded reads, copying and deallocation.
+- Simplify the README and ExDoc navigation, separate experimental APIs
+  and add executable onboarding examples.
 
 ## 0.2.0 - 2026-09-05
 
