@@ -32,6 +32,28 @@ defmodule Obscura.StructuredTest do
     assert Enum.any?(result.items, &(&1.path == [:metadata, :contact]))
   end
 
+  test "nested strings honor the same context options as standalone text" do
+    base = [entities: [:email], context: ["email"], score_threshold: 1.0]
+
+    for {text, options, expected} <- [
+          {"Emails: jane@example.org", [context_match: :substring], "Emails: [EMAIL]"},
+          {"jane@example.org email", [context_suffix_count: 0], "jane@example.org email"},
+          {"Email jane@example.org", [context_boost: 0.0, context_min_score: 1.0],
+           "Email [EMAIL]"}
+        ] do
+      opts = base ++ options
+      assert {:ok, %{text: ^expected}} = Obscura.redact(text, opts)
+      assert {:ok, %{data: %{notes: [^expected]}}} = Obscura.redact(%{notes: [text]}, opts)
+    end
+  end
+
+  test "structured analysis reports the same invalid context options as text" do
+    for opts <- [[context_match: :invalid], [context_suffix_count: -1], [context_min_score: -1]] do
+      assert {:error, reason} = Obscura.redact("example", opts)
+      assert {:error, ^reason} = Obscura.Structured.analyze(["example"], opts)
+    end
+  end
+
   test "redacts derived structs and preserves opaque structs" do
     user = %User{
       email: "jane@example.com",
