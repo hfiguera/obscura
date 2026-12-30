@@ -188,7 +188,7 @@ collections are errors, including configurations for entities which do not
 appear in the current input.
 
 Operator types, keys, defaults, preflight behavior, and stable error codes are
-part of the `0.3.x` contract. Human-readable messages and additive metadata are
+part of the `0.4.x` contract. Human-readable messages and additive metadata are
 not. See [API stability policy](public-api-stability.md).
 
 Default `Inspect` implementations for anonymizer result and item structs hide

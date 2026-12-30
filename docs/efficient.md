@@ -17,7 +17,7 @@ policy. It does not silently acquire the new form-field boundary rules.
 ## Install once, prepare at startup
 
 Start with the [base installation](../README.md#installation).
-Obscura 0.3.0 reuses the verified `efficient-v1` binaries from the
+Obscura 0.4.0 reuses the verified `efficient-v1` binaries from the
 v0.2.0 GitHub release. You can reuse an existing verified installation.
 On a new machine the installer exports the model locally from Explosion’s wheel. Review the
 [asset terms](model-asset-licensing.md) before downloading.

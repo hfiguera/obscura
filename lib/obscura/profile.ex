@@ -5,7 +5,7 @@ defmodule Obscura.Profile do
   Stable profiles are user-facing aliases over benchmarked implementation
   profiles. Experimental aliases and existing implementation profiles remain
   available for explicit evaluation use. Only stable aliases and public return
-  shapes follow the `0.3.x` policy in the [API stability guide](public-api-stability.md).
+  shapes follow the `0.4.x` policy in the [API stability guide](public-api-stability.md).
   """
 
   alias Obscura.Capabilities

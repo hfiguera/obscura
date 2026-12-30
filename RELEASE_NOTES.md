@@ -1,8 +1,50 @@
-# Unreleased
+# Obscura 0.4.0
 
-The default for the API and CLI is now `:fast`. The former identifier-only
-profile has been removed. Omit the profile option or select `:fast`.
-Use [entity filters](docs/profiles.md#supported-entities) to limit detection.
+Obscura 0.4.0 changes the default detector and closes gaps in structured
+redaction and logging. It also improves recognition of names, IBANs and
+payment cards.
+
+## Upgrading from 0.3.0
+
+1. **Review the default profile.** The API and CLI now use `:fast`.
+   Remove `profile: :regex_only` or select `profile: :fast`. Replace
+   `--profile regex_only` with `--profile fast`. The old option is no
+   longer accepted. Test callers that relied on omitted options too.
+2. **Check callbacks and stored offsets.** Names, dates, addresses and local
+   phone numbers can now trigger replacements without an explicit profile.
+   To limit detection to the former identifier categories, pass
+   `entities: [:email, :phone, :credit_card, :us_ssn, :iban, :ip_address, :url, :domain]`.
+   Span boundaries can still change. See the [profile examples](docs/profiles.md#try-the-rules).
+3. **Validate structured policies.** Remove duplicate or unknown rules.
+   Use `:drop` or a fixed replacement for non-string fields. Check derived
+   child policies and the shared depth limit. Context matching now uses
+   the same options for text and structured values.
+4. **Review identifier rules.** The IBAN recognizer checks national layouts
+   against SWIFT registry release 103 as well as checksums. Selected
+   12-digit cards now match. Check custom operators on adjacent numbers.
+5. Keep the existing 0.3.0 optional dependency versions and verified
+   Efficient assets. Elixir 1.17 remains the minimum.
+
+## Logging security notice
+
+Earlier helpers could expose sensitive keys, character lists, numbers,
+opaque terms and credential fields. A dry run could supply unredacted
+request parameters to the logger. Review affected log destinations and
+previously retained data.
+
+Logger and active Phoenix Plug modes reject dry runs. Use
+`Obscura.Structured.analyze/2` for previews. Omit data on a Logger error.
+Known credential fields are replaced in full by default. Include
+`:req_headers` explicitly to protect request headers. Review any `:keep`
+rules and configure application-specific secrets. See the
+[logging guide](docs/logger-and-plug.md#credential-fields).
+
+## Release verification
+
+The [release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
+tracks comparisons with 0.3.0 and any outstanding release blockers.
+See the [compatibility policy](docs/public-api-stability.md#deprecation-and-migration)
+for the transition requirements.
 
 # Obscura 0.3.0
 

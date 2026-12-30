@@ -102,6 +102,12 @@ repetition, environment, and artifact evidence is in
 
 ## Release evaluation
 
+The [0.4.0 release comparison](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
+pairs all four profiles with v0.3.0 on the same 2,648 development documents.
+It reports the effect of omitting the profile separately. The full-label
+metrics include unsupported annotations, so compare them only within this
+replay. The authoritative benchmark matrix above remains unchanged.
+
 The [v0.3.0 readiness assessment](https://github.com/hfiguera/obscura/tree/main/eval/release_candidate)
 compares v0.2.0 and PR #50 main on all four stable profiles. It measures
 default redaction and exact matches on a fresh synthetic English sample

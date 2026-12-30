@@ -6,11 +6,13 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from statistics import median
 
 HERE = Path(__file__).resolve().parent
 AUDIT = HERE.parent / "generalization"
 RECORD = HERE / "v0.3.0.json"
-CURRENT = HERE / "v0.3.0-candidate.json"
+PREVIOUS = HERE / "v0.3.0-candidate.json"
+CURRENT = HERE / "v0.4.0.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
@@ -185,8 +187,78 @@ def followup(record, folder, package=None):
     return report
 
 
+def paired_release(record, package):
+    """Check the paired 0.4.0 comparison independently of the historical audit."""
+    pins = record["evidence"]
+    require(set(pins) == {"PROTOCOL.md", "score.py", "default.exs", "results.json", "verification.json"},
+            "Incomplete release evidence")
+    folder = HERE / "rc040"
+    for name, digest in pins.items():
+        verify_file(folder / name, digest)
+    results = json.loads((folder / "results.json").read_bytes())
+    checks = json.loads((folder / "verification.json").read_bytes())
+    require(record["release"] == "v0.4.0" and
+            results["baseline"] == record["baseline"] == "8e7c8631410cd1401cf1af2da69f37b35a1b204f" and
+            record["candidate"] == results["candidate"] == checks["candidate"] and
+            re.fullmatch(r"[0-9a-f]{40}", record["candidate"]), "Revision mismatch")
+    digest = record["package_sha256"]
+    require(digest == checks["package_sha256"] and re.fullmatch(r"[0-9a-f]{64}", digest),
+            "Invalid package pin")
+    if package is not None:
+        verify_file(package, digest)
+
+    require(set(results["profiles"]) == set(checks["privacy"]) == PROFILES,
+            "Incomplete profile matrix")
+    blockers, signals = set(), set()
+    consumers = checks["consumers"]
+    require(set(consumers) == {"1.17.3", "1.20.5"} and
+            all(c["package_sha256"] == digest for c in consumers.values()), "Consumer archive mismatch")
+    for consumer in consumers.values():
+        if not all(consumer[key] is True for key in ("prod_compile", "cli", "efficient_offline")):
+            blockers.add("clean_consumer")
+    default = results["omitted_profile"]
+    require(default["documents"] == 2648 and default["after"] == results["profiles"]["fast"]["after"],
+            "Default differs from Fast")
+    if default["lost_bytes"] or default["lost_exact"]:
+        blockers.add("default/loss")
+    if checks["supplied"] != 108 or checks["callback_isolation"] != 11008:
+        blockers.add("operator_isolation")
+    if checks["differential_cases"] != 24576 or checks["differential_regressions"] != 0:
+        blockers.add("privacy_controls")
+    for profile, row in results["profiles"].items():
+        require(row["documents"] == 2648 and row["controls"]["documents"] == 320 and
+                row["before"]["annotations"] == row["after"]["annotations"] == 8933,
+                "Incomplete comparison")
+        if checks["privacy"][profile] != {"operator_passed": 779, "holdout_passed": 352,
+                                         "holdout_regressions": 0}:
+            blockers.add(f"privacy/{profile}")
+        for sample in (row, row["controls"]):
+            if sample["lost_bytes"] or sample["lost_exact"]:
+                blockers.add(f"{profile}/loss")
+        if row["controls"]["new_negative_hits"]:
+            signals.add(f"{profile}/negative")
+        if row["after"]["f1"] < row["before"]["f1"]:
+            signals.add(f"{profile}/f1")
+        timing = row["timing"]
+        before, after = (timing[side]["p95"] for side in ("before", "after"))
+        require(len(before) == len(after) == 2 and min(before + after) > 0 and
+                timing["corpus"] == "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+                "Invalid timing evidence")
+        change = 100 * (median(after) / median(before) - 1)
+        require(round(change, 2) == timing["p95_change_percent"], "Latency mismatch")
+        if change > 10:
+            signals.add(f"{profile}/latency")
+
+    report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
+                      REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
+    report.update(package_verified=package is not None, baseline=record["baseline"])
+    return report
+
+
 def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
+    if type(record["policy"]) is int and record["policy"] == 3:
+        return paired_release(record, package)
     if type(record["policy"]) is int and record["policy"] == 2:
         return followup(record, folder, package)
     require(package is None, "Historical review has no package pin")

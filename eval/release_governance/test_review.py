@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from review import AUDIT, CURRENT, HERE, RECORD, assess, evidence, followup, review
+from review import AUDIT, PREVIOUS, HERE, RECORD, assess, evidence, followup, review
 
 
 class ReviewTest(unittest.TestCase):
@@ -132,7 +132,7 @@ class ReviewTest(unittest.TestCase):
             self.assess()
 
     def test_advisories_preserve_the_historical_findings_without_delaying_release(self):
-        report = review()
+        report = review(PREVIOUS)
         self.assertEqual(report["prior_candidate"], review(RECORD)["candidate"])
         self.assertEqual(report["frozen_audit"], "hold")
         self.assertEqual(report["resolved"], ["hybrid-context", "ipv4-period"])
@@ -156,18 +156,18 @@ class ReviewTest(unittest.TestCase):
             lambda r: r["findings"][0].update(classification="review"),
             lambda r: r["findings"][0].update(acceptance={}),
         ):
-            record = json.loads(CURRENT.read_bytes())
+            record = json.loads(PREVIOUS.read_bytes())
             mutation(record)
             with self.assertRaises(ValueError):
                 followup(record, AUDIT)
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            review(package=RECORD)
+            review(PREVIOUS, package=RECORD)
 
     def test_each_mandatory_check_must_be_present_and_pass(self):
         for key in ("test_suite", "stable_api", "deterministic_fixtures",
                     "operator_isolation", "clean_consumer"):
             with self.subTest(check=key):
-                record = json.loads(CURRENT.read_bytes())
+                record = json.loads(PREVIOUS.read_bytes())
                 record["required_checks"][key] = "fail"
                 report = followup(record, AUDIT)
                 self.assertEqual(report["status"], "blocked")
@@ -177,7 +177,7 @@ class ReviewTest(unittest.TestCase):
                     followup(record, AUDIT)
 
     def test_independent_disclosure_cannot_be_waived_or_listed_as_an_advisory(self):
-        record = json.loads(CURRENT.read_bytes())
+        record = json.loads(PREVIOUS.read_bytes())
         finding = dict(id="independent-disclosure", classification="block", checks=[],
                        impact="Visible data", rationale="Confirmed in separate testing",
                        owner="Privacy maintainers", next="Fix and retest")
@@ -199,7 +199,7 @@ class ReviewTest(unittest.TestCase):
             path = Path(tmp) / "decision.json"
             package = Path(tmp) / "example.tar"
             package.write_bytes(b"test artifact")
-            record = json.loads(CURRENT.read_bytes())
+            record = json.loads(PREVIOUS.read_bytes())
             record["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
             path.write_text(json.dumps(record))
             args = ["--gate", "--record", path]
