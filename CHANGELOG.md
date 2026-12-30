@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Detect [IBANs](docs/recognizers.md#ibans) in prose across all 89 national
+  formats in SWIFT registry release 103. All profiles check the country
+  layout and checksum. Values with a valid checksum but an invalid national
+  layout are now rejected.
+
 - Speed up structured redaction and token restoration for wide lists,
   keyword lists and maps with many matches. Preserve item paths, duplicate
   keyword keys, token assignment order and first-error behavior.

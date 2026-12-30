@@ -10,6 +10,7 @@ defmodule Obscura.Eval.DetectionErrorAnalysis do
   alias Obscura.Conflict
   alias Obscura.Eval.{EntityMapping, Metrics, RedactionCoverage}
   alias Obscura.Profile.Runtime
+  alias Obscura.Recognizer
   alias Obscura.Validator.{IBAN, Luhn}
 
   @entities [:unknown | Enum.uniq(Enum.map(EntityMapping.rows(), & &1.obscura_entity))]
@@ -193,7 +194,7 @@ defmodule Obscura.Eval.DetectionErrorAnalysis do
   end
 
   defp rejected?(:iban, value) do
-    Regex.match?(~r/\A(?:DE|GB|FR|NL)[0-9A-Za-z ]{12,34}\z/i, value) and not IBAN.valid?(value)
+    Recognizer.IBAN.candidate?(value) and not IBAN.valid?(value)
   end
 
   defp rejected?(_, _), do: false

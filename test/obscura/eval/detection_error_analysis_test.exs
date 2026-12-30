@@ -38,14 +38,18 @@ defmodule Obscura.Eval.DetectionErrorAnalysisTest do
       span(:credit_card, 0, 16),
       span(:credit_card, 17, 20),
       span(:iban, 21, 43),
-      span(:iban, 44, 66)
+      span(:iban, 44, 66),
+      span(:iban, 67, 91),
+      span(:iban, 92, 98)
     ]
 
-    text = "4111111111111112 123 GB00WEST12345698765432 ZZ00WEST12345698765432"
+    text =
+      "4111111111111112 123 GB00WEST12345698765432 ZZ00WEST12345698765432 ES0021000418450200051332 ES0012"
+
     report = score(text, gold, [], [])
     assert report.per_entity.credit_card.evidence.validator_rejected.exposed == 1
     assert report.per_entity.credit_card.gap_shapes.short_code.exposed == 1
-    assert report.per_entity.iban.evidence.validator_rejected.exposed == 1
+    assert report.per_entity.iban.evidence.validator_rejected.exposed == 2
   end
 
   test "flags collapsed source labels without publishing arbitrary source metadata" do

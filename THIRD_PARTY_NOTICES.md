@@ -49,3 +49,10 @@ separate checkpoint-redistribution question. See
 The optional native CPU implementation ports spaCy/Thinc inference algorithms.
 Their MIT notices and MurmurHash provenance are included in
 `native/spacy_cpu/THIRD_PARTY_NOTICES.md`. Model weights are not bundled.
+
+## IBAN format data
+
+The national lengths and character classes in `priv/obscura/iban_formats.csv`
+were derived from [SWIFT’s ISO 13616 IBAN Registry, release 103 (September 2026)](https://www.swift.com/sites/default/files/files/iban-registry_4.pdf).
+SWIFT is the [registration authority for ISO 13616](https://www.swift.com/standards/data-standards/iban-international-bank-account-number).
+The original publication remains the property of SWIFT.
