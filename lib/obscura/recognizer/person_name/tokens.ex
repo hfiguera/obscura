@@ -7,11 +7,16 @@ defmodule Obscura.Recognizer.PersonName.Tokens do
 
   # Keep punctuation as context and identifiers as indivisible tokens.
   # Normalization is only for comparison. All spans index the input binary.
-  @token ~r/[\p{Lu}\p{Lt}]\.(?!\p{L})|[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*|[^\s*\\]/u
+  @token ~r"""
+  (?i:#{Obscura.Recognizer.Title.honorific_pattern()})
+  | [\p{Lu}\p{Lt}]\.(?!\p{L})
+  | [\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*
+  | [^\s*\\]
+  """ux
   @capital ~r/\A[\p{Lu}\p{Lt}][\p{L}\p{M}'’-]+\z/u
   @initial ~r/\A[\p{Lu}\p{Lt}]\.?\z/u
   @particles ~w(al bin da das de del della den der di dos du la le van von)
-  @stop ~w(i'm now well so please yes no dr mr mrs ms miss and or but for with from at in on is was the to as i we my your his her their not who when where while because then he she they it you this that there)
+  @stop ~w(i'm now well so please yes no and or but for with from at in on is was the to as i we my your his her their not who when where while because then he she they it you this that there)
   @labels ~w(email phone mobile fax address password passcode passport pin username ssn dob website credentials)
   @placeholders ~w(unknown anonymous unavailable none null redacted)
   @non_person ~w(support resources account department team)
@@ -52,7 +57,7 @@ defmodule Obscura.Recognizer.PersonName.Tokens do
 
   defp normalize(raw) do
     word = String.downcase(raw, :ascii)
-    if String.contains?(word, "’"), do: String.replace(word, "’", "'"), else: word
+    if :binary.last(word) in [?s, ?m], do: String.replace(word, "’", "'"), else: word
   end
 
   defp possessive_size(raw) do

@@ -168,6 +168,13 @@ defmodule Obscura.Recognizer.PersonTokensTest do
              Obscura.analyze("His name is Alex Bank Smith.", @opts)
   end
 
+  test "a full-name field keeps undotted prefixes and separates verified titles" do
+    for prefix <- ["Full name: ", "- Full Name: ", "**Full Name:** "] do
+      assert {:ok, [%{text: "Dr Maya Chen"}]} = Obscura.analyze(prefix <> "Dr Maya Chen", @opts)
+      assert {:ok, [%{text: "Maya Chen"}]} = Obscura.analyze(prefix <> "Dr. Maya Chen", @opts)
+    end
+  end
+
   test "titles, multiple introductions and arbitrary suffix bytes keep independent spans" do
     text = "My name is Dr. Maya Chen, her name is Léa Roy and everyone calls me Mia."
     assert {:ok, spans} = Obscura.analyze(text, @opts)
