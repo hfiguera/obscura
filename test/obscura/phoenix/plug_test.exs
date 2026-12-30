@@ -87,6 +87,55 @@ defmodule Obscura.Phoenix.PlugTest do
     assert conn.assigns.obscura_redacted.req_headers["x-contact"] == "[EMAIL]"
   end
 
+  test "masks credential headers and nested params in assign and replace modes" do
+    headers =
+      ~w(authorization proxy-authorization cookie set-cookie x-api-key x-auth-token x-csrf-token)
+
+    request = conn(:post, "/", %{"account" => %{"refreshToken" => "opaque-marker"}})
+
+    request = %{
+      request
+      | req_headers: [{"x-trace-id", "trace"} | Enum.map(headers, &{&1, "opaque-marker"})]
+    }
+
+    opts = [fields: [:params, :req_headers], entities: [:email]]
+    assigned = ObscuraPlug.call(request, ObscuraPlug.init(opts))
+    assert assigned.params == request.params
+    assert assigned.req_headers == request.req_headers
+    safe = assigned.assigns.obscura_redacted
+    assert safe.params == %{"account" => %{"refreshToken" => "[REDACTED]"}}
+    assert safe.req_headers["x-trace-id"] == "trace"
+    for header <- headers, do: assert(safe.req_headers[header] == "[REDACTED]")
+
+    replaced = ObscuraPlug.call(request, [mode: :replace] ++ opts)
+    assert replaced.params == safe.params
+    assert Map.new(replaced.req_headers) == safe.req_headers
+    refute inspect(replaced.req_headers) =~ "opaque-marker"
+  end
+
+  test "mixed-case header names retain their spelling and exact overrides" do
+    request = %{
+      conn(:get, "/")
+      | req_headers: [
+          {"Cookie", "opaque-marker"},
+          {"X-Api-Key", "opaque-marker"},
+          {"x-api-key", "sample"}
+        ]
+    }
+
+    conn =
+      ObscuraPlug.call(request,
+        fields: [:req_headers],
+        field_policies: %{
+          "Cookie" => :drop,
+          "x-api-key" => {:replace, "custom"}
+        }
+      )
+
+    assert conn.assigns.obscura_redacted.req_headers ==
+             %{"X-Api-Key" => "[REDACTED]", "x-api-key" => "custom"}
+  end
+
   test "active modes reject dry runs before assigning or replacing request data" do
     request = conn(:post, "/", %{email: "jane@example.com"})
 

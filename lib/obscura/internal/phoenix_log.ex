@@ -124,7 +124,7 @@ defmodule Obscura.Internal.PhoenixLog do
          redaction_opts <-
            opts
            |> Keyword.put(:profile, :fast)
-           |> Keyword.put(:telemetry, false)
+           |> LogSafety.redaction_options()
            |> Keyword.put(:include_text, false)
            |> Keyword.put(:traverse_structs, false)
            |> Keyword.put(:skip_protocol, true),

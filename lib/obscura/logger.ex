@@ -2,7 +2,8 @@ defmodule Obscura.Logger do
   @moduledoc """
   Logger-safe helpers for redacting terms before applications log them.
 
-  Binary values follow the configured structured redaction policy. A bounded
+  Known credential fields are replaced in full by default, independently of
+  the selected entities. Explicit field policies take precedence. A bounded
   second pass checks keys and non-binary values before inspection. Dry runs
   are rejected. On error, omit the data from the log.
   """
@@ -47,7 +48,7 @@ defmodule Obscura.Logger do
   def redact_term(term, opts \\ []) when is_list(opts) do
     with :ok <- validate_options(opts),
          {:ok, result} <-
-           Obscura.Structured.redact(term, Keyword.put_new(opts, :telemetry, false)) do
+           Obscura.Structured.redact(term, LogSafety.redaction_options(opts)) do
       sanitize(result.data)
     end
   end

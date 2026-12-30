@@ -120,6 +120,23 @@ defmodule Obscura.Phoenix.LoggerTest do
     refute log =~ "secret-marker"
   end
 
+  test "rechecks assigned credentials even when Phoenix keeps their parent" do
+    Application.put_env(:phoenix, :filter_parameters, {:keep, ["profile"]})
+    profile = %{"clientSecret" => "assigned-marker", access_token: "token-marker", locale: "en"}
+
+    conn =
+      conn(:post, "/users", %{}) |> assign(:obscura_redacted, %{params: %{"profile" => profile}})
+
+    log = capture_log(fn -> emit_router_dispatch(conn) end)
+
+    assert log =~
+             inspect(%{"clientSecret" => "[REDACTED]", access_token: "[REDACTED]", locale: "en"})
+
+    refute log =~ "assigned-marker"
+    refute log =~ "token-marker"
+    assert conn.assigns.obscura_redacted.params["profile"] == profile
+  end
+
   test "fails closed when the redacted assign is missing" do
     conn = conn(:post, "/users", %{"email" => "jane@example.com"})
 
