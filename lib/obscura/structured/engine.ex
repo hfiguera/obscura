@@ -398,6 +398,8 @@ defmodule Obscura.Structured.Engine do
       :allow_list,
       :context,
       :context_window,
+      :context_prefix_count,
+      :context_policies,
       :context_boost,
       :detect_language,
       :language_detector,

@@ -13,6 +13,7 @@ defmodule Obscura.Recognizer.NER.OutputAwareCascade do
 
   alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.NER
+  alias Obscura.Recognizer.NER.ClinicalAdmission
 
   @open_class_entities [:person, :organization, :location]
   @triggers [:never, :missing, :missing_or_uncertain, :always]
@@ -30,13 +31,15 @@ defmodule Obscura.Recognizer.NER.OutputAwareCascade do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     with {:ok, config} <- validate_opts(opts),
-         {:ok, primary_results} <- NER.analyze(text, config.primary_opts),
+         {:ok, primary_results} <-
+           NER.analyze(text, ClinicalAdmission.primary_options(config.primary_opts, opts)),
          decision <- decision(primary_results, config),
          {:ok, secondary_results} <- maybe_run_secondary(text, decision, config),
          accepted_secondary <- accept_secondary(text, primary_results, secondary_results, config),
          results <- merge_results(primary_results, accepted_secondary, decision),
          :ok <- notify(config.observer, event(decision, secondary_results, accepted_secondary)) do
-      {:ok, results}
+      # Classify after the cascade decision so it sees the original model output.
+      {:ok, ClinicalAdmission.finalize_cascade(results, text, opts)}
     end
   end
 

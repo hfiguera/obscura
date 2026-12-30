@@ -19,7 +19,9 @@ coverage with PR #53 and the original release allowance. The
 [IPv4 comparison](ipv4.md) measures sentence boundaries against PR #56
 and replays the affected documents from PR #55. The
 [hybrid disclosure review](hybrid-disclosures.md) examines the four
-remaining cases and measures what location operators can read.
+remaining cases and measures what location operators can read. The
+[clinical admission review](clinical-admissions.md) follows up on the
+hospital disclosure and tests which operators can read provider names.
 
 ## Findings on the PR #44 baseline
 
