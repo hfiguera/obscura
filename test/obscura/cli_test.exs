@@ -5,17 +5,18 @@ defmodule Obscura.CLITest do
 
   test "detect output is value-safe by default" do
     assert {:ok, output} =
-             CLI.detect("Email ana@example.com", profile: :regex_only, telemetry: false)
+             CLI.detect("Email ana@example.com", telemetry: false)
 
     assert [%{entity: "email"} = result] = output.results
     refute Map.has_key?(result, :text)
     assert output.status == "ok"
+    assert output.profile == "fast"
   end
 
   test "detect output can include text only when explicit" do
     assert {:ok, output} =
              CLI.detect("Email ana@example.com",
-               profile: :regex_only,
+               profile: :fast,
                include_text: true,
                telemetry: false
              )
@@ -25,8 +26,9 @@ defmodule Obscura.CLITest do
 
   test "redact returns redacted text without exposing source values in item metadata" do
     assert {:ok, output} =
-             CLI.redact("Email ana@example.com", profile: :regex_only, telemetry: false)
+             CLI.redact("Email ana@example.com", telemetry: false)
 
+    assert output.profile == "fast"
     assert output.text == "Email [EMAIL]"
     assert [%{entity: "email", replacement: "[EMAIL]"}] = output.items
   end

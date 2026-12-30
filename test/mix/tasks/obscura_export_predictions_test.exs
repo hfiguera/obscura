@@ -24,8 +24,6 @@ defmodule Mix.Tasks.ObscuraExportPredictionsTest do
     Mix.Task.rerun("obscura.export.predictions", [
       "--dataset",
       "synth_dataset_v2",
-      "--profile",
-      "regex_only",
       "--limit",
       "1",
       "--out",

@@ -15,7 +15,6 @@ defmodule Obscura.Context do
   """
   @spec enhance([Obscura.Analyzer.Result.t()], String.t(), Obscura.Analyzer.Options.t()) ::
           [Obscura.Analyzer.Result.t()]
-  def enhance(results, _text, %{context: [], profile: :regex_only}), do: results
   def enhance([], _text, _options), do: []
 
   def enhance(results, text, options) do

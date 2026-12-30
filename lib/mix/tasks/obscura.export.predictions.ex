@@ -39,7 +39,7 @@ defmodule Mix.Tasks.Obscura.Export.Predictions do
 
     profile =
       parsed
-      |> Keyword.get(:profile, "regex_only")
+      |> Keyword.get(:profile, Atom.to_string(Obscura.Profile.default()))
       |> profile!()
 
     [

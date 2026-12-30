@@ -8,7 +8,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     assert {:ok, [result]} =
              Obscura.analyze("Please call me at (96) 627-277",
                entities: [:phone],
-               profile: :regex_only
+               profile: :fast
              )
 
     assert result.entity == :phone
@@ -31,7 +31,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
       assert {:ok, [result]} =
                Obscura.analyze("Call #{phone}",
                  entities: [:phone],
-                 profile: :regex_only
+                 profile: :fast
                )
 
       assert result.entity == :phone
@@ -105,7 +105,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
 
     baseline_results =
       Enum.map(examples, fn {text, expected} ->
-        {:ok, results} = Obscura.analyze(text, entities: [:phone], profile: :regex_only)
+        {:ok, results} = Obscura.analyze(text, entities: [:phone], profile: :fast)
         {expected, Enum.map(results, & &1.text)}
       end)
 
@@ -114,7 +114,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
         {:ok, results} =
           Obscura.analyze(text,
             entities: [:phone],
-            profile: :regex_only,
+            profile: :fast,
             phone_parser: Obscura.Recognizer.Phone.ExPhoneNumberValidator
           )
 
@@ -125,8 +125,8 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     baseline_found = Enum.flat_map(baseline_results, fn {_expected, found} -> found end)
     parser_found = Enum.flat_map(parser_results, fn {_expected, found} -> found end)
 
-    assert exact_match_count(baseline_results) == 3
-    assert baseline_found -- expected == ["(20) 7123 4567", "4155550132"]
+    assert exact_match_count(baseline_results) == 7
+    assert baseline_found -- expected == []
     assert exact_match_count(parser_results) == 10
     assert parser_found == expected
   end
@@ -135,7 +135,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     assert {:ok, []} =
              Obscura.analyze("Reference 2026-06-07 is not a phone number.",
                entities: [:phone],
-               profile: :regex_only,
+               profile: :fast,
                phone_parser: Obscura.Recognizer.Phone.ExPhoneNumberValidator
              )
   end
@@ -214,14 +214,14 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     assert {:ok, []} =
              Obscura.analyze("Reference 09-7625400 should not be accepted without context.",
                entities: [:phone],
-               profile: :regex_only,
+               profile: :fast,
                phone_validator: validator
              )
 
     assert {:ok, [plus_prefixed]} =
              Obscura.analyze("Reference +55 11 98456 5666 is international.",
                entities: [:phone],
-               profile: :regex_only,
+               profile: :fast,
                phone_validator: validator
              )
 
@@ -230,18 +230,16 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     assert {:ok, [contextual]} =
              Obscura.analyze("My telephone number is 09-7625400.",
                entities: [:phone],
-               profile: :regex_only,
+               profile: :fast,
                phone_validator: validator
              )
 
     assert contextual.metadata.phone_parser_acceptance == :context
 
-    assert {:ok, []} =
-             Obscura.analyze("Call 123-456-7890.",
-               entities: [:phone],
-               profile: :regex_only,
-               phone_validator: validator
-             )
+    for number <- ["123-456-7890", "123 456 7890", "123.456.7890"] do
+      assert {:ok, []} =
+               Obscura.analyze("Call #{number}.", entities: [:phone], phone_validator: validator)
+    end
   end
 
   test "domain recognizer preserves generated posted-photo URL domain spans" do
@@ -250,7 +248,7 @@ defmodule Obscura.Recognizer.DeterministicPlusTest do
     assert {:ok, results} =
              Obscura.analyze(text,
                entities: [:domain],
-               profile: :regex_only
+               profile: :fast
              )
 
     assert [result] = results

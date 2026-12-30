@@ -12,7 +12,7 @@ defmodule Obscura.Eval.Report do
   """
   @spec build(keyword()) :: map()
   def build(opts) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     metrics = Keyword.fetch!(opts, :metrics)
     dataset = Keyword.fetch!(opts, :dataset)
     adapter = Keyword.get(opts, :adapter, "unknown")

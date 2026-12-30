@@ -33,7 +33,7 @@ defmodule Obscura.Fixtures.AnalyzerFixtureSchemaTest do
     assert counts.email == {5, 3}
     assert counts.credit_card == {8, 5}
     assert counts.us_ssn == {6, 6}
-    assert counts.phone == {6, 4}
+    assert counts.phone == {7, 4}
     assert counts.ip_address == {6, 4}
     assert counts.iban == {5, 4}
 

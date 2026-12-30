@@ -5,13 +5,13 @@ defmodule Obscura.Eval.ReportTest do
   alias Obscura.Eval.Report
 
   test "builds report with required top-level fields" do
-    metrics = Metrics.score([], [], :regex_only)
+    metrics = Metrics.score([], [], :fast)
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",
@@ -46,7 +46,7 @@ defmodule Obscura.Eval.ReportTest do
     end
 
     assert report.phase == "phase_0"
-    assert report.profile == "regex_only"
+    assert report.profile == "fast"
     assert is_binary(report.dependencies["obscura"])
     assert is_binary(report.dependencies["mix_lock_sha256"])
     assert {:ok, _timestamp, 0} = DateTime.from_iso8601(report.timestamp)
@@ -59,13 +59,13 @@ defmodule Obscura.Eval.ReportTest do
 
     json_path = Path.join(tmp_dir, "report.json")
     md_path = Path.join(tmp_dir, "report.md")
-    metrics = Metrics.score([], [], :regex_only)
+    metrics = Metrics.score([], [], :fast)
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",
@@ -89,14 +89,14 @@ defmodule Obscura.Eval.ReportTest do
       Metrics.score(
         [%{entity: :email, byte_start: 0, byte_end: 16, value: "jane@example.com"}],
         [],
-        :regex_only
+        :fast
       )
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",
@@ -123,14 +123,14 @@ defmodule Obscura.Eval.ReportTest do
       Metrics.score(
         [%{entity: :email, byte_start: 0, byte_end: 16, value: "jane@example.com"}],
         [%{entity: :phone, byte_start: 0, byte_end: 16, text: "jane@example.com"}],
-        :regex_only
+        :fast
       )
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",
@@ -251,14 +251,14 @@ defmodule Obscura.Eval.ReportTest do
             latency_ms: 1.0
           }
         ],
-        :regex_only
+        :fast
       )
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",
@@ -303,13 +303,13 @@ defmodule Obscura.Eval.ReportTest do
   end
 
   test "markdown includes template split metadata" do
-    metrics = Metrics.score([], [], :regex_only)
+    metrics = Metrics.score([], [], :fast)
 
     report =
       Report.build(
         run_id: "test",
         adapter: "Adapter",
-        profile: :regex_only,
+        profile: :fast,
         dataset: %{
           name: "fixtures",
           source: "fixtures",

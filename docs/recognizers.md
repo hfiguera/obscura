@@ -10,10 +10,48 @@ To add a detector, choose the simplest option that fits your data.
 
 ## Built-In Recognizers
 
-The default rules cover identifiers like emails and phone numbers.
-In 0.3.0, all four stable profiles add context rules for dates, times,
+The default `:fast` profile detects identifiers like emails and phone
+numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
+
+## Names in context
+
+The four stable profiles use the same token parser for people in prose.
+It looks at nearby words and punctuation on both sides of a candidate.
+Evidence can come from an introduction, a full-name field, a family
+relationship, a speech verb or a direct question. For example, it finds
+`Lena` in `Lena, could I speak to your manager?` and both names in
+`Nora Lee whispered to Jean-Luc.` The `:fast` profile replaces
+`My name is Maya Chen and my email is maya@example.org.` with
+`My name is [REDACTED] and my email is [EMAIL].`
+
+The parser works on the original UTF-8 text. It accepts capitalized words,
+initials, apostrophes, hyphens and particles such as `de la` and `van der`.
+The cue determines whether a single name is enough. For example,
+`My name is Ada` can match, while `Follow up with` needs at least two
+parts. Each candidate can contain up to six tokens within 512 bytes.
+Initials and particles need a following name. An explicit introduction
+can disambiguate a surname. For example, `My name is Jordan Bank.`
+matches `Jordan Bank`, while `Follow up with Jordan Bank.` needs more
+evidence.
+
+A single surname can wrap onto the next line. The original line break
+stays in the span. After a complete name, two capitalized words followed
+by a field delimiter can start a separate field. In
+`My name is Maya Chen Next Appointment: Monday.`, the person operator
+receives only `Maya Chen`. This heuristic can also split a long name
+followed by a colon. Honorifics, bylines and postal contact blocks
+retain separate layout rules.
+
+These English cues have limits. A bare `Name:` label can refer to a product
+or company, so it does not trigger this parser. Business suffixes and
+placeholders can rule out a candidate, including some genuine surnames.
+Lowercase names, scripts without letter case and long names can be missed
+or only partly covered. Use field policies for known name fields.
+Model-backed profiles can also find names outside these contexts.
+
+## Bylines
 
 The byline rules choose one label per match. For example, “by North Ridge
 Bank” uses the `:organization` operator and “by Jordan Banks” uses the
@@ -157,8 +195,7 @@ Labels, separators between fields and adjacent credentials stay outside
 the phone operator's input.
 
 These are format checks. They do not verify that a phone number is
-assigned or dialable. The new rules leave the `:regex_only` profile and
-caller-supplied validators unchanged.
+assigned or dialable. A caller-supplied validator can reject a candidate.
 
 ## Optional Phone Parser
 

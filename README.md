@@ -69,13 +69,14 @@ complete results. See [replacement options](docs/operators.md).
 
 ## Choose a profile
 
-With no profile, Obscura checks for email addresses, phone numbers, credit
-cards, US Social Security numbers, IBANs, IP addresses, URLs and domains.
-Pass `profile: :fast` to add rules for dates, addresses and names in context.
+Obscura uses `:fast` by default. It detects common identifiers and uses
+surrounding words to recognize names, dates, addresses and other details.
+It needs no model. To limit detection, pass an explicit list such as
+`entities: [:email, :phone]`.
 
 | Profile | Choose it when you need | Setup |
 | --- | --- | --- |
-| `:fast` | Rule-based detection | None |
+| `:fast` (default) | Rule-based detection | None |
 | `:efficient` | English names and locations on CPU | [Native executable and model](docs/efficient.md) |
 | `:balanced` | Names, locations and organizations in prose | [One local model](docs/hybrid-setup.md) |
 | `:accurate` | A second check for missed locations | [Two local models](docs/hybrid-setup.md) |

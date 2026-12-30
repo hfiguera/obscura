@@ -295,7 +295,7 @@ defmodule Obscura.Recognizer.NER do
         backend: backend(Keyword.get(opts, :serving)),
         result_count: result_count(result),
         entities: Keyword.get(opts, :entities, LabelMap.known_entities()),
-        profile: Keyword.get(opts, :profile, :regex_only)
+        profile: Keyword.get(opts, :profile, Obscura.Profile.default())
       }
     )
   end

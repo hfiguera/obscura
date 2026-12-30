@@ -148,10 +148,26 @@ defmodule Obscura.PublicAPIContractTest do
     assert String.starts_with?(replacement, "$obscura$v1$hash$sha256$secure$")
   end
 
+  test "omitting the profile uses fast for single, batch and structured input" do
+    text = "My name is Maya Chen and my email is maya@example.org."
+    expected = "My name is [REDACTED] and my email is [EMAIL]."
+
+    assert {:ok, explicit} = Obscura.analyze(text, profile: :fast)
+    assert Enum.map(explicit, & &1.entity) == [:person, :email]
+    assert {:ok, ^explicit} = Obscura.analyze(text)
+    assert {:ok, [^explicit, []]} = Obscura.analyze_many([text, "No matches"])
+    assert {:ok, %{text: ^expected}} = Obscura.redact(text)
+    assert {:ok, %{data: %{notes: [^expected]}}} = Obscura.redact(%{notes: [text]})
+
+    assert {:ok, %{text: "My name is Maya Chen and my email is [EMAIL]."}} =
+             Obscura.redact(text, entities: [:email])
+  end
+
   test "stable option defaults remain documented and observable" do
     assert {:ok, options} = AnalyzerOptions.new([])
-    assert options.requested_profile == :regex_only
-    assert options.profile == :regex_only
+    assert options.requested_profile == :fast
+    assert options.profile == :deterministic_plus
+    assert options.entities == Obscura.Eval.Profile.supported_entities(:fast)
     assert options.language == :en
     assert options.score_threshold == 0.0
     refute options.explain

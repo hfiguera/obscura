@@ -272,7 +272,7 @@ Core stable options and defaults are:
 
 | Option | Type | Default |
 | --- | --- | --- |
-| `:profile` | stable alias, experimental alias, implementation atom, or prepared runtime | `:regex_only` compatibility default |
+| `:profile` | stable alias, experimental alias, implementation atom, or prepared runtime | `:fast` |
 | `:entities` | list of atoms | profile-supported entities |
 | `:language` | supported atom/string | `:en` |
 | `:score_threshold` | number from 0 through 1 | `0.0` |

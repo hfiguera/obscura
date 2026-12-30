@@ -28,7 +28,7 @@ mk = fn id, text, value, tags ->
       }
     ],
     should_match: true,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:obscura, :offset, :edge, :email | tags],
     notes: nil,
     metadata: %{}

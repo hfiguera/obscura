@@ -28,7 +28,7 @@ mk = fn id, text, value, tags ->
       }
     ],
     should_match: true,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:presidio, :phone, :core_mvp | tags],
     notes: nil,
     metadata: %{}
@@ -46,7 +46,7 @@ negative = fn id, text, tags ->
     entities: [:phone],
     expected: [],
     should_match: false,
-    profile: :regex_only,
+    profile: :fast,
     tags: [:presidio, :phone, :invalid | tags],
     notes: nil,
     metadata: %{}
@@ -70,12 +70,13 @@ end
     :country_us,
     :context
   ]),
-  mk.("presidio.phone.valid.extension", "office 212-555-0100 ext 55", "212-555-0100", [
+  mk.("presidio.phone.valid.extension", "office 212-555-0100 ext 55", "212-555-0100 ext 55", [
     :country_us,
     :extension_or_context
   ]),
   mk.("presidio.phone.valid.compact", "tel 4155550134", "4155550134", [:country_us]),
-  negative.("presidio.phone.invalid.short", "Call 555-0134", [:too_short]),
+  mk.("presidio.phone.valid.local", "Call 555-0134", "555-0134", [:local]),
+  negative.("presidio.phone.invalid.short", "Order 555-0134", [:missing_context]),
   negative.("presidio.phone.invalid.long", "Call 202-555-0188123", [:too_long]),
   negative.("presidio.phone.invalid.letters", "Call 202-ABC-0188", [:letters]),
   negative.("presidio.phone.invalid.fake", "Call 000-000-0000", [:invalid_number])

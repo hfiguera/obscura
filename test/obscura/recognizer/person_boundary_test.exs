@@ -17,6 +17,8 @@ defmodule Obscura.Recognizer.PersonBoundaryTest do
   end
 
   @prefixes [
+    "My name is ",
+    "Their name is ",
     "Follow up with ",
     "assistant to ",
     "partner's name ",
@@ -145,6 +147,57 @@ defmodule Obscura.Recognizer.PersonBoundaryTest do
       assert masked.text == prefix <> "[PERSON]" <> gap <> email
       assert_received {:read, :person, ^name}
       refute_received {:read, _, _}
+    end
+  end
+
+  test "new adjacent field labels stay outside the person callback and model span" do
+    prefix = "My name is "
+    name = "Maya Chen"
+
+    for label <- ["Order ID", "Next Appointment", "Delivery Window", "Reservation Code"],
+        delimiter <- [": ", " = ", "："] do
+      field = " " <> label <> delimiter <> "Monday."
+      text = prefix <> name <> field
+
+      serving =
+        FakeServing.new([
+          %{
+            label: "PER",
+            start: byte_size(prefix),
+            end: byte_size(prefix <> name <> " " <> label),
+            score: 0.99,
+            offset_unit: :byte
+          }
+        ])
+
+      for profile <- [[profile: :fast], [profile: :balanced, serving: serving]] do
+        opts = [entities: [:person], operators: %{person: reader()}]
+        assert {:ok, result} = Obscura.redact(text, profile ++ opts)
+        assert result.text == prefix <> "[PERSON]" <> field
+        assert_received {:read, :person, ^name}
+        refute_received {:read, _, _}
+      end
+    end
+  end
+
+  test "a form label does not shorten a model prediction ending before it" do
+    name = "Dr. Ella Perry"
+    prefix = "Full Name: "
+
+    serving =
+      FakeServing.new([
+        %{
+          label: "PER",
+          start: byte_size(prefix),
+          end: byte_size(prefix <> name),
+          score: 0.99,
+          offset_unit: :byte
+        }
+      ])
+
+    for field <- ["", "\nDate of Birth: 1990-07-01", " Delivery Window: Monday"] do
+      opts = [profile: :balanced, serving: serving, entities: [:person], score_threshold: 0.9]
+      assert {:ok, [%{text: ^name}]} = Obscura.analyze(prefix <> name <> field, opts)
     end
   end
 

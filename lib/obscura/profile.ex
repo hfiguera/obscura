@@ -69,11 +69,14 @@ defmodule Obscura.Profile do
           benchmark_ids: [String.t()]
         }
 
+  @doc false
+  @spec default() :: stable_name()
+  def default, do: :fast
+
   @stable_names [:fast, :efficient, :balanced, :accurate]
   @experimental_names [:hybrid_gliner_urchade, :openmed_pii, :spacy_cpu]
 
   @advanced_profiles [
-    :regex_only,
     :context,
     :llm_safe,
     :deterministic_plus,

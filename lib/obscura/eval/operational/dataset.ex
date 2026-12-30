@@ -31,7 +31,7 @@ defmodule Obscura.Eval.Operational.Dataset do
          {:ok, loaded} <-
            PresidioResearchLoader.load(
              dataset: dataset,
-             profile: Keyword.get(opts, :profile, :regex_only),
+             profile: Keyword.get(opts, :profile, Obscura.Profile.default()),
              invalid_span: :drop_sample,
              template_split: split,
              template_train_ratio: ratio

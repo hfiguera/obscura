@@ -4,6 +4,19 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- **Breaking change** — The API and CLI now use `:fast` by default.
+  The former identifier-only profile has been removed. Remove its name
+  from configuration or select `:fast`. Review newly detected names,
+  dates, addresses and local phone numbers. Use [entity filters](docs/profiles.md#supported-entities)
+  to restrict which types can trigger replacements and callbacks.
+- Prevent a rejected full phone number from matching again as a local
+  suffix when a custom parser or validator is configured.
+- Recognize names in prose with a shared token parser across the four
+  stable profiles. Introductions, dialogue, family relationships and
+  nearby verbs can identify names with initials, particles or wrapped
+  surnames. Keep adjacent compound field labels out of person callbacks.
+  Review person operators, stored offsets and pattern metadata when
+  upgrading.
 - Honor `:context_match`, `:context_suffix_count` and `:context_min_score`
   when analyzing or redacting strings in structured data. These options
   now affect matches and validation just as they do for standalone text.

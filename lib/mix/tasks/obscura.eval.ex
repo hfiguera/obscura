@@ -137,7 +137,10 @@ defmodule Mix.Tasks.Obscura.Eval do
     [
       dataset: parsed |> Keyword.get(:dataset) |> to_existing_dataset(),
       entities: parsed |> Keyword.get(:entities) |> to_entities(),
-      profile: parsed |> Keyword.get(:profile, "regex_only") |> to_existing_profile(),
+      profile:
+        parsed
+        |> Keyword.get(:profile, Atom.to_string(Obscura.Profile.default()))
+        |> to_existing_profile(),
       profiles: parsed |> Keyword.get(:profiles) |> to_existing_profiles(),
       limit: Keyword.get(parsed, :limit, 25),
       smoke: Keyword.get(parsed, :smoke, false),

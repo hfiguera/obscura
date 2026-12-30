@@ -143,7 +143,7 @@ defmodule Obscura.Recognizer.AttributionTest do
   end
 
   test "profiles without organization support keep their explicit error" do
-    opts = [profile: :regex_only, entities: [:organization], recognizers: [:default]]
+    opts = [profile: :context, entities: [:organization], recognizers: [:default]]
 
     assert {:error, {:unsupported_entities, [:organization]}} =
              Obscura.analyze("by Atlas Bank", opts)

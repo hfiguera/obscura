@@ -20,6 +20,7 @@ defmodule Mix.Tasks.ObscuraDetectTest do
     assert_receive {:mix_shell, :info, [json]}
     assert {:ok, decoded} = Jason.decode(json)
     assert decoded["status"] == "ok"
+    assert decoded["profile"] == "fast"
     assert [%{"entity" => "email"} = result] = decoded["results"]
     refute Map.has_key?(result, "text")
   end

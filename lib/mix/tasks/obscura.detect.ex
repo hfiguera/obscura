@@ -36,7 +36,7 @@ defmodule Mix.Tasks.Obscura.Detect do
 
     if invalid != [], do: Mix.raise("Invalid options.")
 
-    opts = Keyword.update(parsed, :profile, :regex_only, &CLI.profile!/1)
+    opts = Keyword.update(parsed, :profile, Obscura.Profile.default(), &CLI.profile!/1)
 
     {opts, List.first(remaining)}
   end

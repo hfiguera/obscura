@@ -165,7 +165,7 @@ defmodule Obscura.SpacyNative.Score do
     {:ok, loaded} =
       PresidioResearchLoader.load(
         dataset: dataset,
-        profile: :regex_only,
+        profile: :fast,
         invalid_span: :drop_sample,
         template_split: split,
         template_train_ratio: 0.7
@@ -205,7 +205,7 @@ defmodule Obscura.SpacyNative.Score do
 
   defp summarize(rows, mode, repetition, entities, out, dataset) do
     metrics =
-      Metrics.score_results(rows, :regex_only, supported_entities: entities, iou_threshold: 0.9)
+      Metrics.score_results(rows, :fast, supported_entities: entities, iou_threshold: 0.9)
 
     strict = %{
       true_positives: metrics.true_positives,

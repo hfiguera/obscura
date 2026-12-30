@@ -13,14 +13,12 @@ defmodule Obscura.Eval.PredictionExport do
   alias Obscura.Fixtures.ObscuraAnalyzerAdapter
   alias Obscura.Telemetry
 
-  @default_out "eval/predictions/obscura_regex_only.jsonl"
-
   @doc """
   Runs prediction export and returns export metadata plus JSONL lines.
   """
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
-    profile = Keyword.get(opts, :profile, :regex_only)
+    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
     limit = Keyword.get(opts, :limit, 25)
 
     with {:ok, dataset} <- PresidioResearchLoader.load(profile: profile),
@@ -42,9 +40,8 @@ defmodule Obscura.Eval.PredictionExport do
   """
   @spec write(keyword()) :: :ok | {:error, term()}
   def write(opts \\ []) do
-    out = Keyword.get(opts, :out, @default_out)
-
     with {:ok, export} <- run(opts),
+         out = Keyword.get(opts, :out, "eval/predictions/obscura_#{export.profile}.jsonl"),
          :ok <- File.mkdir_p(Path.dirname(out)) do
       emit(opts, export)
       File.write(out, Enum.map(export.lines, &[&1, ?\n]))

@@ -21,7 +21,7 @@ defmodule Obscura.Eval.ComparisonProtocol do
          {:ok, loaded} <-
            PresidioResearchLoader.load(
              dataset: dataset,
-             profile: :regex_only,
+             profile: :fast,
              invalid_span: :drop_sample,
              template_split: selection.split,
              template_train_ratio: selection.train_ratio
@@ -77,7 +77,7 @@ defmodule Obscura.Eval.ComparisonProtocol do
          :ok <- validate_ordered_rows(rows, selection),
          {:ok, results} <- build_results(rows, loaded.samples, selection),
          metrics <-
-           Metrics.score_results(results, :regex_only,
+           Metrics.score_results(results, :fast,
              supported_entities: entity_atoms(selection),
              iou_threshold: get_in(selection, ["scoring", "iou_threshold"])
            ),
@@ -239,7 +239,7 @@ defmodule Obscura.Eval.ComparisonProtocol do
     with {:ok, loaded} <-
            PresidioResearchLoader.load(
              dataset: dataset,
-             profile: :regex_only,
+             profile: :fast,
              invalid_span: :drop_sample,
              template_split: split_atom!(split),
              template_train_ratio: ratio

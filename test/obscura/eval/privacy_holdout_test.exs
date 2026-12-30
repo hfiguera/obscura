@@ -37,7 +37,7 @@ defmodule Obscura.Eval.PrivacyHoldoutTest do
 
   test "a missing recognizer fails without including the inputs or replacements" do
     records = Cases.generate(712)
-    failures = PrivacyHoldout.run(:regex_only, records)
+    failures = PrivacyHoldout.run(:context, records)
     assert Enum.any?(failures, &(:independent in &1.failures))
     assert Enum.any?(failures, &(:address in &1.failures))
     json = Jason.encode!(failures)

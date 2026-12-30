@@ -170,7 +170,7 @@ defmodule Obscura.Eval.RealModelSmoke do
       model: ModelSpec.metadata(serving.model_spec),
       limitations: [
         "Report compares real #{ModelSpec.hf_id(serving.model_spec.model)} only for person, organization, and location.",
-        "Regex-only and Phase 4 fake NER reports remain separate baselines.",
+        "Deterministic and Phase 4 fake NER reports remain separate baselines.",
         "Exact-span scoring is strict and may penalize tokenizer span differences."
       ],
       opts: []

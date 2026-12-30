@@ -4,7 +4,8 @@ defmodule Obscura.Eval.PredictionExportTest do
   alias Obscura.Eval.PredictionExport
 
   test "exports Presidio-compatible JSONL without raw text or detected values" do
-    assert {:ok, export} = PredictionExport.run(profile: :regex_only, limit: 1, telemetry: false)
+    assert {:ok, export} = PredictionExport.run(limit: 1, telemetry: false)
+    assert export.profile == :fast
 
     assert export.sample_count == 1
     assert [line] = export.lines

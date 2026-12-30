@@ -17,7 +17,6 @@ defmodule Obscura.Eval.Profile do
     descriptor.supported_entities
   end
 
-  def supported_entities(:regex_only), do: EntityMapping.phase_0_supported_entities()
   def supported_entities(:context), do: EntityMapping.phase_0_supported_entities()
   def supported_entities(:llm_safe), do: EntityMapping.phase_0_supported_entities()
 
@@ -119,7 +118,6 @@ defmodule Obscura.Eval.Profile do
   def from_string("openmed_pii"), do: {:ok, :openmed_pii}
   def from_string("spacy_cpu"), do: {:ok, :spacy_cpu}
   def from_string("efficient"), do: {:ok, :efficient}
-  def from_string("regex_only"), do: {:ok, :regex_only}
   def from_string("context"), do: {:ok, :context}
   def from_string("llm_safe"), do: {:ok, :llm_safe}
   def from_string("deterministic_plus"), do: {:ok, :deterministic_plus}

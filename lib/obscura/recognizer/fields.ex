@@ -4,7 +4,7 @@ defmodule Obscura.Recognizer.Fields do
   alias Obscura.Recognizer.Email
   alias Obscura.Recognizer.Postal
 
-  @field ~S"""
+  @contact ~S"""
   (?i:
     (?:phone|mobile|fax|tel|telephone|office|contact)(?:\h+(?:number|phone|email))?
     | e-?mail(?:\h+address)?
@@ -12,9 +12,21 @@ defmodule Obscura.Recognizer.Fields do
   )\h*[:=：]
   """
 
+  @extra ~S"""
+  (?i:
+      (?:first|last|full)\h+name|(?:account|user)\h+(?:id|number)|(?:api|secret)\h+key|date\h+of\h+birth
+    | dob|ssn|password|passcode|passport|pin|username|credentials
+  )\h*[:=：]
+  """
+  @field "(?:#{@contact}|#{@extra})"
   @label ~r/\A#{@field}/ux
   @honorific ~r/\A#{Obscura.Recognizer.Title.honorific_pattern()}\s+\z/iu
-  @person_gap ~r/\A(?:\h*\R\s*|\h+)(?:(#{@field})\h*)?/ux
+  # A pair of capitalized label words after a complete name can also
+  # introduce a field. Keep this out of the unconditional field grammar
+  # so that "Alex Bank Smith:" remains a possible speaker.
+  @compound "\\p{Lu}[\\p{L}\\p{M}-]*\\h+(?!#{@field})\\p{Lu}[\\p{L}\\p{M}-]*\\h*[:=：]"
+  @compound_label ~r/\A#{@compound}/ux
+  @person_gap ~r/\A(?:\h*\R\s*|\h+)(?:(?:(#{@contact})|(#{@extra}|#{@compound}))\h*)?/ux
 
   def person_field_pattern, do: @field
 
@@ -26,9 +38,13 @@ defmodule Obscura.Recognizer.Fields do
     end
   end
 
-  def person_boundary?(text, start, emails) do
-    Map.has_key?(emails, start) or
-      Regex.match?(@label, binary_part(text, start, byte_size(text) - start))
+  def person_boundary?(text, start, emails, complete \\ false) do
+    Map.has_key?(emails, start) or person_label?(text, start, complete)
+  end
+
+  def person_label?(text, start, complete \\ false) do
+    tail = binary_part(text, start, byte_size(text) - start)
+    Regex.match?(@label, tail) or (complete and Regex.match?(@compound_label, tail))
   end
 
   # Resolve before entity filtering and conflict resolution. A model may
@@ -56,8 +72,9 @@ defmodule Obscura.Recognizer.Fields do
           tail = binary_part(text, name.byte_end, byte_size(text) - name.byte_end),
           [{0, gap} | label] <- [Regex.run(@person_gap, tail, return: :index)],
           start = name.byte_end + gap,
-          label != [] or Map.has_key?(emails, start),
-          do: {name, Map.get(emails, start, start)}
+          email_end = Map.get(emails, start, start),
+          label != [] or email_end > start,
+          do: {name, email_end, email_end > start or contact_label?(label)}
 
     Enum.flat_map(results, fn
       %{recognizer: :ner, entity: :person} = model -> isolate_person(model, boundaries, text)
@@ -65,13 +82,20 @@ defmodule Obscura.Recognizer.Fields do
     end)
   end
 
+  # The first capture is the contact field, the second is a form label.
+  defp contact_label?([{offset, _} | _]), do: offset >= 0
+  defp contact_label?([]), do: false
+
+  # Contact records separate a verified title from the name. A generic
+  # form label only bounds the right edge. It cannot establish ownership
+  # of a prefix when the prediction already ends before the label.
   defp isolate_person(model, boundaries, text) do
-    case Enum.find(boundaries, fn {name, stop} ->
+    case Enum.find(boundaries, fn {name, stop, contact?} ->
            model.byte_start < stop and
-             (model.byte_end > name.byte_end or includes_title?(model, name, text))
+             (model.byte_end > name.byte_end or (contact? and includes_title?(model, name, text)))
          end) do
       nil -> [model]
-      {name, stop} -> separate_person(model, name, stop, text)
+      {name, stop, _} -> separate_person(model, name, stop, text)
     end
   end
 

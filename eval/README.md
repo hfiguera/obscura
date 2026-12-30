@@ -38,6 +38,10 @@ or incomplete evidence.
 
 Current metrics and regression policy are in `docs/benchmark-status.md`.
 
+The [person recognizer comparison](person_names/README.md) measures
+exact person matches and changes to protected bytes across the four stable
+profiles, including the default `:fast` profile.
+
 ## End-to-end redaction coverage
 
 The [coverage benchmark](redaction_coverage/README.md) runs `Obscura.redact/2`
