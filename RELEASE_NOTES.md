@@ -56,4 +56,4 @@ on your own hardware before setting a latency budget.
 
 See the [changelog](https://github.com/hfiguera/obscura/blob/main/CHANGELOG.md) for the detailed changes and
 [release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
-for evidence and open decisions.
+for the test results and release advisories.
