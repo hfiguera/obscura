@@ -193,6 +193,35 @@ defmodule Obscura.Profile.ClinicalAdmissionTest do
     end
   end
 
+  test "redaction forwards the caller's context policy and prefix limit before any operator reads" do
+    prefix = "She was admitted to "
+    name = "Willow Hospital"
+    text = prefix <> name <> "."
+
+    for profile <- [:balanced, :accurate] do
+      opts = [operators: readers()] ++ options(profile, prefix, name)
+
+      assert {:ok, %{data: %{note: "She was admitted to [CARE]."}}} =
+               Obscura.redact(%{note: text}, opts)
+
+      assert_received {:read, :organization, ^name}
+
+      for restriction <- [
+            [context_policies: %{organization: %{require_context_below: 0.999}}],
+            [context_prefix_count: 1]
+          ] do
+        restricted = Keyword.merge(opts, restriction)
+        assert {:ok, []} = Obscura.analyze(text, restricted)
+        assert {:ok, %{text: ^text, items: []}} = Obscura.redact(text, restricted)
+
+        assert {:ok, %{data: %{note: ^text}, items: []}} =
+                 Obscura.redact(%{note: text}, restricted)
+
+        refute_received {:read, _, _}
+      end
+    end
+  end
+
   test "only the provider name enters the organization vault" do
     prefix = "Foi internada no "
     name = "Hospital Santa Cruz"
