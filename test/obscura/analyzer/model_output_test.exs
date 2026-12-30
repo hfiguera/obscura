@@ -234,6 +234,23 @@ defmodule Obscura.Analyzer.ModelOutputTest do
     assert credit_card.metadata.model_structured_validation == :passed
   end
 
+  test "model card validation shares the digit count, separators and checksum rules" do
+    opts = [label_map: :openmed_pii_bigmed_large, validate_structured_model_entities: true]
+
+    for {text, count} <- [
+          {"5018 0000 0009", 1},
+          {"060400000000", 1},
+          {"5018 0000 0008", 0},
+          {"4111ABCD111111111111", 0},
+          {"4111111111111111110", 1},
+          {"123", 0}
+        ] do
+      output = %{label: "credit_debit_card", start: 0, end: byte_size(text), score: 0.99}
+      assert {:ok, results} = ModelOutput.normalize(text, [output], opts)
+      assert length(results) == count
+    end
+  end
+
   test "expands partial model spans to token boundaries by default" do
     text = "Rachel works in Paris."
 

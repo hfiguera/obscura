@@ -52,6 +52,13 @@ defmodule Obscura.Eval.DetectionErrorAnalysisTest do
     assert report.per_entity.iban.evidence.validator_rejected.exposed == 2
   end
 
+  test "distinguishes invalid short card checksums from valid but ambiguous numbers" do
+    gold = [span(:credit_card, 0, 12), span(:credit_card, 13, 25)]
+    report = score("501800000008 060400000000", gold, [], [])
+    assert report.per_entity.credit_card.evidence.validator_rejected.exposed == 1
+    assert report.per_entity.credit_card.gap_shapes.invalid_luhn.exposed == 1
+  end
+
   test "flags collapsed source labels without publishing arbitrary source metadata" do
     gold = [
       Map.put(span(:credit_card, 0, 3), :source_entity, "cvv"),

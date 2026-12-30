@@ -8,7 +8,7 @@ defmodule Obscura.Validator.Luhn do
   """
   @spec valid?(String.t()) :: boolean()
   def valid?(digits) when is_binary(digits) do
-    Regex.match?(~r/^\d+$/, digits) and checksum_valid?(digits)
+    Regex.match?(~r/\A[0-9]+\z/, digits) and checksum_valid?(digits)
   end
 
   def valid?(_digits), do: false

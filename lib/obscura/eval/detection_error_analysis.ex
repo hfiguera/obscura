@@ -11,7 +11,7 @@ defmodule Obscura.Eval.DetectionErrorAnalysis do
   alias Obscura.Eval.{EntityMapping, Metrics, RedactionCoverage}
   alias Obscura.Profile.Runtime
   alias Obscura.Recognizer
-  alias Obscura.Validator.{IBAN, Luhn}
+  alias Obscura.Validator.{CreditCard, IBAN}
 
   @entities [:unknown | Enum.uniq(Enum.map(EntityMapping.rows(), & &1.obscura_entity))]
   @model_entities [:location, :organization, :person]
@@ -189,8 +189,7 @@ defmodule Obscura.Eval.DetectionErrorAnalysis do
   end
 
   defp rejected?(:credit_card, value) do
-    Regex.match?(~r/\A(?:[0-9][ -]?){13,19}\z/, value) and
-      not Luhn.valid?(String.replace(value, [" ", "-"], ""))
+    CreditCard.candidate?(value) and not CreditCard.valid?(value)
   end
 
   defp rejected?(:iban, value) do

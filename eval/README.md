@@ -4,6 +4,9 @@ Obscura separates dependency-light correctness, governed product benchmarks,
 optional real-model validation, and external Python comparisons. Only reports
 promoted by `eval/authoritative/manifest.json` are current product evidence.
 
+The [payment card comparison](credit_card/README.md) separates Luhn-valid
+numbers, invalid checksums and security codes in the frozen datasets.
+
 See the [IBAN comparison](iban/README.md) for registry verification,
 country coverage and per-profile regressions against the previous detector.
 

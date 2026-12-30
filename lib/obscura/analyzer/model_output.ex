@@ -7,6 +7,7 @@ defmodule Obscura.Analyzer.ModelOutput do
   alias Obscura.Analyzer.Result
   alias Obscura.NLP.Artifacts
   alias Obscura.Recognizer.NER.LabelMap
+  alias Obscura.Validator.CreditCard
 
   @type output :: %{
           required(:label) => String.t(),
@@ -365,8 +366,7 @@ defmodule Obscura.Analyzer.ModelOutput do
   end
 
   defp valid_structured_value?(:credit_card, value) do
-    digits = only_digits(value)
-    byte_size(digits) in 13..19 and luhn_valid?(digits)
+    CreditCard.valid?(value)
   end
 
   defp valid_structured_value?(:url, value) do
@@ -388,31 +388,6 @@ defmodule Obscura.Analyzer.ModelOutput do
   end
 
   defp only_digits(value), do: String.replace(value, ~r/\D/, "")
-
-  defp luhn_valid?(digits) do
-    digits
-    |> String.graphemes()
-    |> Enum.reverse()
-    |> Stream.with_index()
-    |> Enum.reduce(0, fn {digit, index}, acc ->
-      acc + luhn_digit_value(String.to_integer(digit), index)
-    end)
-    |> rem(10)
-    |> then(&(&1 == 0))
-  end
-
-  defp luhn_digit_value(value, index) do
-    if rem(index, 2) == 1 do
-      normalized_luhn_double(value)
-    else
-      value
-    end
-  end
-
-  defp normalized_luhn_double(value) do
-    doubled = value * 2
-    if doubled > 9, do: doubled - 9, else: doubled
-  end
 
   defp offsets(text, output, opts) do
     with {:ok, start_offset} <- fetch_offset(output, :start),
