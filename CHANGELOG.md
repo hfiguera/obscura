@@ -2,6 +2,12 @@
 
 All notable changes to Obscura are documented in this file.
 
+## Unreleased
+
+- Honor `:context_match`, `:context_suffix_count` and `:context_min_score`
+  when analyzing or redacting strings in structured data. These options
+  now affect matches and validation just as they do for standalone text.
+
 ## 0.3.0
 
 See the [release notes](RELEASE_NOTES.md) for the upgrade checklist.

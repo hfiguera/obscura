@@ -7,6 +7,7 @@ defmodule Obscura.Structured.Engine do
   alias Obscura.Anonymizer.Error
   alias Obscura.Anonymizer.Operator
   alias Obscura.Input
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Structured.Item
   alias Obscura.Structured.Path
   alias Obscura.Structured.Result
@@ -122,7 +123,7 @@ defmodule Obscura.Structured.Engine do
   end
 
   defp validate_operator_options(opts) do
-    with {:ok, _operators} <- Anonymizer.validate_options(anonymizer_opts(opts)) do
+    with {:ok, _operators} <- Anonymizer.validate_options(RedactionOptions.anonymizer(opts)) do
       validate_field_operator_configs(opts[:field_policies], operator_validation_context(opts))
     end
   end
@@ -223,9 +224,10 @@ defmodule Obscura.Structured.Engine do
   end
 
   defp redact_leaf(value, path, opts) do
-    anonymize_opts = anonymizer_opts(opts)
+    analyze_opts = opts |> RedactionOptions.analyzer() |> Keyword.put_new(:telemetry, false)
+    anonymize_opts = RedactionOptions.anonymizer(opts)
 
-    with {:ok, result} <- Anonymizer.Engine.redact(value, analyzer_opts(opts), anonymize_opts) do
+    with {:ok, result} <- Anonymizer.Engine.redact(value, analyze_opts, anonymize_opts) do
       items = Enum.map(result.items, &structured_item(path, &1))
       {:ok, maybe_replace(value, result.text, opts), items}
     end
@@ -379,65 +381,6 @@ defmodule Obscura.Structured.Engine do
       replacement: replacement,
       metadata: metadata
     }
-  end
-
-  defp analyzer_opts(opts) do
-    opts
-    |> Keyword.take([
-      :entities,
-      :profile,
-      :profile_runtime,
-      :language,
-      :score_threshold,
-      :explain,
-      :include_text,
-      :conflict_strategy,
-      :recognizers,
-      :built_ins,
-      :deny_lists,
-      :allow_list,
-      :context,
-      :context_window,
-      :context_prefix_count,
-      :context_policies,
-      :context_boost,
-      :detect_language,
-      :language_detector,
-      :ner,
-      :serving,
-      :servings,
-      :primary_serving,
-      :location_serving,
-      :privacy_filter_serving,
-      :batch_size,
-      :recognizer_timeout,
-      :parallel_recognizers,
-      :phone_parser,
-      :phone_validator,
-      :phone_regions,
-      :nlp_artifacts,
-      :nlp_engine,
-      :nlp_engine_opts,
-      :telemetry
-    ])
-    |> Keyword.put_new(:telemetry, false)
-  end
-
-  defp anonymizer_opts(opts) do
-    opts
-    |> Keyword.take([
-      :operators,
-      :conflict_strategy,
-      :merge_whitespace,
-      :telemetry,
-      :vault,
-      :token_prefix,
-      :token_suffix,
-      :token_separator,
-      :token_width,
-      :token_case,
-      :token_strategy
-    ])
   end
 
   defp maybe_replace(original, replacement, opts) do

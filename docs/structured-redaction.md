@@ -25,6 +25,10 @@ result.data
 Read `result.items` to locate changes. Each item includes the path, entity,
 operator and byte offsets relative to its own string.
 
+Each scanned string uses the same [context options](context-enhancement.md)
+as standalone text. Context words must appear in that string. A map key
+or a neighboring list item cannot supply context for a match.
+
 ## Tuples
 
 Tuples pass through unchanged. Convert them before redaction if their

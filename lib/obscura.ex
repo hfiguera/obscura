@@ -27,6 +27,7 @@ defmodule Obscura do
 
   alias Obscura.Analyzer
   alias Obscura.Anonymizer
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Rehydrator
   alias Obscura.Structured
 
@@ -140,89 +141,11 @@ defmodule Obscura do
   def redact(input, opts \\ [])
 
   def redact(input, opts) when is_binary(input) and is_list(opts) do
-    analyze_opts =
-      Keyword.take(opts, [
-        :entities,
-        :profile,
-        :profile_runtime,
-        :language,
-        :score_threshold,
-        :explain,
-        :include_text,
-        :conflict_strategy,
-        :recognizers,
-        :built_ins,
-        :deny_lists,
-        :allow_list,
-        :context,
-        :context_window,
-        :context_prefix_count,
-        :context_suffix_count,
-        :context_boost,
-        :context_min_score,
-        :context_match,
-        :context_policies,
-        :detect_language,
-        :language_detector,
-        :ner,
-        :serving,
-        :servings,
-        :primary_serving,
-        :location_serving,
-        :privacy_filter_serving,
-        :batch_size,
-        :recognizer_timeout,
-        :parallel_recognizers,
-        :phone_parser,
-        :phone_validator,
-        :phone_regions,
-        :nlp_artifacts,
-        :nlp_engine,
-        :nlp_engine_opts,
-        :telemetry
-      ])
-
-    anonymize_opts =
-      Keyword.drop(opts, [
-        :entities,
-        :profile,
-        :profile_runtime,
-        :language,
-        :score_threshold,
-        :explain,
-        :include_text,
-        :recognizers,
-        :built_ins,
-        :deny_lists,
-        :allow_list,
-        :context,
-        :context_window,
-        :context_prefix_count,
-        :context_suffix_count,
-        :context_boost,
-        :context_min_score,
-        :context_match,
-        :context_policies,
-        :detect_language,
-        :language_detector,
-        :ner,
-        :serving,
-        :servings,
-        :primary_serving,
-        :location_serving,
-        :privacy_filter_serving,
-        :batch_size,
-        :recognizer_timeout,
-        :parallel_recognizers,
-        :phone_parser,
-        :phone_validator,
-        :phone_regions,
-        :nlp_artifacts,
-        :nlp_engine,
-        :nlp_engine_opts
-      ])
-
-    Anonymizer.Engine.redact(input, analyze_opts, anonymize_opts)
+    Anonymizer.Engine.redact(
+      input,
+      RedactionOptions.analyzer(opts),
+      RedactionOptions.anonymizer(opts)
+    )
   end
 
   def redact(input, opts) when is_list(opts) do
