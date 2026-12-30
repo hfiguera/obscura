@@ -18,7 +18,7 @@ project's `mix.exs` (Elixir 1.17 or later).
 ```elixir
 defp deps do
   [
-    {:obscura, "~> 0.2.0"}
+    {:obscura, "~> 0.3.0"}
   ]
 end
 ```
@@ -31,10 +31,10 @@ mix deps.get
 iex -S mix
 ```
 
-This installs the published 0.2.x release. The repository's main branch
-includes changes since that release. Use the
-[versioned API reference](https://hexdocs.pm/obscura/0.2.0/Obscura.html)
-when working with 0.2.0.
+This guide targets 0.3.0. Until that version is available on Hex, use
+`~> 0.2.0` with the [0.2.0 documentation](https://hexdocs.pm/obscura/0.2.0/Obscura.html).
+Upgrading an existing application? Check the [release notes](RELEASE_NOTES.md)
+for changes to redaction and optional model dependencies.
 
 ## Redact a map
 

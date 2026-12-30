@@ -11,7 +11,7 @@ To add a detector, choose the simplest option that fits your data.
 ## Built-In Recognizers
 
 The default rules cover identifiers like emails and phone numbers.
-On main, all four stable profiles add context rules for dates, times,
+In 0.3.0, all four stable profiles add context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 

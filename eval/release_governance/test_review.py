@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -5,7 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from review import AUDIT, HERE, RECORD, assess, evidence, review
+from review import AUDIT, CURRENT, HERE, RECORD, assess, evidence, followup, review
 
 
 class ReviewTest(unittest.TestCase):
@@ -25,8 +26,8 @@ class ReviewTest(unittest.TestCase):
             checks=item["checks"].copy(),
         )
 
-    def test_original_hold_and_current_decision_are_distinct(self):
-        report = review()
+    def test_historical_record_reproduces_the_original_review(self):
+        report = review(RECORD)
         self.assertEqual(report["frozen_audit"], "hold")
         self.assertEqual(len(self.sample["failed_checks"]), 8)
         self.assertEqual(report["status"], "review_required")
@@ -109,7 +110,7 @@ class ReviewTest(unittest.TestCase):
             self.assess()
         with TemporaryDirectory() as tmp:
             with self.assertRaises(FileNotFoundError):
-                review(folder=Path(tmp))
+                review(RECORD, folder=Path(tmp))
         self.record["evidence"]["results.json"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
             evidence(self.record, AUDIT)
@@ -130,14 +131,87 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unclassified"):
             self.assess()
 
-    def test_ci_validates_evidence_while_release_gate_stays_closed(self):
+    def test_advisories_preserve_the_historical_findings_without_delaying_release(self):
+        report = review()
+        self.assertEqual(report["prior_candidate"], review(RECORD)["candidate"])
+        self.assertEqual(report["frozen_audit"], "hold")
+        self.assertEqual(report["resolved"], ["hybrid-context", "ipv4-period"])
+        self.assertEqual(report["findings"], dict(
+            block=[], advisory=["partial-address-precision", "balanced-latency",
+                                "outside-label-growth"]))
+        self.assertEqual(report["status"], "eligible")
+        self.assertFalse(report["package_verified"])
+
+    def test_followup_rejects_incomplete_or_changed_evidence(self):
+        for mutation in (
+            lambda r: r.update(prior_candidate="stale"),
+            lambda r: r.update(prior_sha256="0" * 64),
+            lambda r: r["resolved"].pop("ipv4-period"),
+            lambda r: r["resolved"]["hybrid-context"].pop("clinical-admissions.md"),
+            lambda r: r["resolved"]["ipv4-period"].update({"ipv4.md": "0" * 64}),
+            lambda r: r["findings"].pop(),
+            lambda r: r["findings"][0]["checks"].append("balanced/latency"),
+            lambda r: r["findings"][0]["checks"].append("privacy/fast"),
+            lambda r: r["findings"][0].update(owner=""),
+            lambda r: r["findings"][0].update(classification="review"),
+            lambda r: r["findings"][0].update(acceptance={}),
+        ):
+            record = json.loads(CURRENT.read_bytes())
+            mutation(record)
+            with self.assertRaises(ValueError):
+                followup(record, AUDIT)
+        with self.assertRaisesRegex(ValueError, "Evidence changed"):
+            review(package=RECORD)
+
+    def test_each_mandatory_check_must_be_present_and_pass(self):
+        for key in ("test_suite", "stable_api", "deterministic_fixtures",
+                    "operator_isolation", "clean_consumer"):
+            with self.subTest(check=key):
+                record = json.loads(CURRENT.read_bytes())
+                record["required_checks"][key] = "fail"
+                report = followup(record, AUDIT)
+                self.assertEqual(report["status"], "blocked")
+                self.assertEqual(report["findings"]["block"], [key])
+                del record["required_checks"][key]
+                with self.assertRaisesRegex(ValueError, "required check"):
+                    followup(record, AUDIT)
+
+    def test_independent_disclosure_cannot_be_waived_or_listed_as_an_advisory(self):
+        record = json.loads(CURRENT.read_bytes())
+        finding = dict(id="independent-disclosure", classification="block", checks=[],
+                       impact="Visible data", rationale="Confirmed in separate testing",
+                       owner="Privacy maintainers", next="Fix and retest")
+        record["findings"].append(finding)
+        self.assertEqual(followup(record, AUDIT)["status"], "blocked")
+        finding["classification"] = "advisory"
+        with self.assertRaisesRegex(ValueError, "Missing finding checks"):
+            followup(record, AUDIT)
+
+    def test_gate_requires_a_matching_package_and_passing_checks(self):
         def run(*args):
             return subprocess.run([sys.executable, "-B", HERE / "review.py", *args],
                                   capture_output=True, check=False)
 
         self.assertEqual(run().returncode, 0)
-        self.assertEqual(run("--gate").returncode, 1)
         self.assertEqual(run("--record", HERE / "absent.json").returncode, 2)
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "decision.json"
+            package = Path(tmp) / "example.tar"
+            package.write_bytes(b"test artifact")
+            record = json.loads(CURRENT.read_bytes())
+            record["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+            path.write_text(json.dumps(record))
+            args = ["--gate", "--record", path]
+            self.assertEqual(run(*args).returncode, 1)
+            result = run(*args, "--package", package)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(json.loads(result.stdout)["package_verified"])
+            record["required_checks"]["clean_consumer"] = "fail"
+            path.write_text(json.dumps(record))
+            self.assertEqual(run(*args, "--package", package).returncode, 1)
+            package.write_bytes(b"different artifact")
+            self.assertEqual(run(*args, "--package", package).returncode, 2)
 
 
 if __name__ == "__main__":

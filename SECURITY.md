@@ -7,14 +7,9 @@ Do not open a public issue for an undisclosed vulnerability.
 
 ## Supported Versions
 
-Obscura is an early release. Only the latest `0.1.x` release receives security
-fixes. Unreleased development snapshots and older releases are not supported
-after a replacement is available.
-
-| Version | Security support |
-| --- | --- |
-| Latest `0.1.x` | Supported |
-| Older or unreleased revisions | Not supported |
+Only the latest published stable release receives security fixes. A release
+candidate or a change on `main` does not replace the supported release.
+Support moves from 0.2.0 to 0.3.0 when 0.3.0 is published.
 
 ## Private Reporting
 

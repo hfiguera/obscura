@@ -1,6 +1,6 @@
 %{
   baseline_version: 1,
-  release_line: "0.2.x",
+  release_line: "0.3.x",
   stable: %{
     Obscura => %{
       functions: [
@@ -41,6 +41,7 @@
         :source_entity,
         :recognizer,
         :explanation,
+        :coverage,
         :metadata
       ]
     },

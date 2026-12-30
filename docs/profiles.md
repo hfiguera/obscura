@@ -28,14 +28,14 @@ iex> result.text
 | Scope | Values for `entities:` |
 | --- | --- |
 | Default and all four stable profiles | `:email`, `:phone`, `:credit_card`, `:us_ssn`, `:iban`, `:ip_address`, `:url`, `:domain` |
-| Additional rules in the four stable profiles on main | `:date_time`, `:street_address`, `:title`, `:person`, `:location`, `:organization` |
+| Additional rules in the four stable profiles in 0.3.0 | `:date_time`, `:street_address`, `:title`, `:person`, `:location`, `:organization` |
 
 Use `entities: [:email, :phone]` to limit detection to those types. Leaving
 out `entities:` enables the selected profile's usual set. Selecting a type
 doesn't add a model or enable rules absent from your profile.
 
 A label describes what a match means. It doesn't promise every instance
-will be found. For example, on main, `:fast` can recognize “by North Ridge
+will be found. For example, `:fast` can recognize “by North Ridge
 Bank” from the byline and business suffix. It can miss the same company
 in ordinary prose. Efficient adds a model for people and places only.
 Balanced and Accurate also use a model for organizations.

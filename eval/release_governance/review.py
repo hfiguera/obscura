@@ -10,6 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 AUDIT = HERE.parent / "generalization"
 RECORD = HERE / "v0.3.0.json"
+CURRENT = HERE / "v0.3.0-candidate.json"
+REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
 EVIDENCE = {"manifest.json", "PROTOCOL.md", "README.md", "results.json", "controls.json"}
@@ -92,11 +94,21 @@ def assess(record, manifest, sample, controls):
 
     blockers, checks = signals(sample, controls)
     frozen = "hold" if checks or blockers else "pass"
+    return classify(record, frozen, blockers, checks, REQUIRED)
+
+
+def classify(record, frozen, blockers, checks, required_names):
     required = record["required_checks"]
-    require(set(required) == REQUIRED and set(required.values()) <= {"pass", "fail"},
+    require(set(required) == required_names and set(required.values()) <= {"pass", "fail"},
             "Missing or unknown required check")
     blockers.update(k for k, value in required.items() if value == "fail")
-    decisions = {"block": sorted(blockers), "review": [], "track": [], "accepted": []}
+    historical = record["policy"] == 1
+    decisions = {"block": sorted(blockers)}
+    if historical:
+        # Reproduce the original review without applying its approval process to releases.
+        decisions.update(review=[], track=[], accepted=[])
+    else:
+        decisions["advisory"] = []
     require(isinstance(record["findings"], list), "Expected a list of findings")
     seen, assigned = set(), set()
     for finding in record["findings"]:
@@ -104,7 +116,7 @@ def assess(record, manifest, sample, controls):
         name, kind = finding["id"], finding["classification"]
         require(re.fullmatch("[a-z][a-z0-9-]+", name) and name not in seen, "Invalid or duplicate ID")
         seen.add(name)
-        require(kind in {"block", "review", "track"}, "Unknown classification")
+        require(kind in decisions and kind != "accepted", "Unknown classification")
         keys = finding["checks"]
         require(isinstance(keys, list) and (keys or kind == "block"), "Missing finding checks")
         for key in keys:
@@ -127,30 +139,76 @@ def assess(record, manifest, sample, controls):
     status = "eligible"
     if decisions["block"]:
         status = "blocked"
-    elif decisions["review"]:
+    elif historical and decisions["review"]:
         status = "review_required"
     return {"release": record["release"], "candidate": record["candidate"],
             "frozen_audit": frozen,
             "status": status, "findings": decisions}
 
 
-def review(record_path=RECORD, folder=AUDIT):
+def verify_file(path, digest):
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+            f"Evidence changed: {path.name}")
+
+
+def followup(record, folder, package=None):
+    """Resolve only the replayed disclosures. Keep the original audit intact."""
+    verify_file(RECORD, record["prior_sha256"])
+    prior = review(RECORD, folder)
+    require(record["release"] == prior["release"] and
+            record["prior_candidate"] == prior["candidate"] and
+            re.fullmatch(r"[0-9a-f]{40}", record["candidate"]) and
+            record["candidate"] != prior["candidate"], "Invalid follow-up scope")
+    require(re.fullmatch(r"[0-9a-f]{64}", record["package_sha256"]), "Invalid package pin")
+    if package is not None:
+        verify_file(package, record["package_sha256"])
+
+    fixes = {"ipv4-period": ["ipv4.md"],
+             "hybrid-context": ["hybrid-disclosures.md", "clinical-admissions.md"]}
+    require(set(prior["findings"]["review"]) == set(record["resolved"]) == set(fixes),
+            "Incomplete or unknown remediation")
+    for name, files in fixes.items():
+        pins = record["resolved"][name]
+        require(set(pins) == set(files), "Missing replay evidence")
+        for filename in files:
+            verify_file(REPLAYS / filename, pins[filename])
+
+    # These are comparisons against the immediate parent of each fix,
+    # not additional checks on the original blind sample.
+    checks = {"balanced/latency", "balanced/gretel/precision", "accurate/gretel/precision"}
+    report = classify(record, prior["frozen_audit"], set(prior["findings"]["block"]),
+                      checks, REQUIRED | {"clean_consumer"})
+    report["findings"]["advisory"].extend(prior["findings"]["track"])
+    report["resolved"] = sorted(fixes)
+    report["prior_candidate"] = prior["candidate"]
+    report["package_verified"] = package is not None
+    return report
+
+
+def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
+    if type(record["policy"]) is int and record["policy"] == 2:
+        return followup(record, folder, package)
+    require(package is None, "Historical review has no package pin")
     return assess(record, *evidence(record, folder))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--record", type=Path, default=RECORD)
+    parser.add_argument("--record", type=Path, default=CURRENT)
+    parser.add_argument("--package", type=Path, help="verify the tested Hex tarball")
     parser.add_argument("--audit", type=Path, default=AUDIT)
-    parser.add_argument("--gate", action="store_true", help="also fail for unresolved release risk")
+    parser.add_argument("--gate", action="store_true", help="require eligibility and the candidate tarball")
     args = parser.parse_args()
     try:
-        report = review(args.record, args.audit)
+        report = review(args.record, args.audit, args.package)
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
         print(f"Invalid release evidence or decision ({type(exc).__name__}): {exc}", file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2))
+    if args.gate and report.get("package_verified") is False:
+        print("Candidate gate requires --package with the tested tarball.", file=sys.stderr)
+        return 1
     return int(args.gate and report["status"] != "eligible")
 
 

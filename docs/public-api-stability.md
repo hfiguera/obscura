@@ -1,6 +1,6 @@
 # Public API Stability
 
-This document defines the supported caller contract for the Obscura `0.2.x`
+This document defines the supported caller contract for the Obscura `0.3.x`
 release line. The machine-readable baseline is
 `priv/obscura/public_api.exs`. Contract tests verify that its functions,
 struct fields, behaviours, profiles, operators, and error codes remain
@@ -15,7 +15,7 @@ ExDoc filters internal modules from the published reference.
 
 | Class | Compatibility promise |
 | --- | --- |
-| Stable | Protected by the `0.2.x` compatibility policy and contract tests |
+| Stable | Protected by the `0.3.x` compatibility policy and contract tests |
 | Experimental | Documented for evaluation, but signatures, options, structs, and behavior may change |
 | Internal | Not supported for direct caller use and may change without notice |
 | Deprecated | Still supported during the documented transition period |
@@ -63,7 +63,7 @@ Mix tasks are project tooling rather than application API.
 
 ## Experimental Module Inventory
 
-The following entry points are intentionally outside the `0.2.x` compatibility
+The following entry points are intentionally outside the `0.3.x` compatibility
 promise:
 
 - `Obscura.Tiktoken` and `Obscura.Tiktoken.Encoding`;
@@ -76,7 +76,7 @@ promise:
 ## Stable Profile Contracts
 
 The `:balanced` and `:accurate` names, requirements, behavior, and preparation
-contracts are stable under the `0.2.x` compatibility promise. Their optional
+contracts are stable under the `0.3.x` compatibility promise. Their optional
 third-party model assets are not bundled or licensed by Obscura; stable API
 classification is not a grant of checkpoint rights. In direct correspondence
 on 2026-07-22, LDC confirmed that commercial use of
@@ -136,6 +136,11 @@ changing its fundamental type is breaking. Adding a field is compatible.
 Callers must pattern-match only fields they consume and must not compare
 `Map.from_struct/1` output for exact key equality.
 
+In 0.3.0, `Obscura.Analyzer.Result.coverage` carries a list of additional
+byte ranges requiring irreversible replacement. Pass it through unchanged
+with the rest of each result. The internal representation of a range is
+private. Coverage grants no additional access to callbacks or vaults.
+
 `Obscura.Profile.Runtime` and `Obscura.Stream.Rehydrator` are state-carrying
 values. Callers may pass them back to documented functions but must not mutate
 their implementation fields. Runtime resource and backend metadata contents
@@ -155,7 +160,7 @@ individual keys are stable only when explicitly documented elsewhere.
 - `metadata`.
 
 Its stable codes are recorded in the baseline. New codes may be added.
-Existing codes will not be removed or repurposed in `0.2.x`.
+Existing codes will not be removed or repurposed in `0.3.x`.
 
 `Obscura.Diagnostic` similarly guarantees its documented fields and the codes
 returned by `Obscura.Diagnostic.codes/0`. Diagnostic `code`, component/profile
@@ -434,7 +439,7 @@ pre-provisioned caches.
 ## Versioning Policy Below 1.0
 
 Obscura follows SemVer while making a stronger promise than SemVer requires for
-the stable `0.2.x` surface:
+the stable `0.3.x` surface:
 
 - patch releases fix bugs and do not intentionally break stable contracts;
 - minor releases may add stable APIs and fields;

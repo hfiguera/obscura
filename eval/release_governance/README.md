@@ -1,4 +1,70 @@
-# v0.3.0 risk reassessment
+# Obscura 0.3.0 release review
+
+**Eligible for release.** All mandatory checks passed. The
+[release gate](../../docs/release-governance.md#verification) verified the
+archive built from `86acbce` against the [candidate record](v0.3.0-candidate.json).
+There are no blockers. The three advisories below require no sign-off.
+
+The release changes update metadata and documentation. The recognizers are unchanged
+from the last replay. The [original audit](../generalization/README.md)
+remains on hold for its original revision.
+
+## What changed after the audit
+
+| Finding | Evidence | Decision |
+| --- | --- | --- |
+| Sentence-final IPv4 | [PR #57](../detection_error_analysis/ipv4.md) protected the 84 additional annotated addresses in the affected documents across all four profiles, preserving the periods. | Resolved for the reported cases |
+| Hybrid disclosures | [PR #58](../detection_error_analysis/hybrid-disclosures.md) recovered 61 of 89 bytes per hybrid. [PR #59](../detection_error_analysis/clinical-admissions.md) recovered the remaining 28 without passing the hospital name to a location reader. | Resolved for the reported cases |
+| Redaction outside annotations | The original Gretel result exceeded the allowance by 206 bytes per hybrid. The replay does not establish that all extra replacements were necessary. | Advisory |
+
+These replays test the reported disclosures. The release makes no new
+accuracy claim for unseen documents. The original samples, thresholds,
+scores and decisions remain available below.
+
+## Advisories
+
+- **Partial addresses.** Two partial matches in PR #58 lowered Gretel
+  exact precision from 76.105% to 76.076% per hybrid compared with its
+  parent. Some address text remains visible. The narrower matches keep
+  unverified neighboring fields out of location callbacks. Test complete
+  address coverage and callback isolation together before widening them.
+- **Balanced latency.** Compared with the parent of PR #59, p95 changed
+  by −17.61% in one run order and +12.85% in the reverse order. The latter
+  crossed the 10% threshold. A same-runtime comparison measured +1.72%.
+  The variation remains unexplained. Measure p95 on the target hardware
+  before setting a latency budget.
+- **Redaction outside annotations.** The original 206-byte overage per
+  hybrid may include useful text. Inspect date and street annotations
+  before changing detection to reduce it.
+
+## Candidate verification
+
+- Local CI covered Elixir 1.17–1.20 and the optional dependency checks.
+  On 1.20, 1,190 tests passed without spaCy and 1,196 with it, including
+  18 doctests and 90 properties. The separate 17 opt-in model tests were
+  excluded. No new model benchmark or independent holdout was run.
+- The differential check found zero regressions in 24,576 cases.
+  All 11,008 callback isolation checks passed.
+- Clean consumer projects on 1.17 and 1.20 installed the tarball from
+  an isolated local Hex registry. Both compiled in production mode,
+  passed nine doctests and two smoke tests, redacted stdin, and verified
+  the cached Efficient installation offline. The default installation
+  loaded no Nx, Bumblebee or phone parser.
+
+The archive was built with Elixir 1.20.5, OTP 29.2.1 and Hex 2.7.0 using
+`mix hex.build` in a clean checkout. The SHA-256 is in the candidate
+record. Rebuild from the reviewed files with the same tooling, or verify
+the original archive directly. The governance files live outside the
+package. See [verification commands](../../docs/release-governance.md#verification).
+
+## Historical review from PR #56
+
+<details>
+<summary>Original assessment of 9eba24a, before the fixes in PRs #57–#59</summary>
+
+
+The following assessment applies to `9eba24a` only. Its recommendation
+for a new holdout predates the scoped replay policy.
 
 **Review required.** Do not publish yet. There are two open
 privacy decisions, one nonblocking quality follow-up and no recorded
@@ -7,12 +73,11 @@ contract failure. It also does not establish that the losses are harmless.
 
 The [original PR #55 audit](../generalization/README.md) still says
 **hold** under its [frozen protocol](../generalization/PROTOCOL.md).
-This retrospective assessment applies the
-[release governance policy](../../docs/release-governance.md) to that
+This retrospective assessment applied the original release policy to that
 evidence. The policy was written after scoring. It does not change a
 threshold, reclassify an annotation or replace the audit.
 
-## Evidence and scope
+### Evidence and scope
 
 The candidate is main after PR #54 (`9eba24a`), compared with v0.2.0
 (`95c0290`). PR #55 (`7a4d9fb`) added evaluation files. Its application
@@ -36,7 +101,7 @@ callback, operator, vault and generated privacy checks. The earlier
 independent privacy sample passed against its own references. These
 checks do not establish coverage on every input.
 
-## Eight failed checks across three findings
+### Eight failed checks across three findings
 
 Profiles in each row saw the same underlying cases. The counts are per
 profile. The coverage losses concern five distinct documents.
@@ -48,7 +113,7 @@ profile. The coverage losses concern five distinct documents.
 | Hybrid context | Balanced, Accurate | Urchade, no losses | One location lost 27 bytes and one organization lost 28 | Review |
 | Outside-label growth | Balanced, Accurate | Gretel, outside allowance | 4,643 additional bytes against an allowance of 4,437 | Track |
 
-### IPv4 boundary
+#### IPv4 boundary
 
 Both versions missed the address before sentence punctuation. The tag
 happened to mask six bytes as a date. Removing the period in a diagnostic
@@ -62,7 +127,7 @@ tests for dotted identifiers and extra octets. Avoid relying on a date
 match. Deferral needs a documented decision about the effect of revealing
 the complete address in the target workflows.
 
-### Hybrid context
+#### Hybrid context
 
 Prioritize the impact review of these losses. The two hybrids each lost
 89 bytes across four documents. Substring context recovered all four
@@ -76,7 +141,7 @@ requires remediation. Otherwise document the residual risk before
 acceptance. Evaluate bounded evidence and operator isolation on separate
 development examples if changing behavior.
 
-### Outside-label growth
+#### Outside-label growth
 
 The hybrid increase was 1.046 percentage points of input. The 206-byte
 overage measures a possible loss of useful text. It cannot distinguish
@@ -92,7 +157,7 @@ weekdays. Markup and heading language also changed how much label text
 survived. Retain these as format and utility limitations. Reassess their
 severity for workflows that depend on these formats.
 
-## What changes the decision
+### What changes the decision
 
 Resolve both privacy reviews with a verified fix or explicit, scoped
 maintainer acceptance where the impact is judged nonmaterial. No
@@ -100,6 +165,6 @@ approval is inferred from merging this review. A product fix requires
 new evidence for the resulting revision and a new independent holdout.
 PR #55's documents are now regression evidence.
 
-Follow the [verification instructions](../../docs/release-governance.md#verification).
-The integrity command succeeds on this record. The release check exits
-1 with `review_required`.
+Use `--record eval/release_governance/v0.3.0.json` to reproduce this historical decision.
+
+</details>

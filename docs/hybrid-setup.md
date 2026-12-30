@@ -17,17 +17,17 @@ Match them to the **Obscura version you installed**.
 
 | Obscura | Nx | Bumblebee | Emily (Apple Silicon) | EXLA |
 | --- | --- | --- | --- | --- |
-| Hex 0.2.0 | 0.13.1 | 0.7.1 | 0.7.2 | 0.12.0 |
-| Current source | 1.1.x | 0.8.x | 1.4.x | 1.1.x |
+| 0.2.0 | 0.13.1 | 0.7.1 | 0.7.2 | 0.12.0 |
+| 0.3.0 | 1.1.x | 0.8.x | 1.4.x | 1.1.x |
 
-For example, on Apple Silicon with the Hex release, add these entries
+For example, on Apple Silicon with Obscura 0.3.0, add these entries
 alongside the [base dependency](../README.md#installation).
 
 ```elixir
 [
-  {:nx, "~> 0.13.1"},
-  {:bumblebee, "~> 0.7.1"},
-  {:emily, "~> 0.7.2"}
+  {:nx, "~> 1.1.0"},
+  {:bumblebee, "~> 0.8.0"},
+  {:emily, "~> 1.4.0"}
 ]
 ```
 

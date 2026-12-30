@@ -80,7 +80,7 @@ open-class entities.
 
 ### Public API Changes
 
-The stable `0.2.x` surface is defined by
+The stable `0.3.x` surface is defined by
 `priv/obscura/public_api.exs` and documented in
 `docs/public-api-stability.md`. A change to stable return shapes, error codes,
 defaults, callbacks, profile semantics, or accepted options requires contract
@@ -171,7 +171,7 @@ prove integration contracts, not model accuracy.
 See `docs/benchmark-status.md` and `docs/operational-benchmarking.md` for the
 current accuracy and performance protocols.
 For release decisions, follow the [release governance policy](docs/release-governance.md)
-and keep frozen audit evidence separate from risk acceptances.
+and preserve the original audit when reporting fixes and advisories.
 
 ## Documentation
 

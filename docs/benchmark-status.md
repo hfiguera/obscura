@@ -113,7 +113,9 @@ evaluated PR #54 on new samples. The
 [release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
 applies [risk-based governance](https://github.com/hfiguera/obscura/blob/main/docs/release-governance.md)
 to those results.
-It preserves the original verdict and the promotion rules below.
+These are historical comparisons. The [0.3.0 release notes](../RELEASE_NOTES.md)
+describe the subsequent fixes and remaining limitations. Replaying known
+examples checks for regressions without providing a fresh accuracy estimate.
 
 ## Regression Policy
 
