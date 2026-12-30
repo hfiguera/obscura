@@ -69,8 +69,14 @@ defmodule StructuredTraversalBenchmark do
 
     {fn -> Obscura.redact(input, @opts) end,
      fn {:ok, result} ->
+       # Match the original walker's visit order on each Elixir runtime.
+       expected =
+         input
+         |> Enum.reduce_while([], fn {key, _}, paths -> {:cont, [[key, :password] | paths]} end)
+         |> Enum.reverse()
+
        result.data == Map.new(1..n, &{&1, %{password: "[REDACTED]"}}) and
-         Enum.map(result.items, & &1.path) == Enum.map(input, fn {k, _} -> [k, :password] end)
+         Enum.map(result.items, & &1.path) == expected
      end}
   end
 

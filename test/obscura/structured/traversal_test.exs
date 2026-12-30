@@ -40,12 +40,20 @@ defmodule Obscura.Structured.TraversalTest do
     assert items == result.items
   end
 
-  test "map items follow the original enumeration order even when every field is dropped" do
+  test "map items follow the original reduce_while visit order when every field is dropped" do
     input = Map.new(1..100, &{&1, &1})
     fields = Map.new(input, fn {k, _} -> {k, :drop} end)
+
+    # On older Elixir releases Enum.map/2 can visit a map in the opposite
+    # order. Use the traversal on main as the reference for this runtime.
+    expected =
+      input
+      |> Enum.reduce_while([], fn {key, _}, paths -> {:cont, [[key] | paths]} end)
+      |> Enum.reverse()
+
     assert {:ok, %{data: data, items: items}} = Obscura.redact(input, field_policies: fields)
     assert data == %{}
-    assert Enum.map(items, & &1.path) == Enum.map(input, fn {key, _} -> [key] end)
+    assert Enum.map(items, & &1.path) == expected
   end
 
   test "vault allocation and restoration follow input order through repeated keys" do
