@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -5,7 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from review import AUDIT, HERE, RECORD, assess, evidence, review
+from review import AUDIT, CURRENT, HERE, RECORD, assess, evidence, followup, review
 
 
 class ReviewTest(unittest.TestCase):
@@ -26,7 +27,7 @@ class ReviewTest(unittest.TestCase):
         )
 
     def test_original_hold_and_current_decision_are_distinct(self):
-        report = review()
+        report = review(RECORD)
         self.assertEqual(report["frozen_audit"], "hold")
         self.assertEqual(len(self.sample["failed_checks"]), 8)
         self.assertEqual(report["status"], "review_required")
@@ -109,7 +110,7 @@ class ReviewTest(unittest.TestCase):
             self.assess()
         with TemporaryDirectory() as tmp:
             with self.assertRaises(FileNotFoundError):
-                review(folder=Path(tmp))
+                review(RECORD, folder=Path(tmp))
         self.record["evidence"]["results.json"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
             evidence(self.record, AUDIT)
@@ -130,14 +131,76 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unclassified"):
             self.assess()
 
-    def test_ci_validates_evidence_while_release_gate_stays_closed(self):
+    def test_candidate_preserves_history_and_requires_its_own_decisions(self):
+        record = json.loads(CURRENT.read_bytes())
+        for item in record["findings"]:
+            item.pop("acceptance", None)
+        report = followup(record, AUDIT)
+        self.assertEqual(report["prior_candidate"], review(RECORD)["candidate"])
+        self.assertEqual(report["frozen_audit"], "hold")
+        self.assertEqual(report["resolved"], ["hybrid-context", "ipv4-period"])
+        self.assertEqual(report["findings"], dict(
+            block=[], review=["partial-address-precision", "balanced-latency"],
+            track=["outside-label-growth"], accepted=[]))
+        self.assertEqual(report["status"], "review_required")
+        self.assertFalse(report["package_verified"])
+
+    def test_followup_rejects_incomplete_or_changed_evidence(self):
+        for mutation in (
+            lambda r: r.update(prior_candidate="stale"),
+            lambda r: r.update(prior_sha256="0" * 64),
+            lambda r: r["resolved"].pop("ipv4-period"),
+            lambda r: r["resolved"]["hybrid-context"].pop("clinical-admissions.md"),
+            lambda r: r["resolved"]["ipv4-period"].update({"ipv4.md": "0" * 64}),
+            lambda r: r["findings"].pop(),
+            lambda r: r["required_checks"].pop("clean_consumer"),
+        ):
+            record = json.loads(CURRENT.read_bytes())
+            mutation(record)
+            with self.assertRaises(ValueError):
+                followup(record, AUDIT)
+        with self.assertRaisesRegex(ValueError, "Evidence changed"):
+            review(package=RECORD)
+
+    def test_candidate_acceptance_is_bound_to_the_artifact_and_cannot_clear_failure(self):
+        self.record = json.loads(CURRENT.read_bytes())
+        for item in self.record["findings"]:
+            self.accept(item)
+            item["acceptance"]["package_sha256"] = self.record["package_sha256"]
+        self.assertEqual(followup(self.record, AUDIT)["status"], "eligible")
+        self.record["required_checks"]["clean_consumer"] = "fail"
+        self.assertEqual(followup(self.record, AUDIT)["status"], "blocked")
+        self.record["package_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "Stale package"):
+            followup(self.record, AUDIT)
+
+    def test_gate_requires_matching_package_and_explicit_decisions(self):
         def run(*args):
             return subprocess.run([sys.executable, "-B", HERE / "review.py", *args],
                                   capture_output=True, check=False)
 
         self.assertEqual(run().returncode, 0)
-        self.assertEqual(run("--gate").returncode, 1)
         self.assertEqual(run("--record", HERE / "absent.json").returncode, 2)
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "decision.json"
+            package = Path(tmp) / "example.tar"
+            package.write_bytes(b"test artifact")
+            self.record = json.loads(CURRENT.read_bytes())
+            self.record["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+            for item in self.record["findings"]:
+                item.pop("acceptance", None)
+            path.write_text(json.dumps(self.record))
+            args = ["--gate", "--record", path]
+            self.assertEqual(run(*args, "--package", package).returncode, 1)
+            for item in self.record["findings"]:
+                self.accept(item)
+                item["acceptance"]["package_sha256"] = self.record["package_sha256"]
+            path.write_text(json.dumps(self.record))
+            self.assertEqual(run(*args).returncode, 1)
+            self.assertEqual(run(*args, "--package", package).returncode, 0)
+            package.write_bytes(b"different artifact")
+            self.assertEqual(run(*args, "--package", package).returncode, 2)
 
 
 if __name__ == "__main__":

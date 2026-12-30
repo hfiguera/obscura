@@ -1,0 +1,49 @@
+{
+  "policy": 2,
+  "release": "v0.3.0",
+  "candidate": "018bd45d9eebd96fc5b21d939cf630141ef02ebe",
+  "package_sha256": "427f6b3b65bddf65c57f408bdec1b497dbb2a5d62794a5d2994290fa03dfd78a",
+  "prior_candidate": "9eba24a60e05e417d685452207987c58390fbf08",
+  "prior_sha256": "484160df1cdaad2e2bfb7fc5acbf0d9ba935a319c35af82e27539aecc1dbdf1c",
+  "required_checks": {
+    "test_suite": "pass",
+    "stable_api": "pass",
+    "deterministic_fixtures": "pass",
+    "operator_isolation": "pass",
+    "clean_consumer": "pass"
+  },
+  "resolved": {
+    "ipv4-period": {
+      "ipv4.md": "13810c7524e1a851932296615a0d56a6a67437a3985a248f825e8ed24b111dc6"
+    },
+    "hybrid-context": {
+      "hybrid-disclosures.md": "2153dc73d85f3165e0887c873a4639e22a7ea5e2c079306b5e2aeb3503123438",
+      "clinical-admissions.md": "6af622a62660e85d3f661b24aa5db1d5e72ea21627259e565ccb418306d8c47d"
+    }
+  },
+  "findings": [
+    {
+      "id": "partial-address-precision",
+      "classification": "review",
+      "checks": [
+        "balanced/gretel/precision",
+        "accurate/gretel/precision"
+      ],
+      "impact": "Two partial address predictions reduced exact Gretel precision by 0.029 percentage points per hybrid versus the parent of PR #58.",
+      "rationale": "The narrower ranges protect previously visible bytes and prevent a location reader from accessing unverified adjacent fields. Some address text remains exposed.",
+      "owner": "Recognition maintainers",
+      "next": "Review the bounded location policy for the intended workflows before release. Revisit if address completeness is required."
+    },
+    {
+      "id": "balanced-latency",
+      "classification": "review",
+      "checks": [
+        "balanced/latency"
+      ],
+      "impact": "The reversed comparison in PR #59 raised median Balanced p95 by 12.85%, above the 10% review threshold.",
+      "rationale": "Balanced was slower in four of eight standard pairs. The same-runtime override comparison measured +1.72%. Process variation remains unexplained.",
+      "owner": "Performance maintainers",
+      "next": "Assess the latency budget before release. Retest on a controlled target if the application depends on a p95 guarantee."
+    }
+  ]
+}

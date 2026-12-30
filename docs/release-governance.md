@@ -32,7 +32,8 @@ requires the normal release process.
 1. Before scoring, identify the exact baseline and candidate, supported
    workflows, profiles, datasets, checks and thresholds. Freeze them.
    Keep failed runs and do not tune on a blind sample. Use a fresh
-   independent sample to assess a subsequent fix.
+   independent sample for any new claim about performance on unseen
+   inputs. For a bounded correction, follow the replay procedure below.
 2. Check required tests, API compatibility, deterministic fixtures and
    operator isolation. Inspect the actual output and source byte ranges
    privately. Report possible vulnerabilities through the private process.
@@ -62,6 +63,25 @@ requires the normal release process.
    Never carry acceptance forward to a different release, candidate or
    set of failed checks. A changed product requires new evidence.
 
+## Reviewing fixes to known cases
+
+A follow-up can resolve a specific disclosure with a regression test and
+a replay of the affected inputs. Check the visible output, newly exposed
+bytes, adjacent fields and access by callbacks and vaults. Carry forward
+any unresolved failures and record new tradeoffs separately. A replay
+cannot change the original audit result, promote a benchmark or establish
+generalization. If the release relies on wider performance claims, collect
+fresh independent evidence before making them.
+
+The [0.3.0 follow-up](../eval/release_governance/v0.3.0-candidate.json)
+pins the original decision, three replay reports and the tested Hex
+tarball. It covers only the two original disclosure findings. The
+outside-label finding remains tracked. The precision and latency changes
+are separate reviews. Required checks include installation in a clean
+consumer. A package change needs a new pin, verification and fresh
+decisions. Documentation outside the package can record the review
+without changing the package.
+
 ## Verification
 
 The [review tool](../eval/release_governance/review.py) uses Python 3.10+
@@ -70,17 +90,22 @@ and the standard library. Run from the repository root.
 ```sh
 python3 -B -m unittest discover -s eval/release_governance
 python3 -B eval/release_governance/review.py
-python3 -B eval/release_governance/review.py --gate
+python3 -B eval/release_governance/review.py --gate --package obscura-0.3.0.tar
 ```
 
 The first two commands verify the policy tests and record integrity in
-CI. A correctly reported hold is valid evidence. The last command is the
-release check. It exits 0 for eligible, 1 for blocked or review required,
+CI. A correctly reported hold is valid evidence. For the release check,
+supply the exact archive tested in the consumer. The verifier compares
+its SHA-256 with the candidate record. A different Hex version or an
+unclean source tree can change archive bytes. The gate requires the
+verified artifact even if all review items have decisions. It exits 0 for
+eligible, 1 for blocked, pending review or a missing package argument,
 and 2 for invalid evidence. Always verify that the reported candidate is
 the code being released. These commands do not run models or publish a
 package.
 
-For a new review, copy the [versioned record](../eval/release_governance/v0.3.0.json)
+For the historical audit, pass `--record eval/release_governance/v0.3.0.json`
+without a package. For a new full audit, copy the [versioned record](../eval/release_governance/v0.3.0.json)
 and supply `--record PATH --audit DIRECTORY`. Preserve earlier decisions
 and their inputs. Use the same aggregate schema or review the verifier
 before changing it. Pin the manifest, protocol, report and both result
@@ -90,7 +115,8 @@ evidence invalidates the review.
 
 An optional `acceptance` object is valid only on a review item. Record
 `maintainer`, `decision_url`, ISO `date`, `release`, `candidate`, the exact
-`checks`, `residual_risk` and `revisit`. The record's rationale should
+`checks`, `residual_risk` and `revisit`. Follow-up decisions must also
+match the candidate's `package_sha256`. The record's rationale should
 explain why the risk is acceptable. The verifier checks structure and
 scope. Reviewers must authenticate the decision, confirm the evidence
 pins against the original audit and verify the required check outcomes.
