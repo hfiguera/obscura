@@ -86,4 +86,34 @@ defmodule Obscura.Phoenix.PlugTest do
     assert conn.req_headers == [{"x-contact", "jane@example.com"}]
     assert conn.assigns.obscura_redacted.req_headers["x-contact"] == "[EMAIL]"
   end
+
+  test "active modes reject dry runs before assigning or replacing request data" do
+    request = conn(:post, "/", %{email: "jane@example.com"})
+
+    for mode <- [:assign_redacted, :replace] do
+      opts = [mode: mode, fields: [:params, :req_headers], dry_run: true]
+      assert_raise ArgumentError, ~r/option :dry_run/, fn -> ObscuraPlug.init(opts) end
+      assert_raise ArgumentError, ~r/option :dry_run/, fn -> ObscuraPlug.call(request, opts) end
+
+      initialized = ObscuraPlug.init(mode: mode, dry_run: false)
+
+      assert_raise ArgumentError, ~r/option :dry_run/, fn ->
+        ObscuraPlug.call(request, initialized ++ [dry_run: true])
+      end
+    end
+  end
+
+  test "explicit redaction protects both fields and disabled mode leaves the request alone" do
+    request =
+      :post
+      |> conn("/", %{email: "jane@example.com"})
+      |> Plug.Conn.put_req_header("x-contact", "jane@example.com")
+
+    opts = ObscuraPlug.init(fields: [:params, :req_headers], dry_run: false, entities: [:email])
+
+    assert %{params: %{"email" => "[EMAIL]"}, req_headers: %{"x-contact" => "[EMAIL]"}} =
+             ObscuraPlug.call(request, opts).assigns.obscura_redacted
+
+    assert ^request = ObscuraPlug.call(request, mode: :disabled, dry_run: true)
+  end
 end

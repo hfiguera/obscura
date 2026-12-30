@@ -19,6 +19,26 @@ iex> filtered[:user]
 
 Pass the filtered metadata to Logger. If you need a string for a log
 message, use `Obscura.Logger.safe_inspect/2` to redact before inspecting.
+Use `Obscura.Logger.redact_term/2` for a loggable copy of an arbitrary term.
+All three helpers reject `dry_run: true`. For a preview, use
+`Obscura.Structured.analyze/2` and treat the returned paths as sensitive.
+
+After structured redaction, Logger checks map and keyword keys, atoms,
+numbers, and character lists with the `:fast` profile, independently of the
+entities selected for strings. Key checks exclude bare domains to preserve
+dotted field names. Logger assigns unique `[FILTERED KEY n]` labels to unsafe
+map keys and omits unsafe keyword entries, preserving the order and
+duplicates of the remaining entries. It replaces detected scalar values,
+tuples outside keyword lists, preserved structs and other opaque values with
+`[FILTERED]`.
+
+The additional checks allow up to 64 keys, 4 KiB of key text, 1,024 nodes,
+128 recognition checks, 64 KiB of non-binary value text and 64 digits per
+integer. Already-redacted strings do not count toward the value byte limit.
+Exceeding a limit returns `{:error, :log_safety_limit_exceeded}`.
+`redact_metadata/2` requires a map or keyword list as its result and returns
+`{:error, :invalid_metadata}` for other shapes. On any error, omit the data
+from the log. Never fall back to inspecting the original input.
 
 Recognition is not a universal secret detector. Values outside the selected
 entities, unsupported formats, and false negatives remain unchanged. The
@@ -35,6 +55,10 @@ serves requests. Supported fields are `:params` and `:req_headers`; duplicate
 fields are normalized to their first occurrence. Invalid modes, unsupported or
 improper field lists, invalid assign names, and invalid redaction options raise
 an `ArgumentError` during Plug initialization.
+
+Both `:assign_redacted` and `:replace` reject `dry_run: true` during setup
+and direct calls. Omit the option or set it to `false`. The `:disabled` mode
+leaves the connection untouched.
 
 Assign mode keeps original request fields and stores redacted copies under `conn.assigns.obscura_redacted`:
 
@@ -70,7 +94,9 @@ lifetime.
 
 `Obscura.Phoenix.Logger` is an opt-in telemetry handler that logs only the
 redacted params assigned by `Obscura.Phoenix.Plug`. It never reads
-`conn.params`.
+`conn.params`. Reserve the configured assign for the Plug. The handler
+trusts its string values, including any fields explicitly kept by policy.
+Writing raw params to this assign can expose them in logs.
 
 Disable Phoenix's default telemetry logger so it cannot emit the original
 parameters:

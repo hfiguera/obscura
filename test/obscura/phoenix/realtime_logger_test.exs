@@ -940,6 +940,22 @@ defmodule Obscura.Phoenix.RealtimeLoggerTest do
     assert log =~ "CONNECTED TO Obscura.Phoenix.RealtimeLoggerTest.UserSocket"
   end
 
+  test "socket and channel loggers reject dry runs before logging any payload" do
+    for {logger, option} <- [
+          {SocketLogger, :connect_params},
+          {ChannelLogger, :join_params},
+          {ChannelLogger, :handle_in_params}
+        ] do
+      assert {:error, {:invalid_option, :dry_run, :unsupported_realtime_redaction_option}} =
+               isolated_start(fn ->
+                 logger.start_link([
+                   {option, {:redact, dry_run: true}},
+                   {:name, unique_name(:dry_run)}
+                 ])
+               end)
+    end
+  end
+
   test "realtime payload policies reject model profiles and custom callbacks" do
     assert {:error, {:invalid_option, :params, :fast_profile_required}} =
              isolated_start(fn ->

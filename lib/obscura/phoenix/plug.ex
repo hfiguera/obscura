@@ -4,13 +4,15 @@ defmodule Obscura.Phoenix.Plug do
 
   Integration options are validated and normalized by `init/1`. Invalid modes,
   fields, assign names, telemetry flags, and declarative redaction options fail
-  during Plug initialization rather than during a request.
+  during Plug initialization. Assign and replace modes reject dry runs so
+  the request logger cannot receive an unredacted preview.
   """
 
   import Plug.Conn
 
   alias Obscura.Analyzer.Options
   alias Obscura.Anonymizer
+  alias Obscura.Internal.LogSafety
   alias Obscura.Telemetry
 
   @initialized_option :__obscura_phoenix_plug_initialized__
@@ -61,6 +63,8 @@ defmodule Obscura.Phoenix.Plug do
   end
 
   defp redact_fields(conn, fields, opts) do
+    # Initialized options can also reach call/2 after a caller modifies them.
+    ensure_redaction!(opts)
     redaction_opts = Keyword.drop(opts, [@initialized_option | @integration_options])
     Map.new(fields, &redact_field(conn, &1, redaction_opts))
   end
@@ -157,6 +161,7 @@ defmodule Obscura.Phoenix.Plug do
   defp validate_redaction_options(:disabled, _opts), do: :ok
 
   defp validate_redaction_options(_mode, opts) do
+    ensure_redaction!(opts)
     redaction_opts = Keyword.drop(opts, @integration_options)
 
     with {:ok, _options} <- Options.new(redaction_opts),
@@ -166,6 +171,12 @@ defmodule Obscura.Phoenix.Plug do
       :ok
     else
       _error -> {:error, {:redaction, "contains invalid redaction options"}}
+    end
+  end
+
+  defp ensure_redaction!(opts) do
+    unless LogSafety.redaction_enabled?(opts) do
+      raise ArgumentError, "invalid Obscura.Phoenix.Plug option :dry_run: expected false"
     end
   end
 end

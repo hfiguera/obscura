@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Protect [Logger output](docs/logger-and-plug.md#logger-helpers) from
+  sensitive keys, character lists, atoms, numbers and opaque values.
+  Logger helpers and active Phoenix Plug modes now reject dry runs.
+  Use `Obscura.Structured.analyze/2` for previews.
+
 - Recognize [12-digit payment cards](docs/recognizers.md#payment-card-numbers)
   with a matching prefix or card label in all four profiles. Handle
   nonbreaking spaces and nearby numeric fields, preserve trailing hyphens
