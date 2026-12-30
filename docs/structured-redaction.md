@@ -50,16 +50,31 @@ still consume considerable CPU and memory.
 
 ## Field Policies
 
-Field policies are keyed by map key or struct field:
+Pass `field_policies:` as a map or a keyword list with unique keys. Keys
+match exactly, so `:pin` and `"pin"` are distinct. Policies apply to maps,
+keyword lists and traversed structs. Obscura replaces common sensitive
+keys such as `:password`, `:token` and `:api_key` by default.
 
-- `:drop` removes map keys and resets struct fields to their default value.
-- `:keep` leaves the field unchanged.
-- `{:replace, value}` replaces the whole field value.
-- `{:operator, config}` applies an anonymizer operator to the whole field.
-- `{:entity, entity}` analyzes the field as a specific entity.
-- `:traverse` recurses into nested values.
+| Policy | Behavior |
+| --- | --- |
+| `:drop` | Remove the entry or reset a preserved struct field to its declared default. |
+| `:keep` | Return the entire value unchanged, skipping all nested policies. |
+| `{:replace, text}` | Replace a value of any type with a fixed UTF-8 string. |
+| `{:operator, config}` | Apply an [operator](operators.md) to the whole string using the call's vault and token options. |
+| `{:entity, entity}` | Scan a string for the specified entity atom. Unmatched text remains visible. |
+| `:traverse` | Recurse into the value and scan string leaves. |
 
-Common sensitive keys such as `:password`, `:token`, and `:api_key` are replaced by default unless an explicit policy overrides them.
+Use `:drop` or a fixed replacement for values that may be numbers,
+`nil` or containers. Applying an operator or entity policy to those types
+returns an error. Obscura also rejects unknown policies, duplicate policy
+keys and invalid operator configurations, even for absent fields.
+
+```elixir
+iex> input = %{pin: 1234, status: :drop}
+iex> {:ok, result} = Obscura.redact(input, field_policies: %{pin: {:replace, "hidden"}})
+iex> result.data
+%{pin: "hidden", status: :drop}
+```
 
 ## Structs
 
@@ -79,7 +94,22 @@ defmodule User do
 end
 ```
 
-`traverse_structs: true` can traverse non-derived structs, and `preserve_structs: false` converts traversed structs to maps.
+Each derived struct applies its own declared policies to its immediate
+fields. These take precedence over `field_policies:` on the same field.
+Call-level policies still apply to other fields and nested maps.
+Redaction rules such as `pin: :drop` also protect repeated keys in
+descendants that have no policy for that key. A derived `:keep` or
+`:traverse` applies only to the declaring struct's field. It cannot disable
+default protection for a same-named key inside another field.
+
+For example, if `profile` contains a derived struct that declares
+`pin: :drop`, redacting `%{users: [user]}` resets that PIN and records
+the path `[:users, 0, :profile, :pin]`. Nested structs share the original
+`max_depth` limit. Custom protocol implementations receive the current
+path in `opts[:path]`.
+
+Use `traverse_structs: true` to traverse non-derived structs and
+`preserve_structs: false` to convert traversed structs to maps.
 
 ## Dry Run
 

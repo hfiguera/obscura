@@ -155,6 +155,7 @@
   "docs/structured-redaction.md" => %{
     "Tuples" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Maps and Lists" => [{:test, "test/obscura/documented_examples_test.exs"}],
+    "Field Policies" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Structs" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },
   "docs/vaults.md" => %{

@@ -27,14 +27,6 @@ defmodule Obscura.Structured do
   @spec redact_derived(struct(), keyword(), keyword()) ::
           {:ok, term(), [Obscura.Structured.Item.t()]} | {:error, term()}
   def redact_derived(struct, derive_opts, runtime_opts) do
-    opts =
-      runtime_opts
-      |> Keyword.put(:field_policies, Keyword.get(derive_opts, :fields, []))
-      |> Keyword.put(:traverse_structs, true)
-      |> Keyword.put(:skip_protocol, true)
-
-    with {:ok, result} <- redact(struct, opts) do
-      {:ok, result.data, result.items}
-    end
+    Engine.redact_derived(struct, Keyword.get(derive_opts, :fields, []), runtime_opts)
   end
 end
