@@ -30,63 +30,83 @@ defmodule Obscura.Recognizer.PersonName.Context do
              @traits ++
              @residence ++
              @attributes ++ @verbs ++ ~w(starring fan listed spent name call calls follow)
-  @vocabulary @anchors
-              |> Enum.group_by(&String.first/1, &String.slice(&1, 1..-1//1))
-              |> Enum.map_join("|", fn {first, rest} ->
-                first <> "(?:" <> Enum.join(rest, "|") <> ")"
-              end)
-  @anchor Regex.compile!(
-            """
-            \\b(?:#{@vocabulary})\\b
-            | (?:'|’)s\\b | \\bex-
-            | ,\\s*(?:#{Enum.join(@modal, "|")})\\b
-            | :\\s*\\\\?["“]
-            """,
-            "ix"
-          )
+  @lexicon Map.new(@anchors ++ @modal ++ ~w(address by quoting from), &{&1, true})
+  @longest_key @lexicon |> Map.keys() |> Enum.map(&byte_size/1) |> Enum.max()
+  # Leave room for six name parts, seven context tokens and a boundary.
+  @margin 14
 
-  def windows(text) when byte_size(text) <= 256 do
-    if Regex.match?(@anchor, text), do: [{0, byte_size(text)}], else: []
-  end
+  # Find cue terms cheaply before classifying the surrounding Unicode words.
+  # The index also gives us safe window boundaries without scanning backwards.
+  @word ~S"[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*"
+  @index ~r/#{@word}|:\s*\\?["“]|,/u
+
+  def word_pattern, do: @word
 
   def windows(text) do
-    case Regex.scan(@anchor, text, return: :index) do
-      [] -> []
-      hits -> ranges(hits, text)
+    words = Regex.scan(@index, text, return: :index) |> List.to_tuple()
+    ranges(text, words, tuple_size(words) - 1, [])
+  end
+
+  defp ranges(_, _, -1, windows), do: windows
+
+  defp ranges(text, words, i, windows) do
+    [{offset, size}] = elem(words, i)
+    word = binary_part(text, offset, size)
+
+    if cue?(word, words, i, text) do
+      first = if i < @margin, do: 0, else: offset(words, i - @margin)
+
+      last =
+        if i + @margin >= tuple_size(words), do: byte_size(text), else: offset(words, i + @margin)
+
+      ranges(text, words, i - 1, merge(windows, first, last))
+    else
+      ranges(text, words, i - 1, windows)
     end
   end
 
-  # A candidate has at most six parts and at most seven context tokens
-  # per side. Cut only at whitespace and merge overlapping windows.
-  @margin 16
-  defp ranges(hits, text) do
-    gaps = Regex.scan(~r/\s+/, text, return: :index) |> List.to_tuple()
+  defp cue?(<<":", _::binary>>, _, _, _), do: true
 
-    {windows, _} =
-      Enum.reduce(hits, {[], 0}, fn [{start, size}], {windows, i} ->
-        i = advance(gaps, i, start)
-        j = advance(gaps, i, start + size)
-        first = if i < @margin, do: 0, else: gap(gaps, i - @margin)
-
-        last =
-          if j + @margin >= tuple_size(gaps), do: byte_size(text), else: gap(gaps, j + @margin)
-
-        {merge(windows, first, last), j}
-      end)
-
-    Enum.reverse(windows)
+  defp cue?(word, words, i, text) when byte_size(word) in 2..@longest_key do
+    key = String.downcase(word, :ascii)
+    is_map_key(@lexicon, key) and relevant?(key, words, i, text)
   end
 
-  defp gap(gaps, i) do
-    [{offset, _}] = elem(gaps, i)
+  defp cue?(_, _, _, _), do: false
+
+  defp at(words, i, text) when i >= 0 and i < tuple_size(words) do
+    [{start, size}] = elem(words, i)
+    String.downcase(binary_part(text, start, size), :ascii)
+  end
+
+  defp at(_, _, _), do: ""
+
+  # Common words can occur many times in a form. Only open a window
+  # when a nearby token can support one of their possible roles.
+  defp relevant?("name", words, i, text),
+    do:
+      at(words, i - 1, text) in ~w(full last first maiden partner's partner’s) or
+        at(words, i + 1, text) == "is"
+
+  defp relevant?(key, words, i, text) when key in @modal, do: at(words, i - 1, text) == ","
+  defp relevant?(key, words, i, text) when key in @attributes, do: at(words, i + 1, text) == "of"
+  defp relevant?("address", words, i, text), do: possessive?(at(words, i - 1, text))
+
+  defp relevant?(source, words, i, text) when source in ~w(by quoting from) do
+    String.starts_with?(at(words, i + 1, text), "ex-") or
+      Enum.any?(1..6, &possessive?(at(words, i + &1, text)))
+  end
+
+  defp relevant?(_, _, _, _), do: true
+
+  defp possessive?(word), do: String.ends_with?(word, ["'s", "’s"])
+
+  defp offset(words, i) do
+    [{offset, _}] = elem(words, i)
     offset
   end
 
-  defp advance(gaps, i, offset) do
-    if i < tuple_size(gaps) and gap(gaps, i) < offset, do: advance(gaps, i + 1, offset), else: i
-  end
-
-  defp merge([{start, stop} | rest], first, last) when first <= stop, do: [{start, last} | rest]
+  defp merge([{start, stop} | rest], first, last) when last >= start, do: [{first, stop} | rest]
   defp merge(windows, first, last), do: [{first, last} | windows]
 
   def introduction?(left), do: not is_nil(explicit(left) || preceding(left))

@@ -10,7 +10,7 @@ defmodule Obscura.Recognizer.PersonName.Tokens do
   @token ~r"""
   (?i:#{Obscura.Recognizer.Title.honorific_pattern()})
   | [\p{Lu}\p{Lt}]\.(?!\p{L})
-  | [\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*
+  | #{Context.word_pattern()}
   | [^\s*\\]
   """ux
   @capital ~r/\A[\p{Lu}\p{Lt}][\p{L}\p{M}'’-]+\z/u
