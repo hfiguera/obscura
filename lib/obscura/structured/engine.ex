@@ -9,7 +9,6 @@ defmodule Obscura.Structured.Engine do
   alias Obscura.Internal.RedactionOptions
   alias Obscura.Structured.FieldPolicies
   alias Obscura.Structured.Item
-  alias Obscura.Structured.Path
   alias Obscura.Structured.Result
   alias Obscura.Telemetry
 
@@ -69,7 +68,7 @@ defmodule Obscura.Structured.Engine do
         |> Keyword.put(:field_policies, descendants)
         |> Keyword.put(:traverse_structs, true)
 
-      walk_struct(struct, path, opts, length(path), policies)
+      walk_struct(struct, Enum.reverse(path), opts, length(path), policies)
     end
   end
 
@@ -108,58 +107,60 @@ defmodule Obscura.Structured.Engine do
     {:error, Error.new(:invalid_operator_option, field: field, reason: reason)}
   end
 
-  defp walk(value, path, opts, depth) do
+  # Extending a reversed path costs one list cell. Materialize the public
+  # root-first path only for reported items and calls to the protocol.
+  defp walk(value, rev_path, opts, depth) do
     if depth > opts[:max_depth] do
       {:error, :max_depth_exceeded}
     else
-      walk_value(value, path, opts, depth)
+      walk_value(value, rev_path, opts, depth)
     end
   end
 
-  defp walk_value(value, path, opts, _depth) when is_binary(value) do
+  defp walk_value(value, rev_path, opts, _depth) when is_binary(value) do
     with :ok <- Input.validate_text(value) do
-      redact_leaf(value, path, opts)
+      redact_leaf(value, rev_path, opts)
     end
   end
 
-  defp walk_value(value, path, opts, depth) when is_list(value) do
+  defp walk_value(value, rev_path, opts, depth) when is_list(value) do
     cond do
       List.improper?(value) -> {:error, :improper_list}
-      Keyword.keyword?(value) -> walk_keyword(value, path, opts, depth)
-      true -> walk_list(value, path, opts, depth)
+      Keyword.keyword?(value) -> walk_fields(value, rev_path, opts, depth, opts[:field_policies])
+      true -> walk_list(value, rev_path, opts, depth)
     end
   end
 
-  defp walk_value(%module{} = value, path, opts, depth) do
+  defp walk_value(%module{} = value, rev_path, opts, depth) do
     cond do
       module in @opaque_structs ->
         {:ok, value, []}
 
       Keyword.get(opts, :skip_protocol, false) or
           Obscura.Redactable.impl_for(value) == Obscura.Redactable.Any ->
-        maybe_walk_struct(value, path, opts, depth)
+        maybe_walk_struct(value, rev_path, opts, depth)
 
       true ->
-        Obscura.Redactable.redact(value, Keyword.put(opts, :path, path))
+        Obscura.Redactable.redact(value, Keyword.put(opts, :path, Enum.reverse(rev_path)))
     end
   end
 
-  defp walk_value(value, path, opts, depth) when is_map(value),
-    do: walk_map(value, path, opts, depth, opts[:field_policies])
+  defp walk_value(value, rev_path, opts, depth) when is_map(value),
+    do: walk_fields(value, rev_path, opts, depth, opts[:field_policies])
 
-  defp walk_value(value, _path, _opts, _depth), do: {:ok, value, []}
+  defp walk_value(value, _rev_path, _opts, _depth), do: {:ok, value, []}
 
-  defp redact_leaf(value, path, opts) do
+  defp redact_leaf(value, rev_path, opts) do
     analyze_opts = opts |> RedactionOptions.analyzer() |> Keyword.put_new(:telemetry, false)
     anonymize_opts = RedactionOptions.anonymizer(opts)
 
     with {:ok, result} <- Anonymizer.Engine.redact(value, analyze_opts, anonymize_opts) do
-      items = Enum.map(result.items, &structured_item(path, &1))
+      items = structured_items(rev_path, result.items)
       {:ok, maybe_replace(value, result.text, opts), items}
     end
   end
 
-  defp apply_full_operator(value, path, operator_config, opts) do
+  defp apply_full_operator(value, rev_path, operator_config, opts) do
     span = %{
       entity: Map.get(operator_config, :entity, :field),
       byte_start: 0,
@@ -171,62 +172,60 @@ defmodule Obscura.Structured.Engine do
     operator_opts = FieldPolicies.operator_options(operator_config, opts)
 
     with {:ok, result} <- Anonymizer.anonymize(value, [span], operator_opts) do
-      items = Enum.map(result.items, &structured_item(path, &1))
+      items = structured_items(rev_path, result.items)
       {:ok, maybe_replace(value, result.text, opts), items}
     end
   end
 
-  defp walk_keyword(keyword, path, opts, depth) do
-    keyword
-    |> Enum.reduce_while({:ok, [], []}, fn {key, value}, {:ok, acc, items} ->
-      child_path = Path.append(path, key)
-      policy = FieldPolicies.fetch(opts[:field_policies], key)
-
-      case map_field(policy, value, child_path, opts, depth) do
-        {:drop, item} ->
-          {:cont, {:ok, acc, items ++ [item]}}
-
-        {:ok, redacted, child_items} ->
-          {:cont, {:ok, acc ++ [{key, redacted}], items ++ child_items}}
-
-        {:error, reason} ->
-          {:halt, {:error, reason}}
-      end
-    end)
-  end
-
-  defp walk_list(list, path, opts, depth) do
+  # Visit siblings left to right for callbacks and vault allocation. Accumulate
+  # output backwards, reversing only the new child's items into the accumulator.
+  defp walk_list(list, rev_path, opts, depth) do
     list
-    |> Enum.with_index()
-    |> Enum.reduce_while({:ok, [], []}, fn {value, index}, {:ok, acc, items} ->
-      case walk(value, Path.append(path, index), opts, depth + 1) do
-        {:ok, redacted, child_items} -> {:cont, {:ok, acc ++ [redacted], items ++ child_items}}
-        {:error, reason} -> {:halt, {:error, reason}}
+    |> Enum.reduce_while({:ok, [], [], 0}, fn value, {:ok, values, items, index} ->
+      case walk(value, [index | rev_path], opts, depth + 1) do
+        {:ok, redacted, child_items} ->
+          {:cont, {:ok, [redacted | values], Enum.reverse(child_items, items), index + 1}}
+
+        {:error, _} = error ->
+          {:halt, error}
       end
     end)
+    |> finish_walk()
   end
 
-  defp walk_map(map, path, opts, depth, policies) do
-    map
-    |> Enum.reduce_while({:ok, %{}, []}, fn {key, value}, {:ok, acc, items} ->
-      child_path = Path.append(path, key)
+  defp walk_fields(fields, rev_path, opts, depth, policies) do
+    initial = if is_map(fields), do: %{}, else: []
+
+    fields
+    |> Enum.reduce_while({:ok, initial, []}, fn {key, value}, {:ok, values, items} ->
       policy = FieldPolicies.fetch(policies, key)
 
-      case map_field(policy, value, child_path, opts, depth) do
+      case map_field(policy, value, [key | rev_path], opts, depth) do
         {:drop, item} ->
-          {:cont, {:ok, acc, items ++ [item]}}
+          {:cont, {:ok, values, [item | items]}}
 
         {:ok, redacted, child_items} ->
-          {:cont, {:ok, Map.put(acc, key, redacted), items ++ child_items}}
+          values = put_field(values, key, redacted)
+          {:cont, {:ok, values, Enum.reverse(child_items, items)}}
 
-        {:error, reason} ->
-          {:halt, {:error, reason}}
+        {:error, _} = error ->
+          {:halt, error}
       end
     end)
+    |> finish_walk()
   end
 
-  defp walk_struct(struct, path, opts, depth, policies) do
-    with {:ok, redacted, items} <- walk_map(Map.from_struct(struct), path, opts, depth, policies) do
+  defp put_field(map, key, value) when is_map(map), do: Map.put(map, key, value)
+  defp put_field(keyword, key, value), do: [{key, value} | keyword]
+
+  defp finish_walk({:error, _} = error), do: error
+  defp finish_walk({:ok, values, items, _index}), do: finish_walk({:ok, values, items})
+  defp finish_walk({:ok, map, items}) when is_map(map), do: {:ok, map, Enum.reverse(items)}
+  defp finish_walk({:ok, list, items}), do: {:ok, Enum.reverse(list), Enum.reverse(items)}
+
+  defp walk_struct(struct, rev_path, opts, depth, policies) do
+    with {:ok, redacted, items} <-
+           walk_fields(Map.from_struct(struct), rev_path, opts, depth, policies) do
       if opts[:preserve_structs] do
         {:ok, struct(struct.__struct__, redacted), items}
       else
@@ -235,36 +234,44 @@ defmodule Obscura.Structured.Engine do
     end
   end
 
-  defp maybe_walk_struct(value, path, opts, depth) do
+  defp maybe_walk_struct(value, rev_path, opts, depth) do
     if opts[:traverse_structs] do
-      walk_struct(value, path, opts, depth, opts[:field_policies])
+      walk_struct(value, rev_path, opts, depth, opts[:field_policies])
     else
       {:ok, value, []}
     end
   end
 
-  defp map_field(:drop, value, path, _opts, _depth) do
-    {:drop, full_value_item(path, :field, :drop, inspect_type(value), "", %{dropped: true})}
+  defp map_field(:drop, value, rev_path, _opts, _depth) do
+    {:drop, full_value_item(rev_path, :field, :drop, inspect_type(value), "", %{dropped: true})}
   end
 
-  defp map_field(:keep, value, _path, _opts, _depth), do: {:ok, value, []}
+  defp map_field(:keep, value, _rev_path, _opts, _depth), do: {:ok, value, []}
 
-  defp map_field({:replace, replacement}, value, path, _opts, _depth) do
-    item = full_value_item(path, :field, :replace, inspect_type(value), replacement, %{})
+  defp map_field({:replace, replacement}, value, rev_path, _opts, _depth) do
+    item = full_value_item(rev_path, :field, :replace, inspect_type(value), replacement, %{})
     {:ok, replacement, [item]}
   end
 
-  defp map_field(:traverse, value, path, opts, depth), do: walk(value, path, opts, depth + 1)
+  defp map_field(:traverse, value, rev_path, opts, depth),
+    do: walk(value, rev_path, opts, depth + 1)
 
-  defp map_field({kind, _}, value, _path, _opts, _depth)
+  defp map_field({kind, _}, value, _rev_path, _opts, _depth)
        when kind in [:operator, :entity] and not is_binary(value),
        do: invalid_structured_option(:field_policies, :expected_binary)
 
-  defp map_field({:entity, entity}, value, path, opts, depth),
-    do: walk(value, path, Keyword.put(opts, :entities, [entity]), depth + 1)
+  defp map_field({:entity, entity}, value, rev_path, opts, depth),
+    do: walk(value, rev_path, Keyword.put(opts, :entities, [entity]), depth + 1)
 
-  defp map_field({:operator, config}, value, path, opts, _depth),
-    do: apply_full_operator(value, path, config, opts)
+  defp map_field({:operator, config}, value, rev_path, opts, _depth),
+    do: apply_full_operator(value, rev_path, config, opts)
+
+  defp structured_items(_rev_path, []), do: []
+
+  defp structured_items(rev_path, items) do
+    path = Enum.reverse(rev_path)
+    Enum.map(items, &structured_item(path, &1))
+  end
 
   defp structured_item(path, item) do
     %Item{
@@ -278,9 +285,9 @@ defmodule Obscura.Structured.Engine do
     }
   end
 
-  defp full_value_item(path, entity, operator, source_value, replacement, metadata) do
+  defp full_value_item(rev_path, entity, operator, source_value, replacement, metadata) do
     %Item{
-      path: path,
+      path: Enum.reverse(rev_path),
       entity: entity,
       operator: operator,
       source_byte_start: 0,

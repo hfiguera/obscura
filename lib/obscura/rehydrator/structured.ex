@@ -55,21 +55,26 @@ defmodule Obscura.Rehydrator.Structured do
     list
     |> Enum.reduce_while({:ok, []}, fn value, {:ok, acc} ->
       case walk(value, opts) do
-        {:ok, rehydrated} -> {:cont, {:ok, acc ++ [rehydrated]}}
+        {:ok, rehydrated} -> {:cont, {:ok, [rehydrated | acc]}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
+    |> finish_list()
   end
 
   defp walk_keyword(keyword, opts) do
     keyword
     |> Enum.reduce_while({:ok, []}, fn {key, value}, {:ok, acc} ->
       case walk(value, opts) do
-        {:ok, rehydrated} -> {:cont, {:ok, acc ++ [{key, rehydrated}]}}
+        {:ok, rehydrated} -> {:cont, {:ok, [{key, rehydrated} | acc]}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
+    |> finish_list()
   end
+
+  defp finish_list({:ok, reversed}), do: {:ok, Enum.reverse(reversed)}
+  defp finish_list({:error, _} = error), do: error
 
   defp walk_map(map, opts) do
     map
