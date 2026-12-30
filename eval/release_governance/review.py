@@ -250,7 +250,7 @@ def paired_release(record, package):
             signals.add(f"{profile}/latency")
 
     report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
-                      REQUIRED | {"clean_consumer", "privacy_controls"})
+                      REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
     report.update(package_verified=package is not None, baseline=record["baseline"])
     return report
 

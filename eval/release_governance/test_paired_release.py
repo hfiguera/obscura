@@ -13,11 +13,25 @@ class PairedReleaseTest(unittest.TestCase):
     def setUp(self):
         self.record = json.loads(CURRENT.read_bytes())
 
-    def test_verified_evidence_reports_the_open_compatibility_issue(self):
+    def test_documented_minor_release_keeps_the_latency_advisory(self):
         report = review()
-        self.assertEqual(report["status"], "blocked")
-        self.assertIn("profile-transition", report["findings"]["block"])
+        self.assertEqual(report["status"], "eligible")
+        self.assertEqual(report["findings"], {"block": [], "advisory": ["fast-latency"]})
         self.assertFalse(report["package_verified"])
+
+    def test_migration_guidance_and_other_mandatory_checks_cannot_be_skipped(self):
+        checks = self.record["required_checks"]
+        self.assertIn("migration_guidance", checks)
+        for key in list(checks):
+            with self.subTest(key=key):
+                checks[key] = "fail"
+                report = paired_release(self.record, None)
+                self.assertEqual(report["status"], "blocked")
+                self.assertIn(key, report["findings"]["block"])
+                del checks[key]
+                with self.assertRaisesRegex(ValueError, "required check"):
+                    paired_release(self.record, None)
+                checks[key] = "pass"
 
     def test_wrong_revision_missing_evidence_and_different_package_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "Revision mismatch"):

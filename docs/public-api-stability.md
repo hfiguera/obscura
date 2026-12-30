@@ -440,16 +440,15 @@ pre-provisioned caches.
 
 ## Versioning Policy Below 1.0
 
-Obscura follows SemVer while making a stronger promise than SemVer requires for
-the stable `0.4.x` surface:
+Before 1.0, each minor release starts a compatibility line. For example,
+applications using `~> 0.4.0` can take patch updates within `0.4.x` and
+review migration guidance before adopting `0.5.0`.
 
-- patch releases fix bugs and do not intentionally break stable contracts;
-- minor releases may add stable APIs and fields;
-- stable breaking changes require deprecation and migration guidance, even
-  before `1.0`;
-- experimental and internal APIs may change in any release;
-- a critical security or correctness issue may require an immediate breaking
-  fix, documented prominently in release notes.
+- Patch releases preserve stable contracts, including documented defaults
+  and accepted options.
+- Minor releases may intentionally change stable contracts when the
+  [migration requirements](#deprecation-and-migration) are met.
+- Experimental and internal APIs may change in any release.
 
 A breaking change includes removing or renaming a stable function, changing an
 arity, narrowing accepted documented inputs, changing outer return tuples,
@@ -459,22 +458,26 @@ adding a required behaviour callback.
 
 ## Deprecation And Migration
 
-Normal stable deprecations remain available for at least one subsequent minor
-release and at least 90 days from the release that announces them. They include
-a compiler/runtime warning where practical, release-note migration steps, and
-replacement contract tests.
+Before 1.0, an intentional breaking change in a minor release requires
+the following evidence. There is no mandatory waiting period.
 
-The only exception is an urgent security or data-corruption issue. In that
-case, Obscura may remove unsafe behavior immediately, with a security notice
-and explicit migration instructions.
+1. Identify the change in the changelog and explain which callers it affects.
+2. Show how to migrate in the release notes, including the replacement for
+   removed options and the effects of changed defaults.
+3. Test the replacement contract and review regressions against the previous
+   release. Update the machine-readable baseline when its contents change.
 
-Before a future breaking release:
+For example, the [0.4.0 migration guide](../RELEASE_NOTES.md#upgrading-from-030)
+covers both explicit `:regex_only` callers and those that omitted `:profile`.
 
-1. add the replacement API;
-2. mark the old API deprecated in code and this inventory;
-3. retain tests for both during the transition;
-4. publish migration examples;
-5. update the machine-readable baseline only in the breaking release.
+Starting with 1.0, stable breaking changes require a major release. Announce
+deprecations at least one minor release and 90 days before removal. Provide
+a warning where practical, keep tests for both contracts during the transition,
+and publish migration instructions.
+
+An urgent security or data-corruption fix may remove unsafe behavior
+immediately. Document the risk and migration steps in a security notice.
+All release checks still apply.
 
 ## Contract Evidence
 

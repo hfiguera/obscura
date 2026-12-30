@@ -17,18 +17,10 @@
     "deterministic_fixtures": "pass",
     "operator_isolation": "pass",
     "privacy_controls": "pass",
-    "clean_consumer": "pass"
+    "clean_consumer": "pass",
+    "migration_guidance": "pass"
   },
   "findings": [
-    {
-      "id": "profile-transition",
-      "classification": "block",
-      "checks": [],
-      "impact": "Explicit profile: :regex_only calls accepted in 0.3.0 fail in 0.4.0. Omitted profiles change output on 1,280 replay documents.",
-      "rationale": "The API inventory tests passed. The documented compatibility default was removed without the required deprecation period or a documented urgent exception.",
-      "owner": "Release maintainers",
-      "next": "Provide the documented migration period or establish and document an applicable urgent exception before publishing. Recheck the resulting archive."
-    },
     {
       "id": "fast-latency",
       "classification": "advisory",

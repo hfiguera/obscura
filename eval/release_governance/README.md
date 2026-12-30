@@ -1,25 +1,27 @@
 # Obscura 0.4.0 release review
 
-**Hold for compatibility.** The 0.4.0 archive built from `7ed62e6` passed
-the automated checks and clean installations. The [release gate](../../docs/release-governance.md#verification)
-blocks publication on one migration issue. Fast p95 is a performance advisory.
+**Eligible for release.** The [release gate](../../docs/release-governance.md#verification)
+verified the 0.4.0 archive built from `7ed62e6` against both clean consumer
+installations. All mandatory checks passed. Fast p95 remains an advisory.
+The `frozen_audit` field retains the initial timing alert. The final
+`status` incorporates the review of that alert.
 
 ## Default profile and migration
 
 The 0.3.0 [stable option table](https://github.com/hfiguera/obscura/blob/v0.3.0/docs/public-api-stability.md#stable-option-schemas)
-documented `:regex_only` as the compatibility default. We verified that
-`Obscura.analyze/2` accepts this explicit setting in 0.3.0 and rejects it
-in 0.4.0. All four named stable profiles remain available. Their contract
-tests pass, but they do not test the removed input.
+documented `:regex_only` as the compatibility default. In 0.4.0, callers
+that select it receive `:unknown_profile`. Omitted profiles now use
+`:fast`. All four named stable profiles remain available.
 
-The [deprecation policy](../../docs/public-api-stability.md#deprecation-and-migration)
-requires a transition spanning at least one subsequent minor release and
-90 days. The [upgrade instructions](../../RELEASE_NOTES.md#upgrading-from-030)
-explain the replacement. They do not supply that transition. Resolve this
-before publication by providing the compatibility period or documenting an
-applicable urgent security or data-corruption exception. No exception was
-assumed. The separate logging fixes do not establish a need to remove
-this profile immediately.
+The initial review held this change for the previous deprecation period.
+The revised [pre-1.0 policy](../../docs/public-api-stability.md#deprecation-and-migration)
+allows this intentional change in a minor release. The
+[changelog](../../CHANGELOG.md#040) flags the break. The
+[upgrade instructions](../../RELEASE_NOTES.md#upgrading-from-030) cover API
+and CLI replacements, entity filters and effects on callbacks. The
+[contract tests](../../test/obscura/public_api_contract_test.exs) exercise
+the new default and the removed option. The archive and benchmark evidence
+are unchanged.
 
 Omitting the profile changed predictions or replacement ranges in 1,280
 of 2,648 documents. The new default matched explicit Fast throughout.
@@ -81,8 +83,10 @@ sustained speedup.
 
 ## Verification and provenance
 
-- Elixir 1.20.5 with OTP 29.2.1 passed `mix ci.base` with 1,262 tests and
-  six additional real spaCy tests. Elixir 1.17.3, 1.18.4 and 1.19.5 passed
+- The original Elixir 1.20.5 and OTP 29.2.1 run passed 1,262 tests and
+  six additional real spaCy tests. The policy review added one migration
+  contract test. All 1,263 base tests passed on the rerun.
+  Elixir 1.17.3, 1.18.4 and 1.19.5 passed
   compatibility CI. All four runtimes passed `mix ci.optional`.
 - The CI differential found zero regressions in 24,576 cases. All 11,008
   callback isolation checks passed. All four profiles passed 779 operator

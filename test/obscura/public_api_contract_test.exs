@@ -21,6 +21,16 @@ defmodule Obscura.PublicAPIContractTest do
   {manifest, _binding} = Code.eval_file(@manifest_path)
   @manifest manifest
 
+  test "0.4 defaults to Fast and rejects the removed identifier-only profile" do
+    text = "My name is Maya Chen and my email is maya@example.org."
+    assert {:ok, %{text: default}} = Obscura.redact(text)
+    assert default == "My name is [REDACTED] and my email is [EMAIL]."
+    assert {:ok, %{text: ^default}} = Obscura.redact(text, profile: :fast)
+
+    assert {:error, %Diagnostic{code: :unknown_profile, profile: :regex_only}} =
+             Obscura.analyze(text, profile: :regex_only)
+  end
+
   test "the baseline is deterministic and has disjoint classifications" do
     assert @manifest.baseline_version == 1
     assert @manifest.release_line == "0.4.x"

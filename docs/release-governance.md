@@ -19,6 +19,19 @@ Fix and verify blockers before release. An advisory cannot waive a failed
 check. Record a blocker discovered outside the measured checks with an
 empty `checks` list.
 
+## Compatibility review
+
+Apply the [versioning policy](public-api-stability.md#versioning-policy-below-10)
+to the proposed release. Patch releases preserve the stable contract. For
+a pre-1.0 minor release with an intentional breaking change, check the
+changelog, migration instructions, replacement contract tests and regression
+evidence. Record the decision in the release review. Missing migration
+guidance or an unintended break still blocks publication.
+
+For 0.4.0 the `migration_guidance` check covers both explicit profile
+selection and the changed default. It is separate from the stable API tests.
+All privacy, operator, fixture and package checks remain mandatory.
+
 ## Recording findings
 
 Freeze the baseline, candidate, datasets, profiles, checks and thresholds
