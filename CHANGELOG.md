@@ -4,7 +4,7 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
-## 0.4.0-rc.1
+## 0.4.0
 
 See the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before testing the candidate.
 

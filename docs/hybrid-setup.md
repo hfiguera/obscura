@@ -18,9 +18,9 @@ Match them to the **Obscura version you installed**.
 | Obscura | Nx | Bumblebee | Emily (Apple Silicon) | EXLA |
 | --- | --- | --- | --- | --- |
 | 0.2.0 | 0.13.1 | 0.7.1 | 0.7.2 | 0.12.0 |
-| 0.3.0 and 0.4.0-rc.1 | 1.1.x | 0.8.x | 1.4.x | 1.1.x |
+| 0.3.0 and 0.4.0 | 1.1.x | 0.8.x | 1.4.x | 1.1.x |
 
-For example, on Apple Silicon with Obscura 0.4.0-rc.1, add these entries
+For example, on Apple Silicon with Obscura 0.4.0, add these entries
 alongside the [base dependency](../README.md#installation).
 
 ```elixir

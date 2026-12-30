@@ -9,7 +9,7 @@ Do not open a public issue for an undisclosed vulnerability.
 
 Only the latest published stable release receives security fixes. A release
 candidate or a change on `main` does not replace the supported release.
-Version 0.3.0 remains supported while 0.4.0-rc.1 is under review.
+Support moves from 0.3.0 to 0.4.0 when 0.4.0 is published.
 
 ## Private Reporting
 

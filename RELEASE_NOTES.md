@@ -1,8 +1,8 @@
-# Obscura 0.4.0-rc.1
+# Obscura 0.4.0
 
-This candidate changes the default detector and closes gaps in structured
+Obscura 0.4.0 changes the default detector and closes gaps in structured
 redaction and logging. It also improves recognition of names, IBANs and
-payment cards. The supported stable release remains 0.3.0.
+payment cards.
 
 ## Upgrading from 0.3.0
 
@@ -39,13 +39,12 @@ Known credential fields are replaced in full by default. Include
 rules and configure application-specific secrets. See the
 [logging guide](docs/logger-and-plug.md#credential-fields).
 
-## Candidate status
+## Release verification
 
 The [release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
-tracks comparison results and publication blockers. The removal of the
-documented 0.3.0 default requires a compatibility decision under the
-[deprecation policy](docs/public-api-stability.md#deprecation-and-migration).
-This candidate does not authorize a stable release.
+tracks comparisons with 0.3.0 and any outstanding release blockers.
+See the [compatibility policy](docs/public-api-stability.md#deprecation-and-migration)
+for the transition requirements.
 
 # Obscura 0.3.0
 

@@ -12,15 +12,14 @@ iex> result.text
 
 ## Installation
 
-This checkout targets **0.4.0-rc.1**. For the published stable release,
-use `~> 0.3.0` and the [0.3.0 guide](https://hexdocs.pm/obscura/0.3.0/Obscura.html).
-To test the candidate from a registry that contains it, add the following
-dependency to your project's `mix.exs` (Elixir 1.17 or later).
+This guide targets **0.4.0**. Until it is published, use `~> 0.3.0`
+with the [0.3.0 guide](https://hexdocs.pm/obscura/0.3.0/Obscura.html).
+For 0.4.0, add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
 
 ```elixir
 defp deps do
   [
-    {:obscura, "~> 0.4.0-rc.1"}
+    {:obscura, "~> 0.4.0"}
   ]
 end
 ```

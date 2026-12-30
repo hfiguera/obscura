@@ -1,4 +1,4 @@
-# 0.4.0-rc.1 comparison protocol
+# 0.4.0 comparison protocol
 
 Compare tag `v0.3.0` (`8e7c8631410cd1401cf1af2da69f37b35a1b204f`)
 with the candidate containing this protocol. Pin the candidate commit in
