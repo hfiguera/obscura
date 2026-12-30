@@ -42,6 +42,10 @@ The [person recognizer comparison](person_names/README.md) measures
 exact person matches and changes to protected bytes across the four stable
 profiles, including the default `:fast` profile.
 
+The [structured traversal benchmark](structured_traversal/README.md)
+measures redaction and restoration as collections grow, including a
+separate workload with email detection.
+
 ## End-to-end redaction coverage
 
 The [coverage benchmark](redaction_coverage/README.md) runs `Obscura.redact/2`

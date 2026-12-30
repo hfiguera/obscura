@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Speed up structured redaction and token restoration for wide lists,
+  keyword lists and maps with many matches. Preserve item paths, duplicate
+  keyword keys, token assignment order and first-error behavior.
 - Fix nested structured redaction. Derived structs now honor child policies,
   preserve full item paths and share the traversal depth limit. Redaction
   rules still cover repeated keys. Derived `:keep` and `:traverse` policies

@@ -20,5 +20,7 @@ when a token cannot be resolved. Calling without a vault returns
 `{:error, :missing_vault}`.
 
 You can restore values in strings, maps, lists, keyword lists and
-traversed structs. Keys stay unchanged by default. For split tokens, use
+traversed structs. Restoration processes lists from left to right and keeps
+duplicate keyword entries in their original order. With `unknown: :error`,
+the first unresolved token stops traversal. For split tokens, use
 [streaming rehydration](streaming-rehydration.md).

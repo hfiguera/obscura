@@ -45,8 +45,14 @@ iex> result.data
 
 Structured traversal validates UTF-8 string leaves, option shapes, field
 policies, and recursion depth. Improper lists and inputs exceeding `max_depth`
-return an error. Limit the size of untrusted inputs. A wide collection can
-still consume considerable CPU and memory.
+return an error. The default `max_depth` is 20. It limits nesting, so set
+separate limits on input bytes and collection size for untrusted data.
+
+Redaction and token restoration preserve list order and duplicate keyword
+keys. For a fixed depth, list assembly takes linear work in the number of
+entries and reported items. Each string still incurs detection or token
+lookup costs. The returned structure and item paths also need memory.
+Maps follow Elixir's enumeration order, which can vary between runs.
 
 ## Field Policies
 
