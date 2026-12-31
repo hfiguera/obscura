@@ -6,6 +6,9 @@ returned the same ordered results as their own baseline for all 7,648
 documents in all six pairs. Every candidate run had a lower pooled mean
 than every baseline run for the same profile.
 
+See the [name and postal reuse comparison](REUSE.md) for the next
+experiment using this implementation as the baseline.
+
 ## Latency
 
 Microseconds per document, before → after. The change columns show

@@ -49,19 +49,20 @@ defmodule Obscura.Recognizer.Address do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :street_address) do
-      do_analyze(text, opts)
+      analyze_with_records(text, opts, Postal.inline_records(text))
     else
       []
     end
   end
 
-  defp do_analyze(text, opts) do
-    fields = address_fields(text, opts)
+  @doc false
+  def analyze_with_records(text, opts, records) do
+    fields = address_fields(text, opts, records)
     components = Components.scan(text, fields)
     fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
   end
 
-  defp address_fields(text, opts) do
+  defp address_fields(text, opts, records) do
     # The /iu rules also match long s. Fold only the search copy, since
     # its byte offsets can differ from those of the original document.
     multiline? = String.contains?(text, "\n")
@@ -70,7 +71,7 @@ defmodule Obscura.Recognizer.Address do
     Cues.run(__MODULE__, folded, [
       {"billing", fn -> billing_spans(text, opts) end},
       {"billing", fn -> billing_address_with_spans(text, opts) end},
-      {true, fn -> inline_spans(text, opts) end},
+      {true, fn -> inline_spans(text, opts, records) end},
       {"lives", fn -> lives_on_street_spans(text, opts) end},
       {"lives", fn -> lives_at_address_spans(text, opts) end},
       {"zip:", fn -> zip_context_spans(text, opts) end},
@@ -107,10 +108,8 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, address] -> result(text, address, :billing_address_with, opts) end)
   end
 
-  defp inline_spans(text, opts) do
-    text
-    |> Postal.inline_records()
-    |> Enum.flat_map(fn record ->
+  defp inline_spans(text, opts, records) do
+    Enum.flat_map(records, fn record ->
       number = inline_result(text, record.building, record.partial?, opts)
 
       if record.street do

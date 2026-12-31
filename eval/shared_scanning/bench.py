@@ -11,7 +11,6 @@ from statistics import mean, median
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = Path(__file__).with_name("run.exs")
-CACHE = ROOT / ".cache/full-scanning"
 GRETEL = ROOT / ".cache/efficient/gretel/heldout.json"
 ORDERS = [["before", "after"], ["after", "before"]] * 3
 
@@ -24,10 +23,13 @@ def mix(tree, *args, data=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--score-only", action="store_true")
+    parser.add_argument("--reuse", action="store_true",
+                        help="use a separate cache for the name and postal comparison")
     args = parser.parse_args()
+    cache = ROOT / ".cache" / ("person-postal" if args.reuse else "full-scanning")
     os.umask(0o077)
     os.environ.update(MIX_ENV="test", ERL_FLAGS="+S 6:6")
-    CACHE.mkdir(exist_ok=True)
+    cache.mkdir(exist_ok=True)
     datasets = json.loads(mix(ROOT, "export", str(GRETEL)))
     data = json.dumps(datasets, ensure_ascii=False, sort_keys=True).encode()
     digest = hashlib.sha256(data).hexdigest()
@@ -36,7 +38,7 @@ def main():
     entities = None
     for i, order in enumerate(ORDERS):
         for key in order:
-            path = CACHE / f"{key}-{i}.json"
+            path = cache / f"{key}-{i}.json"
             if not args.score_only:
                 tree = ROOT if key == "after" else Path(os.environ["BASELINE"])
                 trial = json.loads(mix(tree, "measure", data=data))

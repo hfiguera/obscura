@@ -339,6 +339,15 @@ defmodule Obscura.Recognizer.Postal do
   # Both recognizers consume the same record. A match for coverage
   # does not authorize a reader for a guessed city or a subsequent field.
   def inline_records(text) do
+    # The inline grammar requires both an address label and a city separator.
+    if String.contains?(text, ":") and String.contains?(text, ",") do
+      parse_inline_records(text)
+    else
+      []
+    end
+  end
+
+  defp parse_inline_records(text) do
     for [_, building, street, city] <-
           Regex.scan(@inline_address, text, return: :index) do
       {owned, fields, partial, location} = inline(text, building, street, city)

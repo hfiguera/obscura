@@ -5,14 +5,10 @@ defmodule Obscura.Recognizer.PersonName.Tokens do
   alias Obscura.Recognizer.Organization
   alias Obscura.Recognizer.PersonName.Context
 
-  # Keep punctuation as context and identifiers as indivisible tokens.
-  # Normalization is only for comparison. All spans index the input binary.
-  @token ~r"""
-  (?i:#{Obscura.Recognizer.Title.honorific_pattern()})
-  | [\p{Lu}\p{Lt}]\.(?!\p{L})
-  | #{Context.word_pattern()}
-  | [^\s*\\]
-  """ux
+  # The context index already identifies every word and comma. Only
+  # initials and honorifics can extend a word past its indexed end.
+  @dotted ~r/\A(?:(?i:#{Obscura.Recognizer.Title.honorific_pattern()})|[\p{Lu}\p{Lt}]\.(?!\p{L}))/u
+  @space ~r/\s/u
   @capital ~r/\A[\p{Lu}\p{Lt}][\p{L}\p{M}'’-]+\z/u
   @initial ~r/\A[\p{Lu}\p{Lt}]\.?\z/u
   @particles ~w(al bin da das de del della den der di dos du la le van von)
@@ -23,36 +19,96 @@ defmodule Obscura.Recognizer.PersonName.Tokens do
   @max_parts 6
   @window 512
 
-  def matches(text, windows, emails) do
-    Enum.flat_map(windows, fn {start, stop} ->
+  def matches(text, words, windows, emails) do
+    Enum.flat_map(windows, fn {first, last} ->
+      start = if first < 0, do: 0, else: offset(words, first)
+      stop = if last == tuple_size(words), do: byte_size(text), else: offset(words, last)
       left = if start == 0, do: [], else: [:boundary]
-      text |> tokenize(start, stop) |> scan(left, text, emails, [])
+      tokens = tokenize(text, words, max(first, 0), last, stop, start, [])
+      scan(tokens, left, text, emails, [])
     end)
   end
 
-  defp tokenize(text, base, stop) do
-    Regex.scan(@token, binary_part(text, base, stop - base), return: :index)
-    |> Enum.map_reduce(base, fn [{offset, size}], previous ->
-      start = base + offset
-      raw = binary_part(text, start, size)
-      word = normalize(raw)
-      stop = start + size - possessive_size(raw)
-      gap = binary_part(text, previous, start - previous)
-      newline = gap != " " and gap != "" and String.contains?(gap, ["\n", "\r"])
+  defp offset(words, index) do
+    [{start, _}] = elem(words, index)
+    start
+  end
 
-      token = %{
-        word: word,
-        start: start,
-        stop: stop,
-        kind: classify(raw, word),
-        possessive: stop < start + size,
-        newline: newline,
-        formatted: gap != "" and gap != " " and String.contains?(gap, "*")
-      }
+  defp tokenize(text, _, last, last, stop, previous, acc) do
+    {tokens, _} = gap(text, previous, stop, acc)
+    Enum.reverse(tokens)
+  end
 
-      {token, start + size}
-    end)
-    |> elem(0)
+  defp tokenize(text, words, i, last, stop, previous, acc) do
+    [{start, size}] = elem(words, i)
+    {acc, previous} = gap(text, previous, start, acc)
+    finish = start + size
+
+    finish =
+      if finish < stop and :binary.at(text, finish) == ?. and
+           dotted?(text, start, finish + 1, stop) do
+        finish + 1
+      else
+        finish
+      end
+
+    current = token(text, previous, start, finish - start)
+    tokenize(text, words, i + 1, last, stop, finish, [current | acc])
+  end
+
+  # A dotted initial only needs one code point of lookahead. Passing the
+  # whole remaining window would validate its UTF-8 again for every period.
+  defp dotted?(text, start, after_dot, stop) do
+    length =
+      if after_dot == stop do
+        after_dot - start
+      else
+        {next, _} = String.next_codepoint(binary_part(text, after_dot, stop - after_dot))
+        after_dot - start + byte_size(next)
+      end
+
+    Regex.match?(@dotted, binary_part(text, start, length))
+  end
+
+  defp gap(_, previous, previous, acc), do: {acc, previous}
+
+  defp gap(text, previous, stop, acc) do
+    punctuation(binary_part(text, previous, stop - previous), text, previous, previous, acc)
+  end
+
+  defp punctuation(<<>>, _, _, previous, acc), do: {acc, previous}
+
+  defp punctuation(<<c, rest::binary>>, text, start, previous, acc)
+       when c in [32, 9, 10, 11, 12, 13, ?*, ?\\] do
+    punctuation(rest, text, start + 1, previous, acc)
+  end
+
+  defp punctuation(<<c::utf8, rest::binary>> = gap, text, start, previous, acc) do
+    size = byte_size(gap) - byte_size(rest)
+
+    if c >= 128 and Regex.match?(@space, <<c::utf8>>) do
+      punctuation(rest, text, start + size, previous, acc)
+    else
+      current = token(text, previous, start, size)
+      punctuation(rest, text, start + size, start + size, [current | acc])
+    end
+  end
+
+  defp token(text, previous, start, size) do
+    raw = binary_part(text, start, size)
+    word = normalize(raw)
+    stop = start + size - possessive_size(raw)
+    gap = binary_part(text, previous, start - previous)
+
+    %{
+      word: word,
+      start: start,
+      stop: stop,
+      kind: classify(raw, word),
+      possessive: stop < start + size,
+      newline: gap != " " and gap != "" and String.contains?(gap, ["\n", "\r"]),
+      formatted: gap != "" and gap != " " and String.contains?(gap, "*")
+    }
   end
 
   defp normalize(raw) do

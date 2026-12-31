@@ -38,13 +38,17 @@ defmodule Obscura.Recognizer.PersonName.Context do
   # Find cue terms cheaply before classifying the surrounding Unicode words.
   # The index also gives us safe window boundaries without scanning backwards.
   @word ~S"[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*"
-  @index ~r/#{@word}|:\s*\\?["“]|,/u
+  @index ~r/#{@word}|:(?=\s*\\?["“])|,/u
 
-  def word_pattern, do: @word
+  # The same word grammar on ASCII input avoids Unicode property checks.
+  # Keep the opening quote outside the index so it remains a separate token.
+  @ascii_index ~r/[A-Za-z0-9_]++(?:['-][A-Za-z0-9_]++)*|:(?=\s*\\?")|,/
+  @non_ascii ~r/[\x80-\xff]/
 
   def windows(text) do
-    words = Regex.scan(@index, text, return: :index) |> List.to_tuple()
-    ranges(text, words, tuple_size(words) - 1, [])
+    pattern = if Regex.match?(@non_ascii, text), do: @index, else: @ascii_index
+    words = Regex.scan(pattern, text, return: :index) |> List.to_tuple()
+    {words, ranges(text, words, tuple_size(words) - 1, [])}
   end
 
   defp ranges(_, _, -1, windows), do: windows
@@ -54,10 +58,10 @@ defmodule Obscura.Recognizer.PersonName.Context do
     word = binary_part(text, offset, size)
 
     if cue?(word, words, i, text) do
-      first = if i < @margin, do: 0, else: offset(words, i - @margin)
-
-      last =
-        if i + @margin >= tuple_size(words), do: byte_size(text), else: offset(words, i + @margin)
+      # Window bounds are indices into the existing scan. A negative
+      # start includes any punctuation before the first indexed word.
+      first = max(-1, i - @margin)
+      last = min(tuple_size(words), i + @margin)
 
       ranges(text, words, i - 1, merge(windows, first, last))
     else
@@ -100,11 +104,6 @@ defmodule Obscura.Recognizer.PersonName.Context do
   defp relevant?(_, _, _, _), do: true
 
   defp possessive?(word), do: String.ends_with?(word, ["'s", "’s"])
-
-  defp offset(words, i) do
-    [{offset, _}] = elem(words, i)
-    offset
-  end
 
   defp merge([{start, stop} | rest], first, last) when last >= start, do: [{first, stop} | rest]
   defp merge(windows, first, last), do: [{first, last} | windows]
