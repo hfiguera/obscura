@@ -33,7 +33,7 @@ def original(trees, work, data):
     # Keep the original worker, warmup, Fast pass, timers and iteration order.
     # Only the decoder in the parent changes for the intervention.
     runner = HERE.parents[1] / "redact.exs"
-    source = runner.read_text()
+    source = runner.read_text().replace("__DIR__", json.dumps(str(runner.parent)))
     if source.count("Jason.decode!()") != 1:
         raise ValueError("Unexpected batch decoder")
     copied = work / "decode_copy.exs"
@@ -50,7 +50,7 @@ def original(trees, work, data):
 
 def trace_original(trees, work, data):
     runner = HERE.parents[1] / "redact.exs"
-    source = runner.read_text()
+    source = runner.read_text().replace("__DIR__", json.dumps(str(runner.parent)))
     if source.count("Task.async(fn ->") != 1 or source.count("|> Task.await(:infinity)") != 1:
         raise ValueError("Unexpected worker")
     source = source.replace("Task.async(fn ->", "BatchWatch.run(true, fn -> Task.async(fn ->")

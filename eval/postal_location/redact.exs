@@ -1,14 +1,18 @@
+Code.require_file("detach/ingest.exs", __DIR__)
+
 defmodule PostalRedactionTiming do
   @moduledoc false
 
   def run do
-    measure_call =
+    {measure_call, ingestion} =
       case System.argv() do
-        [] -> &redact/2
-        ["analyze"] -> &analyze/2
+        ["analyze" | args] -> {&analyze/2, args}
+        ["verify" | args] -> {&fingerprint/2, args}
+        args -> {&redact/2, args}
       end
 
     data = IO.read(:stdio, :eof) |> Jason.decode!()
+    {data, prep_ns} = PostalBatchInput.prepare(data, ingestion)
     {:ok, %{supported_entities: entities}} = Obscura.Profile.fetch(:fast)
     {:ok, %{supported_entities: ^entities}} = Obscura.Profile.fetch(:efficient)
     14 = length(entities)
@@ -23,7 +27,7 @@ defmodule PostalRedactionTiming do
            Map.new(data, fn {dataset, rows} -> {dataset, measure(rows, opts, measure_call)} end)}
         end
 
-      IO.write(Jason.encode!(%{entities: entities, jobs: jobs}))
+      IO.write(Jason.encode!(%{entities: entities, jobs: jobs, prep_ns: prep_ns}))
     after
       Obscura.Spacy.Serving.stop(runtime.resources.spacy)
     end
@@ -37,6 +41,12 @@ defmodule PostalRedactionTiming do
       for [text, _] <- rows, do: measure_call.(text, opts)
     end)
     |> Task.await(:infinity)
+  end
+
+  defp fingerprint(text, opts) do
+    {:ok, %{status: :ran} = r} = Obscura.redact(text, opts)
+    {:ok, a} = Obscura.analyze(text, opts)
+    :crypto.hash(:sha256, :erlang.term_to_binary({a, r}, [:deterministic])) |> Base.encode16()
   end
 
   defp analyze(text, opts) do
