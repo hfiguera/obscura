@@ -14,7 +14,8 @@ RECORD = HERE / "v0.3.0.json"
 PREVIOUS = HERE / "v0.3.0-candidate.json"
 PREVIOUS_PAIRED = HERE / "v0.4.0.json"
 PREVIOUS_MINOR = HERE / "v0.5.0.json"
-CURRENT = HERE / "v0.5.1.json"
+PREVIOUS_PATCH = HERE / "v0.5.1.json"
+CURRENT = HERE / "v0.5.2.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
@@ -209,7 +210,59 @@ SPLITS = {
 }
 
 
-def check_patch(results, blockers, signals):
+POSTAL_EVIDENCE = {
+    "consumer.sh", "hybrid.exs", "readers.exs", "workers.py", "worker-results.json",
+    "../rc051/migration.exs", "../rc051/time.sh", "../rc051/score.py", "../rc051/results.json",
+    "../rc040/score.py", "../../person_names/compare.py", "../../person_names/run.exs",
+    "../../redaction_coverage/performance.exs", "../../postal_location/benchmark.py",
+    "../../postal_location/workers/run.exs", "../../postal_location/detach/ingest.exs",
+    "../../postal_location/detach/results.json", "../../postal_location/gates/controls.exs",
+    "../../shared_scanning/bench.py", "../../shared_scanning/run.exs",
+}
+
+
+def check_workers(workers, postal):
+    """Require complete paired worker replays against the reviewed postal build."""
+    require(workers["input_sha256"] == postal["input_sha256"] and
+            workers["entities"] == postal["entities"] and len(workers["entities"]) == 14 and
+            workers["rounds"] == {"verify": 1, "verify_many": 1, "redact": 6, "many": 4} and
+            set(workers["profiles"]) == set(postal["profiles"]) == {"fast", "efficient"},
+            "Different worker comparison")
+    for profile, rows in workers["profiles"].items():
+        require(set(rows) == set(SPLITS) | {"all"}, "Missing worker dataset")
+        for ds, row in rows.items():
+            expected = postal["profiles"][profile][ds]
+            size = SPLITS[ds][0] if ds in SPLITS else 7648
+            batches = sum((n + 31) // 32 for n, _ in SPLITS.values()) if ds == "all" else (size + 31) // 32
+            require(row["documents"] == size, "Missing worker documents")
+            for side, build in (("before", "release"), ("after", "new")):
+                for digest in ("output_sha256", "many_sha256"):
+                    require(row[side][digest] == expected[digest][build], "Worker outputs changed")
+                for action, calls in (("redact", size), ("many", batches)):
+                    for mode in ("cold", "warm"):
+                        t = row[side][action][mode]
+                        require(t["calls"] == calls and len(t["means"]) == workers["rounds"][action]
+                                and min(t["means"]) > 0 and 0 < t["p50"] <= t["p95"]
+                                and abs(t["mean"] - median(t["means"])) < 0.0011
+                                and abs(t["us_per_doc"] - t["mean"] * calls / size) < 0.0011,
+                                "Invalid worker timings")
+
+
+def check_postal_controls(checks, blockers, signals):
+    before, after = (checks["readers"][side] for side in ("before", "after"))
+    if (before != after or after["cases"] != 688 or after["outside_match"] or
+            after["trace_sha256"] != "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113"):
+        blockers.add("operator_isolation")
+    if after["unexpected_values"] or after["differing"]:
+        signals.add("efficient/reader-boundaries")
+    for p in ("fast", "efficient"):
+        old, new = (checks["postal_controls"][side][p] for side in ("before", "after"))
+        if (old["negative"] != new["negative"] or new["negative"]["exact_location"] or
+                new["positive"] != {"cases": 12, "exact_location": 12, "any_replacement": 12}):
+            blockers.add(f"{p}/controls")
+
+
+def check_patch(results, blockers, signals, postal=None):
     """Check each split independently so gains cannot offset a disclosure."""
     inputs = sorted(results["inputs"])
     require(results["default_matches_fast"] == {"before": inputs, "after": inputs},
@@ -228,7 +281,23 @@ def check_patch(results, blockers, signals):
                 require(old["supported_annotations"] == 20417, "Different supported labels")
             if sample["lost_bytes"] or sample["lost_exact"]:
                 blockers.add(f"{name}/loss")
-            if key in SPLITS and key != "gretel" and changed(sample):
+            if postal is not None:
+                if name in postal["profiles"]:
+                    expected = postal["profiles"][name][key]
+                    edits = sample["edits"]
+                    added = sum(edits["added"].values())
+                    require(set(edits["added"]) | set(edits["removed"]) <= {"location", "street_address"}
+                            and added == sum(edits["added_by_overlap"].values())
+                            and new["predictions"] - old["predictions"] == added - sum(edits["removed"].values()),
+                            "Unexpected postal edits")
+                    for counts, build in ((old, "release"), (new, "new")):
+                        require("location" in counts and all(counts[k] == expected[build][k] for k in counts),
+                                "Unreviewed postal predictions or coverage")
+                    require(all(sample[k] == v for k, v in expected["changes_from"]["release"].items()),
+                            "Unreviewed postal deltas")
+                elif changed(sample):
+                    blockers.add(f"{name}/output")
+            elif key in SPLITS and key != "gretel" and changed(sample):
                 blockers.add(f"{name}/output")
             for counts in (old, new):
                 for metric, total in (("f1", "annotations"), ("supported_f1", "supported_annotations")):
@@ -258,16 +327,16 @@ def check_patch(results, blockers, signals):
                             "Invalid split latency")
 
 
-def check_05x(results, checks, blockers, signals, patch):
-    """The original three selections and controls must remain unchanged."""
-    previous = "rc050" if patch else "rc040"
+def check_05x(results, checks, blockers, signals, patch, postal=None):
+    """Compare each release against its own baseline and reviewed changes."""
+    previous = "rc051" if postal is not None else ("rc050" if patch else "rc040")
     prior = json.loads((HERE / previous / "results.json").read_bytes())
     inputs = prior["inputs"].copy()
     if patch:
         inputs["gretel"] = "CD2B2F4160312FE4951BC2FF489949C17695DDCDD3226C801829690E094EA0CD"
     require(results["inputs"] == inputs, "Comparison inputs changed")
     if patch:
-        check_patch(results, blockers, signals)
+        check_patch(results, blockers, signals, postal)
     for name, row in results["profiles"].items():
         reference = prior["profiles"][name]
         require(row["before"] == reference["after"], "Baseline output mismatch")
@@ -277,7 +346,7 @@ def check_05x(results, checks, blockers, signals, patch):
         if flagged:
             latency_alert(row["repeat"])
             timings.append(row["repeat"])
-        if patch and name == "accurate":
+        if patch and postal is None and name == "accurate":
             followup = latency_alert(row["sensitivity"])
             timings.append(row["sensitivity"])
             require(("confirm" in row) == followup, "Missing or unexpected Accurate follow-up")
@@ -288,16 +357,31 @@ def check_05x(results, checks, blockers, signals, patch):
         for timing in timings:
             require(all(timing[key] == reference["timing"][key] for key in
                         ("backend", "elixir", "otp", "schedulers")), "Timing environment changed")
-        if changed(row) or changed(row["controls"]):
+        if postal is not None:
+            if name in postal["profiles"]:
+                if changed(row):
+                    signals.add(f"{name}/postal")
+            elif changed(row):
+                blockers.add(f"{name}/output")
+            if row["controls"]["new_negative_hits"]:
+                blockers.add(f"{name}/negative")
+        if (postal is None and changed(row)) or changed(row["controls"]):
             blockers.add(f"{name}/output")
-    if changed(results["omitted_profile"]):
+    if postal is not None:
+        default = results["omitted_profile"]
+        fast = results["profiles"]["fast"]
+        require(all(v == fast[k] for k, v in default.items()), "Inconsistent default replay")
+    elif changed(results["omitted_profile"]):
         blockers.add("default/output")
     if checks["holdout_seed"] != 80391 or checks["holdout_corpus"] != (
             "AA04AC8A7290BA9F7C59CF67BDB990E675FF166D210929799D7F60EC6FC40890"):
         blockers.add("privacy_controls")
     strict = ["unknown_option", "duplicate_option"]
     migration = {"0.5.0": strict, "valid_policy": "dropped", "matching_outputs": 8}
-    if patch:
+    if postal is not None:
+        del migration["0.5.0"]
+        migration.update({"0.5.1": strict, "0.5.2": strict})
+    elif patch:
         migration["0.5.1"] = strict
     else:
         migration["0.4.0"] = ["accepted", "accepted"]
@@ -308,7 +392,8 @@ def check_05x(results, checks, blockers, signals, patch):
     if checks["unpacked_minimum"] is not True or any(
             c["tests"] != 2 or c["doctests"] != 7 for c in checks["consumers"].values()):
         blockers.add("clean_consumer")
-    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": 1333 if patch else 1301,
+    passed = 1351 if postal is not None else (1333 if patch else 1301)
+    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": passed,
                               "excluded": 25 if patch else 23, "spacy_passed": 6} or
             checks["compatibility"] != ["1.17.3/27.3.4.15", "1.18.4/27.3.4.15", "1.19.5/28.5"] or
             checks["optional_checks"] != ["1.17.3", "1.18.4", "1.19.5", "1.20.5"]):
@@ -322,8 +407,12 @@ def changed(row):
 
 def paired_release(record, package):
     """Verify paired comparisons without changing the previous release rules."""
-    patch = record["policy"] == 5
-    if patch:
+    patch = record["policy"] in (5, 6)
+    if record["policy"] == 6:
+        version, baseline = "v0.5.2", "15c957f100e2fecc301a6ce831875f6531f82e24"
+        folder = HERE / "rc052"
+        scripts = POSTAL_EVIDENCE
+    elif patch:
         version, baseline = "v0.5.1", "c1ce1049cce363638db650e7d70640cef5aa7b77"
         folder = HERE / "rc051"
         scripts = {"consumer.sh", "hybrid.exs", "migration.exs", "time.sh", "../rc040/score.py",
@@ -393,7 +482,13 @@ def paired_release(record, package):
             signals.add(f"{profile}/latency")
 
     if record["policy"] >= 4:
-        check_05x(results, checks, blockers, signals, patch)
+        postal = None
+        if record["policy"] == 6:
+            postal = json.loads((folder / "../../postal_location/detach/results.json").read_bytes())
+            workers = json.loads((folder / "worker-results.json").read_bytes())
+            check_workers(workers, postal)
+            check_postal_controls(checks, blockers, signals)
+        check_05x(results, checks, blockers, signals, patch, postal)
     report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
                       REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
     report.update(package_verified=package is not None, baseline=record["baseline"])
@@ -402,7 +497,7 @@ def paired_release(record, package):
 
 def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
-    if type(record["policy"]) is int and record["policy"] in (3, 4, 5):
+    if type(record["policy"]) is int and record["policy"] in (3, 4, 5, 6):
         return paired_release(record, package)
     if type(record["policy"]) is int and record["policy"] == 2:
         return followup(record, folder, package)

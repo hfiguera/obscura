@@ -1,0 +1,71 @@
+{
+  "policy": 6,
+  "release": "v0.5.2",
+  "candidate": "a11058de367a92b41b8ea245c479b7668a780974",
+  "baseline": "15c957f100e2fecc301a6ce831875f6531f82e24",
+  "package_sha256": "93808594edd75ecd50d458231bded4a67b414ef99748dc5f55999b69dac15d4b",
+  "evidence": {
+    "../../person_names/compare.py": "d1139c49bb5f71483bca597b885a0dae16c307b9c70deb31a55d91b78d4a5072",
+    "../../person_names/run.exs": "d121abd6eee4e8e6b288e545eceece56fb47ba13f2f65ab760311fd799a837ee",
+    "../../postal_location/benchmark.py": "633fe911b86ba3a67610d36dc9327d30e04b4e3cd05c757df3fa61339a392edb",
+    "../../postal_location/detach/ingest.exs": "d270fe523cdc22d2eb182c8d4bf388a25ae9239be2933d7b7307ca80124b2a7d",
+    "../../postal_location/detach/results.json": "2848983603801003f757eeb19edb71ec6a7c1209361b61d2735f059f7d3430a6",
+    "../../postal_location/gates/controls.exs": "ed85523d03c1fa472ed4fb1ff25932d0b356b987a6dc9abb898739b16f4eccd7",
+    "../../postal_location/workers/run.exs": "6b67fd42d1d1c7a0fb6dade821bcc5b017291dbf8a7227120806a3092545eada",
+    "../../redaction_coverage/performance.exs": "a610ca13de8e64b12a4e50a65afdf3e8dbf1ed85ad73e51c25f52345de024c32",
+    "../../shared_scanning/bench.py": "d53dce15a27f19fdf39e6517130b97ed2ac559f9642cc1838daca638a53ae1dc",
+    "../../shared_scanning/run.exs": "bda760b470202d0ac10f38bdd6bacfc2e05ee70ae5540c78716acda8c1d7600f",
+    "../rc040/score.py": "890bb77668974565550683683c1dcd320864c83cdf3d83d9d05ce40befd3da00",
+    "../rc051/migration.exs": "fe0882c57443710dc4e9d0b9c3cd46fee03483c049a79576792836b0a70c5a79",
+    "../rc051/results.json": "776757eb200f0eca319cc6dbfc7f1927a290e8198692db58f2ae8917427d17f9",
+    "../rc051/score.py": "4b7de9143ce791fb9e11f975cd8717fea47dcb93981a1b000e2297d90656a54e",
+    "../rc051/time.sh": "add970b1faebf9b66fc16c0c6b09b55db5064f99af6a1f0b920696b8dba45c5f",
+    "PROTOCOL.md": "ee1479a633e669dffa95bf09861c68f9d3cfa443919ea9718a455e155dd6bb5a",
+    "consumer.sh": "d753c079b9b512927e04953f46b686c52eb099815fe77a53e8cbd8ce7e8d108f",
+    "hybrid.exs": "ae13c20891492bcf4bc4154c261c8fbc22f559ec224d6c9048c81b1b02dac556",
+    "readers.exs": "63bccaf60dae87ff811b5e147d9ba090217a5700496488555993f6a8b1336707",
+    "results.json": "2950e1763dd950091536ccf08a7b8ed938bf3138c5adb22ddc66942e790360e5",
+    "score.py": "d9ca0f787790a2cc4902b91b9c3393b123fe5429b4a6a1b6c8ecbd05c75ff5d4",
+    "verification.json": "5dc202eed4716989333ba166b1a25e51f0e5dd299eabaad1ef37d00da42a814c",
+    "worker-results.json": "79416671b1b1202117bd6743930e5858c93c6959eb9c908c59917d1745d4fc3e",
+    "workers.py": "f00ccdd4df8328d02972c7c340f80cea0ec1d9b5b64aa735ff728eafdd6d43e9"
+  },
+  "required_checks": {
+    "clean_consumer": "pass",
+    "deterministic_fixtures": "pass",
+    "migration_guidance": "pass",
+    "operator_isolation": "pass",
+    "privacy_controls": "pass",
+    "stable_api": "pass",
+    "test_suite": "pass"
+  },
+  "findings": [
+    {
+      "id": "postal-precision",
+      "classification": "advisory",
+      "checks": [
+        "fast/postal",
+        "efficient/postal",
+        "fast/f1",
+        "efficient/f1",
+        "fast/outside",
+        "efficient/outside"
+      ],
+      "impact": "Fast and Efficient fully covered 74 and 54 more annotations. They also replaced 312 and 202 extra bytes outside annotations. Pooled supported F1 fell by 0.04 and 0.06 percentage points respectively.",
+      "rationale": "The reviewed postal changes improve location recall and coverage. Extra address fragments cost precision, especially on Gretel. No previously exact hit was lost and no protected label byte became visible.",
+      "owner": "Recognizer maintainers",
+      "next": "Check ambiguous postal layouts and ordinary labeled fields on independent inputs before making broader accuracy claims."
+    },
+    {
+      "id": "efficient-reader-boundaries",
+      "classification": "advisory",
+      "checks": [
+        "efficient/reader-boundaries"
+      ],
+      "impact": "In 688 synthetic reader cases, Efficient differed from Fast expectations on 117 and produced additional values on 104. A model location can include a street and a person can include an honorific.",
+      "rationale": "Both versions produced identical traces across four workflows. The additional values were spans of the selected entity. The check found no extra callback access from irreversible coverage.",
+      "owner": "Profile maintainers",
+      "next": "Keep the differential check and document the model boundary risk for custom readers. Test narrower model spans against independent examples."
+    }
+  ]
+}
