@@ -14,6 +14,11 @@ defmodule Obscura.Recognizer.Cues do
     end)
   end
 
+  def any?(module, text, words) do
+    {pattern, _prefixes} = compiled(module, words)
+    :binary.match(text, pattern) != :nomatch
+  end
+
   # Advance one byte to preserve overlapping cues. At a shared start the
   # longest literal wins, so also retain any shorter rule prefixes.
   defp find(text, pattern, prefixes, found) do

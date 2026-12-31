@@ -51,27 +51,25 @@ defmodule Obscura.Recognizer.Location do
   end
 
   @doc false
-  def analyze_with_records(text, opts, {records, {_, places}}) do
-    existing = detect(text, opts, records)
-
-    extra = Components.fill_gaps(places, existing)
+  def analyze_with_records(text, opts, postal) do
+    existing = detect(text, opts, postal)
+    extra = Components.fill_gaps(postal.places, existing)
     existing ++ Enum.map(extra, &result(text, &1, :postal_locality, opts))
   end
 
-  defp detect(text, opts, records) do
-    # Case-insensitive layouts require a newline or comma. Free-form
-    # postal records have no common literal and always run.
-    multiline? = String.contains?(text, "\n")
+  defp detect(text, opts, postal) do
+    billing? = postal.multiline? and String.contains?(postal.folded, "billing address:")
     comma? = String.contains?(text, ",")
+    lives? = comma? and String.contains?(postal.folded, "lives at")
 
     Cues.run(__MODULE__, text, [
-      {multiline?, fn -> capture_results(text, @billing_address, :address_city, opts) end},
-      {true, fn -> postal_results(text, opts, records) end},
+      {billing?, fn -> capture_results(text, @billing_address, :address_city, opts) end},
+      {true, fn -> postal_results(text, opts, postal.inline) end},
       {"returned to",
        fn -> capture_results(text, @travel_destination, :travel_destination, opts) end},
-      {comma?, fn -> capture_results(text, @lives_at_city, :lives_at_city, opts) end},
-      {multiline?, fn -> prefixed_contact_block_results(text, opts) end},
-      {multiline?, fn -> postal_block_results(text, opts) end},
+      {lives?, fn -> capture_results(text, @lives_at_city, :lives_at_city, opts) end},
+      {postal.block?, fn -> prefixed_contact_block_results(text, opts) end},
+      {postal.block?, fn -> postal_block_results(text, opts) end},
       {"Where:", fn -> capture_results(text, @where_location, :where_location, opts) end},
       {"year in", fn -> capture_results(text, @year_in_location, :year_in_location, opts) end},
       {"government",
@@ -81,7 +79,7 @@ defmodule Obscura.Recognizer.Location do
       {"is moving", fn -> capture_results(text, @moving_country, :moving_country, opts) end},
       {comma?, fn -> capture_results(text, @company_in_location, :company_in_location, opts) end},
       {"University of", fn -> capture_results(text, @university_of, :university_of, opts) end},
-      {multiline?, fn -> standalone_postal_block_results(text, opts) end},
+      {postal.block?, fn -> standalone_postal_block_results(text, opts) end},
       {"We moved here from", fn -> capture_results(text, @moved_from, :moved_from, opts) end}
     ])
   end

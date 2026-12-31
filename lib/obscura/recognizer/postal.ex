@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.Postal do
 
   alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Postal.Components
   alias Obscura.Recognizer.Postal.Contact
   alias Obscura.Recognizer.Postal.Layout
   alias Obscura.Recognizer.Postal.Street
@@ -341,12 +342,33 @@ defmodule Obscura.Recognizer.Postal do
   # Both recognizers consume the same record. A match for coverage
   # does not authorize a reader for a guessed city or a subsequent field.
   def records(text, opts) do
-    records = inline_records(text)
+    inline = inline_records(text)
+    # Case-insensitive postal cues also match long s. Offsets in this
+    # copy can differ from the source, so only use it to select rules.
+    lower = String.downcase(text, :ascii)
+    folded = if String.contains?(lower, "ſ"), do: String.replace(lower, "ſ", "s"), else: lower
+    numbered? = Components.numbered?(text)
 
-    layout =
-      if Deterministic.extended_identifiers?(opts), do: Layout.scan(text, records), else: {[], []}
+    {streets, places} =
+      if Deterministic.extended_identifiers?(opts),
+        do: Layout.scan(text, inline, folded, numbered?),
+        else: {[], []}
 
-    {records, layout}
+    # All three historic postal blocks require a newline and a unit literal.
+    multiline? = String.contains?(text, "\n")
+
+    block? =
+      multiline? and (String.contains?(folded, "apt.") or String.contains?(folded, "suite"))
+
+    %{
+      inline: inline,
+      streets: streets,
+      places: places,
+      folded: folded,
+      numbered?: numbered?,
+      block?: block?,
+      multiline?: multiline?
+    }
   end
 
   defp inline_records(text) do

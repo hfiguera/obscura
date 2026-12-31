@@ -53,7 +53,8 @@ defmodule Obscura.Recognizer.Postal.Components do
   # Every street starts with a house number followed by a capitalized
   # word or another number. The remaining forms require "box" or "ZIP".
   # Skip the full scans on ordinary prose and standalone identifiers.
-  @candidate ~r/[0-9]\h{1,4}[\p{Lu}0-9]|(?i:box|zip)/u
+  @numbered ~r/[0-9]\h{1,4}[\p{Lu}0-9]/u
+  @break ~r/\R/u
 
   # A model can supply a street name without a familiar suffix. Require
   # a number and unit or locality on the same line, outside the exact model span.
@@ -141,21 +142,35 @@ defmodule Obscura.Recognizer.Postal.Components do
   def name_pattern, do: @name
   def city_pattern, do: "#{@word}(?:\\h{1,4}#{@word}){0,4}?(?<!\\.)"
 
-  def scan(text, existing) do
-    if Regex.match?(@candidate, text), do: components(text, existing), else: []
+  # The layout and component grammars have the same house-number gate.
+  # Never use positions from the folded search copy for captures.
+  def numbered?(text), do: Regex.match?(@numbered, text)
+
+  def scan(text, existing),
+    do: scan(text, existing, String.downcase(text, :ascii), numbered?(text))
+
+  def scan(text, existing, folded, numbered?) do
+    streets = if numbered?, do: numbered_streets(text), else: []
+    boxes = if String.contains?(folded, "box"), do: captures(@postal_box, text), else: []
+    codes = if String.contains?(folded, "zip"), do: captures(@zip_code, text), else: []
+
+    if streets == [] and boxes == [] and codes == [],
+      do: [],
+      else: fill_gaps(List.flatten([streets, boxes, codes]), existing)
   end
 
-  defp components(text, existing) do
-    blocks = captures(@block, text)
-    buildings = MapSet.new(blocks, fn [{start, _} | _] -> start end)
+  defp numbered_streets(text) do
+    inline = captures(@inline, text)
+    blocks = if Regex.match?(@break, text), do: captures(@block, text), else: []
 
-    inline =
-      Enum.reject(captures(@inline, text), fn [{start, _} | _] ->
-        MapSet.member?(buildings, start)
-      end)
+    case blocks do
+      [] ->
+        inline
 
-    spans = List.flatten([blocks, inline, captures(@postal_box, text), captures(@zip_code, text)])
-    fill_gaps(spans, existing)
+      _ ->
+        buildings = MapSet.new(blocks, fn [{start, _} | _] -> start end)
+        blocks ++ Enum.reject(inline, fn [{start, _} | _] -> MapSet.member?(buildings, start) end)
+    end
   end
 
   defp captures(pattern, text) do

@@ -56,30 +56,25 @@ defmodule Obscura.Recognizer.Address do
   end
 
   @doc false
-  def analyze_with_records(text, opts, {records, {streets, _}}) do
-    fields = address_fields(text, opts, records)
-    components = Components.scan(text, fields)
+  def analyze_with_records(text, opts, postal) do
+    fields = address_fields(text, opts, postal)
+    components = Components.scan(text, fields, postal.folded, postal.numbered?)
     existing = fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
-    extra = Components.fill_gaps(streets, existing)
+    extra = Components.fill_gaps(postal.streets, existing)
     existing ++ Enum.map(extra, &result(text, &1, :postal_layout, opts))
   end
 
-  defp address_fields(text, opts, records) do
-    # The /iu rules also match long s. Fold only the search copy, since
-    # its byte offsets can differ from those of the original document.
-    multiline? = String.contains?(text, "\n")
-    folded = text |> String.downcase(:ascii) |> String.replace("ſ", "s")
-
-    Cues.run(__MODULE__, folded, [
+  defp address_fields(text, opts, postal) do
+    Cues.run(__MODULE__, postal.folded, [
       {"billing", fn -> billing_spans(text, opts) end},
       {"billing", fn -> billing_address_with_spans(text, opts) end},
-      {true, fn -> inline_spans(text, opts, records) end},
+      {true, fn -> inline_spans(text, opts, postal.inline) end},
       {"lives", fn -> lives_on_street_spans(text, opts) end},
       {"lives", fn -> lives_at_address_spans(text, opts) end},
       {"zip:", fn -> zip_context_spans(text, opts) end},
       {"address", fn -> labeled_spans(text, opts) end},
-      {multiline?, fn -> prefixed_contact_block_spans(text, opts) end},
-      {multiline?, fn -> postal_block_spans(text, opts) end},
+      {postal.block?, fn -> prefixed_contact_block_spans(text, opts) end},
+      {postal.block?, fn -> postal_block_spans(text, opts) end},
       {"address", fn -> two_address_spans(text, opts) end},
       {"address", fn -> capture_spans(text, @promised_address, :promised_address, opts) end},
       {"please return", fn -> capture_spans(text, @please_return, :please_return, opts) end},
@@ -89,9 +84,9 @@ defmodule Obscura.Recognizer.Address do
       {"restaurant", fn -> restaurant_at_spans(text, opts) end},
       {"restaurant",
        fn -> capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) end},
-      {multiline?, fn -> standalone_postal_block_spans(text, opts) end},
+      {postal.block?, fn -> standalone_postal_block_spans(text, opts) end},
       {"address", fn -> capture_spans(text, @change_address_to, :change_address_to, opts) end},
-      {multiline?, fn -> contact_block_spans(text, opts) end}
+      {postal.multiline?, fn -> contact_block_spans(text, opts) end}
     ])
   end
 

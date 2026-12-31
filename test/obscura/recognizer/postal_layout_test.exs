@@ -4,6 +4,7 @@ defmodule Obscura.Recognizer.PostalLayoutTest do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Recognizer.Location
+  alias Obscura.Recognizer.Postal
   alias Obscura.Recognizer.Postal.Layout
 
   @opts [profile: :fast, entities: [:location, :street_address], telemetry: false]
@@ -92,7 +93,7 @@ defmodule Obscura.Recognizer.PostalLayoutTest do
           "Postal code: 12345-X",
           "Avenue: A, Paris"
         ] do
-      assert {[], []} == Layout.scan(text, [])
+      assert %{streets: [], places: []} = Postal.records(text, profile: :deterministic_plus)
     end
   end
 
@@ -128,6 +129,74 @@ defmodule Obscura.Recognizer.PostalLayoutTest do
         ] do
       anchor = prediction(text, value)
       assert Layout.protect(anchor, text) == anchor
+    end
+  end
+
+  test "greetings, instructions and contact names after a street cannot become a locality" do
+    for tail <- ["Thanks", "Dr. Casey", "Please", "Leave At Door", "Attention", "Regards"] do
+      text = "34 Valley Road, " <> tail
+
+      assert {:ok, [%{entity: :street_address, text: "34 Valley Road"}]} =
+               Obscura.analyze(text, @opts)
+
+      opts = Keyword.put(@opts, :operators, %{location: %{type: :custom, module: Reader}})
+      assert {:ok, result} = Obscura.redact(text, opts)
+      assert String.ends_with?(result.text, ", " <> tail)
+      refute_received {:read, _}
+    end
+  end
+
+  test "discard placeholder values and operational states while keeping explicit city fields" do
+    for text <- [
+          "City: Not Provided",
+          "County: See Above",
+          "Destination: TBD",
+          "State: Active",
+          "State: Disabled",
+          "Location: Offline",
+          "Location: Remote"
+        ] do
+      assert {:ok, []} = Obscura.analyze(text, @opts)
+    end
+
+    assert {:ok, [%{text: "Remote"}, %{text: "Oregon"}]} =
+             Obscura.analyze("City: Remote; State: Oregon", @opts)
+
+    # A matching postcode is stronger evidence than the title-like prefix.
+    assert {:ok, [%{text: "Dr. Phillips"}, %{text: "FL"}]} =
+             Obscura.analyze("87 Lake Road, Dr. Phillips, FL 32819",
+               profile: :fast,
+               entities: [:location]
+             )
+  end
+
+  test "folded cues only gate scans and never define the source byte offsets" do
+    text = "📮 ſ | ſTATE：Québec; POSTAL CODE=H2X 1Y4\nP.O. BOX 78\nZip Code: 02109"
+    assert {:ok, results} = Obscura.analyze(text, @opts)
+    assert Enum.map(results, & &1.text) == ["Québec", "H2X 1Y4", "P.O. BOX 78", "02109"]
+
+    assert {:ok, [^results, [], ^results]} =
+             Obscura.analyze_many([text, "ordinary prose", text], @opts)
+  end
+
+  test "line break and house gates accept Unicode and do not depend on ASCII commas" do
+    for br <- ["\r", "\r\n", "\u2028", "\u2029"] do
+      text = "81 Église Street" <> br <> "10115 Berlin"
+      assert {:ok, results} = Obscura.analyze(text, @opts)
+      assert Enum.map(results, & &1.text) == ["81 Église Street", "10115", "Berlin"]
+    end
+  end
+
+  test "Efficient gates admit compact postcodes, no gap, maximum gap and multibyte spaces" do
+    for left <- ["42 Quarry Grove,", "42 Quarry Grove,    ", "42 Quarry Grove, 10115 "],
+        right <- [" M5V2T6", "\u00A0M5V2T6", ",ON M5V 2T6"] do
+      text = left <> "Toronto" <> right
+      first = byte_size(left)
+      stop = first + byte_size("Toronto")
+      size = byte_size(text)
+
+      assert [%{byte_start: ^stop, byte_end: ^size}, %{byte_start: 0, byte_end: ^first}] =
+               Layout.protect(prediction(text, "Toronto"), text).coverage
     end
   end
 
