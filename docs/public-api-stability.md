@@ -59,8 +59,11 @@ Stable Mix commands are:
 - `mix obscura.profile.check`;
 - `mix obscura.profile.prepare`.
 
-Evaluation, fixture, report-generation, benchmark-promotion, and development
-Mix tasks are project tooling rather than application API.
+The Hex package also includes the experimental `obscura.spacy.build`,
+`obscura.privacy_filter.checkpoint` and `obscura.privacy_filter.setup`
+commands. Evaluation, fixtures, NER smoke tests and operational benchmarks
+are [repository commands](cli.md#repository-commands). Run them from a
+source checkout under `dev` or `test`.
 
 ## Experimental Module Inventory
 

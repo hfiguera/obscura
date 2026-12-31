@@ -98,7 +98,4 @@ jobs:
           package_dir="$RUNNER_TEMP/obscura-package"
           mix hex.build --unpack --output "$package_dir"
           cd "$RUNNER_TEMP"
-          OBSCURA_PACKAGE_DIR="$package_dir" MIX_ENV=prod mix run --no-mix-exs -e '
-            Mix.install([{:obscura, path: System.fetch_env!("OBSCURA_PACKAGE_DIR")}])
-            {:ok, [_result]} = Obscura.analyze("contact@example.com", entities: [:email])
-          '
+          MIX_ENV=prod elixir "$GITHUB_WORKSPACE/scripts/verify_hex_package.exs" "$package_dir"

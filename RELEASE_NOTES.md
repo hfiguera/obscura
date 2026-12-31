@@ -1,5 +1,22 @@
 # Unreleased
 
+## Repository commands
+
+The Hex package and production builds now omit evaluation, fixtures,
+benchmarking and contributor tooling. All stable Mix commands remain
+available. If you used any of the following experimental commands in an
+application, run them from a matching Obscura source checkout instead.
+
+- `obscura.ner.smoke`
+- `obscura.operational.benchmark`, `obscura.operational.promote`
+  and `obscura.operational.verify`
+- `obscura.operational.soak`, `obscura.operational.soak.promote`
+  and `obscura.operational.soak.verify`
+
+Run `mix deps.get` in the checkout, then run `mix <task>` with the same
+flags in `dev` or `test`. Existing model and asset requirements still apply. See
+[repository commands](docs/cli.md#repository-commands) for examples.
+
 ## Strict option validation
 
 This checkout rejects unknown and duplicate option keys. Earlier releases

@@ -39,6 +39,7 @@ defmodule Obscura.ReleaseMetadataTest do
 
     refute "eval" in files
     refute "fixtures" in files
+    refute "tooling" in files
     refute "vendor" in files
   end
 end

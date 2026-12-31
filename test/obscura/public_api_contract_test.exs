@@ -294,6 +294,21 @@ defmodule Obscura.PublicAPIContractTest do
     end)
   end
 
+  test "repository commands remain available outside the packaged API" do
+    filter = Mix.Project.config()[:docs][:filter_modules]
+
+    for command <- ~w(
+          obscura.eval obscura.fixtures obscura.export.predictions obscura.benchmarks.verify
+          obscura.ner.smoke obscura.operational.benchmark obscura.operational.promote
+          obscura.operational.verify obscura.operational.soak obscura.operational.soak.promote
+          obscura.operational.soak.verify
+        ) do
+      task = Mix.Task.get!(command)
+      assert classify(task) == :internal
+      refute filter.(task, %{})
+    end
+  end
+
   test "published module docs contain no unregistered executable examples" do
     documented_modules =
       Map.keys(@manifest.stable) ++ Map.keys(@manifest.experimental)

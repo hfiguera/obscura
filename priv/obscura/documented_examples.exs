@@ -57,6 +57,11 @@
     "Detect" => [{:test, "test/mix/tasks/obscura_detect_test.exs"}],
     "Redact" => [{:test, "test/mix/tasks/obscura_redact_test.exs"}],
     "Config" => [{:test, "test/mix/tasks/obscura_gen_config_test.exs"}],
+    "Repository commands" => [
+      {:test, "test/obscura/public_api_contract_test.exs"},
+      {:test, "test/fixtures/fixture_runner_test.exs"},
+      {:test, "test/obscura/eval/presidio_compatibility_test.exs"}
+    ],
     "Prediction Export" => [
       {:test, "test/mix/tasks/obscura_export_predictions_test.exs"}
     ]

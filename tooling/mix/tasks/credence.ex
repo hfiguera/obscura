@@ -31,9 +31,8 @@ defmodule Mix.Tasks.Credence do
   end
 
   defp source_files do
-    ["lib/**/*.{ex,exs}", "test/**/*.{ex,exs}"]
-    |> Enum.flat_map(&Path.wildcard/1)
-    |> Enum.reject(&(&1 in ["lib/mix/tasks/credence.ex", "test/test_helper.exs"]))
+    Path.wildcard("{lib,tooling,test}/**/*.{ex,exs}")
+    |> Enum.reject(&(&1 in ["tooling/mix/tasks/credence.ex", "test/test_helper.exs"]))
     |> Enum.sort()
   end
 

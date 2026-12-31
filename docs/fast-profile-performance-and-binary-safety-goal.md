@@ -66,7 +66,7 @@ Read these files before changing code:
 - `lib/obscura/analyzer/result.ex`
 - `lib/obscura/analyzer/engine.ex`
 - `lib/obscura/anonymizer/engine.ex`
-- `lib/obscura/eval/offset.ex`
+- `lib/obscura/internal/offset.ex`
 - `lib/obscura/recognizer/registry.ex`
 - `lib/obscura/recognizer/pattern_definition.ex`
 - `lib/obscura/recognizer/pattern.ex`

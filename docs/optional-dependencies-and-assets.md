@@ -167,7 +167,7 @@ metadata are moved under `.obscura-quarantine` in the selected cache. A later
 authorized preparation retries cleanly. Complete metadata-backed entries are
 never quarantined.
 
-`mix obscura.operational.benchmark` enforces offline model/tokenizer loading,
+The repository task `obscura.operational.benchmark` loads models and tokenizers offline,
 counts lifecycle construction stages, and fails promotion if the canonical
 request path reconstructs the runtime. Promoted operational conclusions are
 summarized in [benchmark results](benchmark-status.md).

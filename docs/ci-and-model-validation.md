@@ -77,6 +77,20 @@ Run the compatibility subset under any supported Elixir/OTP pair with:
 mix ci.compatibility
 ```
 
+### Hex package check
+
+The minimum runtime lane installs the unpacked Hex package in isolation.
+It checks that evaluation and fixture code and contributor Mix tasks are
+absent, loads the packaged commands, then exercises analysis and redaction.
+To repeat the check from the repository root, run the following commands.
+
+```sh
+root="$PWD"
+work=$(mktemp -d)
+mix hex.build --unpack --output "$work/package"
+(cd "$work" && MIX_ENV=prod elixir "$root/scripts/verify_hex_package.exs" "$work/package")
+```
+
 ## Tier 2: Optional Compatibility
 
 Scheduled/manual compatibility checks exercise optional parser and adapter

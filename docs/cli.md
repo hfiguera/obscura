@@ -1,7 +1,8 @@
 # Using the command line
 
-Run these Mix tasks inside a project that depends on Obscura. Start with
-synthetic text. Real values on a command line can end up in shell history.
+Run detection, redaction and config generation inside a project that
+depends on Obscura. Start with synthetic text. Real values on a command
+line can end up in shell history.
 
 Detection, redaction and prediction export use `:fast` unless you select
 another profile with `--profile`. The default runs locally without a model.
@@ -42,10 +43,23 @@ mix obscura.gen.config --write config/runtime.exs --force
 Generated config recommends stable local profiles. Model-backed runtime assets
 must still be prepared explicitly by the host application.
 
-## Prediction Export
+## Repository commands
 
-For benchmark development in the Obscura repository, run the export
-task against a local dataset. The Hex package excludes the datasets.
+For evaluation, fixtures, prediction export, Presidio comparisons, NER smoke
+tests, OpenMed optimization and operational benchmarks, use an Obscura
+source checkout matching the version you want to test. The Hex package
+omits these commands and their datasets. Run them from the repository
+root in the default `dev` environment or with `MIX_ENV=test`.
+
+```sh
+mix deps.get
+mix obscura.fixtures
+mix obscura.eval --compatibility --dataset generated_small --profile fast --limit 5
+```
+
+### Prediction Export
+
+Run the export task against a local dataset.
 
 ```sh
 mix obscura.export.predictions \

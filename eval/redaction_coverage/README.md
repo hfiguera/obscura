@@ -4,7 +4,7 @@ This benchmark asks how much annotated PII each stable profile removes from
 the original text when an application calls `Obscura.redact/2`. The
 [aggregate results](results.json) record one run per profile and dataset on
 the production code at `6ffa073`, with the evaluation code in this directory
-and [RedactionCoverage](../../lib/obscura/eval/redaction_coverage.ex).
+and [RedactionCoverage](../../tooling/obscura/eval/redaction_coverage.ex).
 These measurements supplement the [authoritative detection
 benchmarks](../authoritative/README.md). They use a different scoring policy
 and have not been promoted into the release manifest.
@@ -98,7 +98,7 @@ text removed. Missing labels can make legitimate redactions look excessive.
 
 The main denominator includes every annotation in the selected documents,
 even unsupported or unmapped labels. The per-entity breakdown uses the
-[shared label mapping](../../lib/obscura/eval/entity_mapping.ex), with unmapped
+[shared label mapping](../../tooling/obscura/eval/entity_mapping.ex), with unmapped
 labels grouped under `unknown`. The `common_entities` subtotal restricts scoring
 to credit cards, email, IP addresses, locations, people, phones, URLs and US
 SSNs. This is a filter on the gold labels after redaction. Other recognizers
