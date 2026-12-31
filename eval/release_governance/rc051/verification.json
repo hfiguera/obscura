@@ -1,0 +1,98 @@
+{
+  "candidate": "a154a8269d2df25697ded6fd9edf4eafe4d83945",
+  "comparison_source": "a154a8269d2df25697ded6fd9edf4eafe4d83945",
+  "package_sha256": "1c740f26f624b2c43f31bf364350c1b6dbd52609bd446dd715145cb14e4d1bc8",
+  "source_objects": {
+    "lib": "e77b459384dc0b3a9571f21e8c0e56369f5a3f4f",
+    "priv": "f9aee26d0e7641f8ead94a58947dae44023d8637",
+    "mix.lock": "e88c19606f582aa3feecf664df23ebdcb854d8a8",
+    "mix.exs": "ad54ac9207cc15f91d62662c1360bb6584510368",
+    "native": "af53fea8ae09876bba858fa2888c93d9a131c4de",
+    "tooling": "043209309a1cba4c1e2ba2a8eedc4887da554aea"
+  },
+  "ci_base": {
+    "elixir": "1.20.5",
+    "otp": "29.2.1",
+    "passed": 1333,
+    "excluded": 25,
+    "spacy_passed": 6
+  },
+  "compatibility": [
+    "1.17.3/27.3.4.15",
+    "1.18.4/27.3.4.15",
+    "1.19.5/28.5"
+  ],
+  "optional_checks": [
+    "1.17.3",
+    "1.18.4",
+    "1.19.5",
+    "1.20.5"
+  ],
+  "unpacked_minimum": true,
+  "consumers": {
+    "1.17.3": {
+      "tests": 2,
+      "doctests": 7,
+      "prod_compile": true,
+      "cli": true,
+      "efficient_offline": true,
+      "hybrid_profiles": [
+        "fast",
+        "efficient"
+      ],
+      "package_sha256": "1c740f26f624b2c43f31bf364350c1b6dbd52609bd446dd715145cb14e4d1bc8"
+    },
+    "1.20.5": {
+      "tests": 2,
+      "doctests": 7,
+      "prod_compile": true,
+      "cli": true,
+      "efficient_offline": true,
+      "hybrid_profiles": [
+        "fast",
+        "efficient"
+      ],
+      "package_sha256": "1c740f26f624b2c43f31bf364350c1b6dbd52609bd446dd715145cb14e4d1bc8"
+    }
+  },
+  "differential_cases": 24576,
+  "differential_regressions": 0,
+  "callback_isolation": 11008,
+  "supplied": 108,
+  "holdout_seed": 80391,
+  "holdout_corpus": "AA04AC8A7290BA9F7C59CF67BDB990E675FF166D210929799D7F60EC6FC40890",
+  "privacy": {
+    "fast": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "efficient": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "balanced": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "accurate": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    }
+  },
+  "migration": {
+    "0.5.0": [
+      "unknown_option",
+      "duplicate_option"
+    ],
+    "0.5.1": [
+      "unknown_option",
+      "duplicate_option"
+    ],
+    "valid_policy": "dropped",
+    "matching_outputs": 8
+  }
+}

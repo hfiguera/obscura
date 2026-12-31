@@ -1,3 +1,126 @@
+# Obscura 0.5.1 release review
+
+**Eligible for release with two advisories.** The archive passed the
+[release gate](../../docs/release-governance.md#verification). Fast and
+Efficient improved exact detection and warm latency. No profile lost an
+exact match or exposed a previously covered annotated byte.
+
+We compared tag `v0.5.0` (`c1ce104`) with the 0.5.1 package snapshot
+`a154a82`. The two builds used identical dependencies, assets and selections.
+Each profile ran with its default phone parser. The additional hybrid parser
+is opt-in. The [patch notes](../../RELEASE_NOTES.md#updating-from-050) explain
+how longer matches can affect custom replacements and stored offsets.
+
+## Detection across four datasets
+
+The tables show 0.5.0 → 0.5.1. A single number means the results matched.
+The first table scores exact typed byte spans for all 14 supported entities.
+It counts every prediction and 20,417 supported annotations. Pooled micro F1
+uses total counts across all 7,648 documents.
+
+| Dataset | Documents | Fast | Efficient | Balanced | Accurate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Generated Large | 648 | 68.68% | 72.53% | 78.36% | 78.51% |
+| Synth v2 | 1,500 | 63.94% | 67.94% | 78.12% | 78.16% |
+| Nemotron | 500 | 54.48% | 62.75% | 67.50% | 67.58% |
+| Gretel | 5,000 | 67.75% → 69.66% | 69.55% → 71.11% | 71.52% | 71.50% |
+| Pooled | 7,648 | 65.72% → 67.01% | 68.79% → 69.84% | 72.49% | 72.51% |
+
+The release check below also counts 1,555 annotations outside the supported
+set, for a total of 21,972 annotations. Full coverage measures whether
+replacements hide every byte of a label, regardless of predicted type.
+
+| Profile | Exact matches | All-label F1 | Fully covered labels | Covered bytes | Bytes outside labels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fast | 11,254 → 11,565 | 62.87% → 64.12% | 11,569 → 11,876 | 168,953 → 172,486 | 17,046 → 17,055 |
+| Efficient | 14,240 → 14,551 | 66.30% → 67.33% | 15,439 → 15,746 | 237,978 → 241,506 | 30,146 → 30,155 |
+| Balanced | 14,731 | 69.82% | 15,521 | 233,155 | 27,494 |
+| Accurate | 14,751 | 69.84% | 15,541 | 233,394 | 27,510 |
+
+Fast and Efficient each gained 166 exact phone matches and 145 exact
+US SSN matches on 304 Gretel documents. Each fully covered 307 more labels.
+The other datasets and 320 additional name controls were unchanged for all
+profiles. Balanced and Accurate also preserved every prediction and
+replacement range on Gretel. Omitting the profile matched Fast on both versions.
+
+**Advisory.** Both Fast and Efficient also masked the same nine digits on
+one Gretel document after an explicit SSN cue. No annotation overlapped
+that number. The scorer counts this as a false positive. The reference
+cannot establish whether the value was sensitive. Review similar numeric
+fields when deploying custom replacements. These replays use previously
+studied inputs and cannot establish accuracy on unseen data.
+
+## Warm redaction latency
+
+Values are milliseconds on an Apple M4 Max with one caller, six schedulers
+and two pairs in opposite orders. These are medians of run percentiles.
+The standard 192-document workload drives the release alert. Efficient
+used the native spaCy CPU worker. Balanced and Accurate used Emily on the GPU
+with fallback disabled.
+
+| Profile | p50 | p95 | p95 change |
+| --- | ---: | ---: | ---: |
+| Fast | 0.1090 → 0.0745 | 0.6355 → 0.5055 | -20.46% |
+| Efficient | 0.3810 → 0.3270 | 2.0270 → 1.9405 | -4.27% |
+| Balanced | 20.3430 → 18.5680 | 24.0595 → 20.6810 | -14.04% |
+| Accurate | 38.9485 → 37.6525 | 51.3125 → 52.9105 | +3.11% |
+
+The separate samples below show warm p95 in milliseconds on 64
+length-stratified documents per dataset. Small samples can amplify
+timing variation. The [results](rc051/results.json) include both runs
+and per-dataset p50 values.
+
+| Dataset | Fast | Efficient | Balanced | Accurate |
+| --- | ---: | ---: | ---: | ---: |
+| Generated Large | 0.1685 → 0.1375 | 0.6250 → 0.5675 | 21.1420 → 21.4930 | 46.3250 → 45.2760 |
+| Synth v2 | 0.1535 → 0.1115 | 0.6490 → 0.5730 | 21.1080 → 21.0205 | 46.7020 → 52.1515 |
+| Nemotron | 1.0710 → 0.8280 | 3.9960 → 3.7495 | 21.2680 → 20.0995 | 59.7395 → 49.1800 |
+| Gretel | 0.4065 → 0.3280 | 1.1220 → 1.0425 | 21.6165 → 20.4960 | 50.7660 → 50.8945 |
+
+Fast and Efficient improved p95 on all four samples. GPU latency varied
+more. Balanced's baseline p95 ranged from 20.621 to 27.498 ms on the
+standard workload, so its measured reduction may overstate the gain.
+The initial 192-document comparison stayed below the 10% growth threshold.
+
+**Accurate latency advisory.** The 11.67% increase on the Synth v2
+sample prompted an additional comparison. On that run the standard
+workload crossed the 10% threshold, so we repeated it. Each row uses
+two opposite-order pairs. All three comparisons remain in the evidence.
+
+| Accurate run | Standard p95 (ms) | Change | Synth v2 p95 change |
+| --- | ---: | ---: | ---: |
+| Initial | 51.3125 → 52.9105 | +3.11% | +11.67% |
+| Follow-up | 64.3530 → 78.3505 | +21.75% | −2.23% |
+| Repeat | 39.3555 → 37.6725 | −4.28% | −4.89% |
+
+The 15% alert did not recur. Baseline p95 ranged from 37.272 to 90.851 ms
+across the six runs. Background CPU load was high after the follow-up and
+fell during the repeat. The direction of Accurate's latency change remains
+uncertain. Recheck on an idle host before making a performance claim.
+
+## Release validation
+
+- Elixir 1.20.5 on OTP 29.2.1 passed 1,333 base checks and six real spaCy
+  tests. Compatibility checks passed on 1.17.3, 1.18.4 and 1.19.5. The
+  optional suite passed on all four runtimes.
+- The differential suite found zero regressions in 24,576 cases. All
+  11,008 callback isolation cases and 108 supplied cases passed. Each
+  profile passed 779 operator checks and 352 privacy holdouts.
+- Both releases rejected unknown and duplicate options, applied the valid
+  field policy and returned identical text for eight valid calls.
+- The unpacked archive passed on the minimum runtime. Clean consumers on
+  1.17.3 and 1.20.5 installed the same archive from a local Hex registry,
+  compiled in production mode, exercised the CLI and offline Efficient,
+  and passed seven doctests and two tests each. Separate consumers with
+  `ex_phone_number` installed verified opt-in regional detection on both
+  runtimes with Fast and Efficient.
+- The [protocol](rc051/PROTOCOL.md), [results](rc051/results.json),
+  [verification record](rc051/verification.json), [replay instructions](rc051/REPRODUCE.md)
+  and [decision](v0.5.1.json) identify the comparison, findings and tested
+  archive. Verify the archive checksum again before publishing.
+
+---
+
 # Obscura 0.5.0 release review
 
 **Eligible for release.** The [release gate](../../docs/release-governance.md#verification)

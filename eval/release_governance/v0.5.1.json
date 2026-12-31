@@ -1,0 +1,56 @@
+{
+  "policy": 5,
+  "release": "v0.5.1",
+  "candidate": "a154a8269d2df25697ded6fd9edf4eafe4d83945",
+  "baseline": "c1ce1049cce363638db650e7d70640cef5aa7b77",
+  "package_sha256": "1c740f26f624b2c43f31bf364350c1b6dbd52609bd446dd715145cb14e4d1bc8",
+  "evidence": {
+    "PROTOCOL.md": "c027688096bb230221427f3fb75f38028098eb73c5e314b2643a28e136a35229",
+    "score.py": "4b7de9143ce791fb9e11f975cd8717fea47dcb93981a1b000e2297d90656a54e",
+    "consumer.sh": "fc150cd86fcb67ec9754ee29de2ed46ca3bac45673a5727ba458fe0f75260b63",
+    "hybrid.exs": "6b99ee816359495e327c504a0bc31f8d31626beca988c16300549a34fdd29eb2",
+    "migration.exs": "fe0882c57443710dc4e9d0b9c3cd46fee03483c049a79576792836b0a70c5a79",
+    "time.sh": "add970b1faebf9b66fc16c0c6b09b55db5064f99af6a1f0b920696b8dba45c5f",
+    "results.json": "776757eb200f0eca319cc6dbfc7f1927a290e8198692db58f2ae8917427d17f9",
+    "verification.json": "a9c789da022fe829cfab4f03cba1e13017620ad9c2346480dd22097c968f66ed",
+    "../rc040/score.py": "890bb77668974565550683683c1dcd320864c83cdf3d83d9d05ce40befd3da00",
+    "../rc050/results.json": "96f7f42d2432c65a693fb183c5f2745c777284c7d6d9e380be02848fa404ce73",
+    "../../person_names/compare.py": "d1139c49bb5f71483bca597b885a0dae16c307b9c70deb31a55d91b78d4a5072",
+    "../../person_names/run.exs": "d121abd6eee4e8e6b288e545eceece56fb47ba13f2f65ab760311fd799a837ee",
+    "../../redaction_coverage/performance.exs": "a610ca13de8e64b12a4e50a65afdf3e8dbf1ed85ad73e51c25f52345de024c32"
+  },
+  "required_checks": {
+    "test_suite": "pass",
+    "stable_api": "pass",
+    "deterministic_fixtures": "pass",
+    "operator_isolation": "pass",
+    "privacy_controls": "pass",
+    "clean_consumer": "pass",
+    "migration_guidance": "pass"
+  },
+  "findings": [
+    {
+      "id": "gretel-compact-ssn",
+      "classification": "advisory",
+      "checks": [
+        "fast/outside",
+        "efficient/outside"
+      ],
+      "impact": "Fast and Efficient each masked the same nine additional bytes outside annotations on one Gretel document.",
+      "rationale": "A compact number followed an explicit SSN cue. The reference has no overlapping label, so the evaluation counts it as a false positive. No annotated bytes became readable.",
+      "owner": "Recognizer maintainers",
+      "next": "Track labeled numeric identifiers on independent negative examples and review any growth in over-redaction."
+    },
+    {
+      "id": "accurate-latency",
+      "classification": "advisory",
+      "checks": [
+        "accurate/latency-variation"
+      ],
+      "impact": "Accurate p95 on the 192-document workload varied across three comparisons (+3.11%, +21.75%, -4.28%).",
+      "rationale": "The increase above 15% did not repeat. Background CPU activity changed during measurement and the baseline also varied substantially. There is no reliable direction for the GPU latency change.",
+      "owner": "Benchmark maintainers",
+      "next": "Recheck Accurate on an idle host before making latency claims."
+    }
+  ]
+}

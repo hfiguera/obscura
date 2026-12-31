@@ -28,6 +28,11 @@ changelog, migration instructions, replacement contract tests and regression
 evidence. Record the decision in the release review. Missing migration
 guidance or an unintended break still blocks publication.
 
+For 0.5.1 the [paired replay](../eval/release_governance/rc051/REPRODUCE.md)
+checks strict option handling, omitted-profile parity with Fast, the three
+prior selections and the full Gretel held-out split. Review changed match
+boundaries and operator inputs using the [patch notes](../RELEASE_NOTES.md#updating-from-050).
+
 For 0.5.0 the `migration_guidance` check covers strict option validation
 and the move of seven experimental commands to a source checkout. Follow
 the [upgrade checklist](../RELEASE_NOTES.md#upgrade-checklist). The
@@ -62,11 +67,11 @@ the release against the exact archive installed in the consumer projects.
 ```sh
 python3 -B -m unittest discover -s eval/release_governance
 python3 -B eval/release_governance/review.py
-python3 -B eval/release_governance/review.py --gate --package obscura-0.5.0.tar
+python3 -B eval/release_governance/review.py --gate --package obscura-0.5.1.tar
 ```
 
 Check the candidate revision and the recorded results against the test
-reports. The verifier checks the [0.5.0 release record](../eval/release_governance/v0.5.0.json),
+reports. The verifier checks the [0.5.1 release record](../eval/release_governance/v0.5.1.json),
 its pinned comparison and test evidence, and the archive SHA-256. It does
 not rerun tests or publish the package. If the package changes, test the
 new archive and update the revision and checksum. The [release review](../eval/release_governance/README.md)
@@ -82,6 +87,7 @@ tested tarball before publishing.
 | 1 | A blocker remains or the package argument is missing |
 | 2 | Invalid evidence, unreadable file or checksum mismatch |
 
+For 0.5.0 use `--record eval/release_governance/v0.5.0.json` with the 0.5.0 archive.
 For 0.4.0 use `--record eval/release_governance/v0.4.0.json` and the
 corresponding archive for its gate. For 0.3.0 pass
 `--record eval/release_governance/v0.3.0-candidate.json` and, for its gate,
