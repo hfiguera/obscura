@@ -176,6 +176,33 @@ The output order matches the input order. Batch-capable recognizers process the
 batch together; recognizers without batch support use the compatibility
 fallback.
 
+After validating a batch, `analyze_many/2` copies text slices that would
+otherwise keep a larger binary alive. Independent strings keep their existing
+storage. This happens before language grouping and recognizer dispatch.
+Byte offsets remain relative to each input. The caller can still retain
+the original buffer through other references.
+
+When a separate Task loops over `Obscura.redact/2`, the calling application
+owns the batch. Detach shared input strings **before** starting that Task.
+For example, if you decode a JSON array of strings with Jason, you can use
+`Jason.decode!(payload, strings: :copy)`. For already decoded inputs, copy
+only the slices that reference a larger buffer:
+
+```elixir
+worker_texts =
+  Enum.map(texts, fn text ->
+    if :binary.referenced_byte_size(text) > byte_size(text),
+      do: :binary.copy(text),
+      else: text
+  end)
+
+task = Task.async(fn -> Enum.map(worker_texts, &Obscura.redact(&1, opts)) end)
+results = Task.await(task, :infinity)
+```
+
+Handle each result before using its redacted text. Keep batches bounded
+because the copied strings and original buffer can coexist in memory.
+
 ## Artifact-Backed Model Output
 
 Callers can attach model output to `Obscura.NLP.Artifacts` and run recognition

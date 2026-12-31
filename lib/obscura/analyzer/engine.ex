@@ -91,7 +91,7 @@ defmodule Obscura.Analyzer.Engine do
     start = System.monotonic_time()
 
     with {:ok, options} <- Options.prepare(opts),
-         :ok <- validate_texts(texts),
+         {:ok, texts} <- Input.prepare_texts(texts),
          {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, results} <- analyze_many_by_language(texts, options, recognizers) do
       Telemetry.execute(
@@ -120,10 +120,6 @@ defmodule Obscura.Analyzer.Engine do
       deny_lists: options.deny_lists,
       built_ins: options.built_ins
     )
-  end
-
-  defp validate_texts(texts) do
-    Input.validate_texts(texts)
   end
 
   defp analyze_many_by_language(texts, %{detect_language: false} = options, recognizers) do
