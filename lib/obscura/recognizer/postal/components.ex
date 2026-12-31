@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.Postal.Components do
 
   alias Obscura.Internal.CoverageSpan
   alias Obscura.NLP.Artifacts
+  alias Obscura.Recognizer.Postal
   alias Obscura.Recognizer.Postal.Street
 
   @number ~S"[0-9]{1,6}"
@@ -145,23 +146,23 @@ defmodule Obscura.Recognizer.Postal.Components do
   # The layout and component grammars have the same house-number gate.
   # Never use positions from the folded search copy for captures.
   def numbered?(text), do: Regex.match?(@numbered, text)
+  def line_break?(text), do: Regex.match?(@break, text)
 
-  def scan(text, existing),
-    do: scan(text, existing, String.downcase(text, :ascii), numbered?(text))
+  def scan(text, existing), do: scan(text, existing, Postal.cues(text))
 
-  def scan(text, existing, folded, numbered?) do
-    streets = if numbered?, do: numbered_streets(text), else: []
-    boxes = if String.contains?(folded, "box"), do: captures(@postal_box, text), else: []
-    codes = if String.contains?(folded, "zip"), do: captures(@zip_code, text), else: []
+  def scan(text, existing, cues) do
+    streets = if is_map_key(cues, :numbered), do: numbered_streets(text, cues), else: []
+    boxes = if is_map_key(cues, "box"), do: captures(@postal_box, text), else: []
+    codes = if is_map_key(cues, "zip"), do: captures(@zip_code, text), else: []
 
     if streets == [] and boxes == [] and codes == [],
       do: [],
       else: fill_gaps(List.flatten([streets, boxes, codes]), existing)
   end
 
-  defp numbered_streets(text) do
+  defp numbered_streets(text, cues) do
     inline = captures(@inline, text)
-    blocks = if Regex.match?(@break, text), do: captures(@block, text), else: []
+    blocks = if is_map_key(cues, :break), do: captures(@block, text), else: []
 
     case blocks do
       [] ->

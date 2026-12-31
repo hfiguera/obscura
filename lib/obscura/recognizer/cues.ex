@@ -1,22 +1,26 @@
 defmodule Obscura.Recognizer.Cues do
   @moduledoc false
 
-  # Literal cues select rules. Run each selected rule once in declaration
-  # order. Boolean gates handle unconditional rules and common punctuation
-  # without visiting every comma or newline in long documents.
-  def run(module, text, rules) do
-    words = for {word, _} <- rules, is_binary(word), do: word
-    {pattern, prefixes} = compiled(module, words)
-    found = find(text, pattern, prefixes, %{})
-
-    Enum.flat_map(rules, fn {cue, scan} ->
-      if cue == true or is_map_key(found, cue), do: scan.(), else: []
-    end)
+  # Compile the static rule tables together. The returned keys come from
+  # the table, never from a sub-binary of the source document.
+  def literals(tables) do
+    words = for table <- tables, {word, _} <- table, is_binary(word), do: word
+    Enum.uniq(words)
   end
 
-  def any?(module, text, words) do
-    {pattern, _prefixes} = compiled(module, words)
-    :binary.match(text, pattern) != :nomatch
+  def select(module, text, words) do
+    {pattern, prefixes} = compiled(module, words)
+    find(text, pattern, prefixes, %{})
+  end
+
+  # One dispatch function per recognizer. Preserve declaration order and
+  # run every rule selected by a repeated cue.
+  def run(found, _, _) when map_size(found) == 0, do: []
+
+  def run(found, rules, dispatch) do
+    Enum.flat_map(rules, fn {cue, rule} ->
+      if is_map_key(found, cue), do: dispatch.(rule), else: []
+    end)
   end
 
   # Advance one byte to preserve overlapping cues. At a shared start the
@@ -42,7 +46,7 @@ defmodule Obscura.Recognizer.Cues do
         plan
 
       _ ->
-        plan = compile(Enum.uniq(words))
+        plan = compile(words)
         :persistent_term.put(key, {words, plan})
         plan
     end

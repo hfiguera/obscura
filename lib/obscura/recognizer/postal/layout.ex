@@ -2,7 +2,6 @@ defmodule Obscura.Recognizer.Postal.Layout do
   @moduledoc false
 
   alias Obscura.Internal.CoverageSpan
-  alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.Postal.Components
 
   @street Components.street_pattern()
@@ -46,6 +45,7 @@ defmodule Obscura.Recognizer.Postal.Layout do
   @key "(?i:#{Enum.join(@keys, "|")})"
   # Both postcode and spaced postal/ZIP code keys include "code".
   @field_cues ["code" | @keys]
+  @field_rules Enum.map(@field_cues, &{&1, :field})
   @word ~S"[\p{L}][\p{L}\p{M}'’-]{0,39}"
   @value "(?!\\p{Ll})#{@word}(?:\\h{1,4}#{@word}){0,4}"
   @fields ~r"""
@@ -55,16 +55,18 @@ defmodule Obscura.Recognizer.Postal.Layout do
   #{@stop}
   """mux
 
-  def scan(text, inline, folded, numbered?) do
+  def field_rules, do: @field_rules
+
+  def scan(text, inline, cues) do
     records =
-      if numbered? and Regex.match?(~r/,|\R/u, text) do
+      if is_map_key(cues, :numbered) and (is_map_key(cues, :comma) or is_map_key(cues, :break)) do
         Regex.scan(@record, text, return: :index, capture: @parts)
         |> Enum.reduce({[], []}, &record(&1, &2, text, inline))
       else
         {[], []}
       end
 
-    if Cues.any?(__MODULE__, folded, @field_cues) and Regex.match?(~r/[:=：]/u, text) do
+    if Enum.any?(@field_cues, &is_map_key(cues, &1)) and Regex.match?(~r/[:=：]/u, text) do
       Regex.scan(@fields, text, return: :index, capture: :all_but_first)
       |> Enum.reduce(records, &field(&1, &2, text))
     else

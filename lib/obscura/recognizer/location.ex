@@ -57,31 +57,45 @@ defmodule Obscura.Recognizer.Location do
     existing ++ Enum.map(extra, &result(text, &1, :postal_locality, opts))
   end
 
-  defp detect(text, opts, postal) do
-    billing? = postal.multiline? and String.contains?(postal.folded, "billing address:")
-    comma? = String.contains?(text, ",")
-    lives? = comma? and String.contains?(postal.folded, "lives at")
+  @postal_rules [
+    {"billing address:", :billing},
+    {:locality, :locality},
+    {"returned to", :travel},
+    {"lives at", :lives},
+    {:block, :block},
+    {"where:", :where},
+    {"year in", :year},
+    {"government", :government},
+    {"grew up in", :grew_up},
+    {"arrived at", :arrived},
+    {"is moving", :moving},
+    {:comma, :company},
+    {"university of", :university},
+    {:block, :standalone},
+    {"we moved here from", :moved}
+  ]
 
-    Cues.run(__MODULE__, text, [
-      {billing?, fn -> capture_results(text, @billing_address, :address_city, opts) end},
-      {true, fn -> postal_results(text, opts, postal.inline) end},
-      {"returned to",
-       fn -> capture_results(text, @travel_destination, :travel_destination, opts) end},
-      {lives?, fn -> capture_results(text, @lives_at_city, :lives_at_city, opts) end},
-      {postal.block?, fn -> prefixed_contact_block_results(text, opts) end},
-      {postal.block?, fn -> postal_block_results(text, opts) end},
-      {"Where:", fn -> capture_results(text, @where_location, :where_location, opts) end},
-      {"year in", fn -> capture_results(text, @year_in_location, :year_in_location, opts) end},
-      {"government",
-       fn -> capture_results(text, @national_government, :national_government, opts) end},
-      {"grew up in", fn -> capture_results(text, @grew_up_in, :grew_up_in, opts) end},
-      {"arrived at", fn -> arrived_at_from_results(text, opts) end},
-      {"is moving", fn -> capture_results(text, @moving_country, :moving_country, opts) end},
-      {comma?, fn -> capture_results(text, @company_in_location, :company_in_location, opts) end},
-      {"University of", fn -> capture_results(text, @university_of, :university_of, opts) end},
-      {postal.block?, fn -> standalone_postal_block_results(text, opts) end},
-      {"We moved here from", fn -> capture_results(text, @moved_from, :moved_from, opts) end}
-    ])
+  @doc false
+  def postal_rules, do: @postal_rules
+
+  defp detect(text, opts, postal) do
+    Cues.run(postal.cues, @postal_rules, fn
+      :billing -> capture_results(text, @billing_address, :address_city, opts)
+      :locality -> postal_results(text, opts, postal.inline)
+      :travel -> capture_results(text, @travel_destination, :travel_destination, opts)
+      :lives -> capture_results(text, @lives_at_city, :lives_at_city, opts)
+      :block -> prefixed_contact_block_results(text, opts) ++ postal_block_results(text, opts)
+      :where -> capture_results(text, @where_location, :where_location, opts)
+      :year -> capture_results(text, @year_in_location, :year_in_location, opts)
+      :government -> capture_results(text, @national_government, :national_government, opts)
+      :grew_up -> capture_results(text, @grew_up_in, :grew_up_in, opts)
+      :arrived -> arrived_at_from_results(text, opts)
+      :moving -> capture_results(text, @moving_country, :moving_country, opts)
+      :company -> capture_results(text, @company_in_location, :company_in_location, opts)
+      :university -> capture_results(text, @university_of, :university_of, opts)
+      :standalone -> standalone_postal_block_results(text, opts)
+      :moved -> capture_results(text, @moved_from, :moved_from, opts)
+    end)
   end
 
   defp postal_results(text, opts, records) do

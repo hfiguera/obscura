@@ -2,7 +2,10 @@ defmodule Obscura.Recognizer.Postal do
   @moduledoc false
 
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.Recognizer.Address
+  alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.Deterministic
+  alias Obscura.Recognizer.Location
   alias Obscura.Recognizer.Postal.Components
   alias Obscura.Recognizer.Postal.Contact
   alias Obscura.Recognizer.Postal.Layout
@@ -342,43 +345,56 @@ defmodule Obscura.Recognizer.Postal do
   # Both recognizers consume the same record. A match for coverage
   # does not authorize a reader for a guessed city or a subsequent field.
   def records(text, opts) do
-    inline = inline_records(text)
-    # Case-insensitive postal cues also match long s. Offsets in this
-    # copy can differ from the source, so only use it to select rules.
-    lower = String.downcase(text, :ascii)
-    folded = if String.contains?(lower, "ſ"), do: String.replace(lower, "ſ", "s"), else: lower
-    numbered? = Components.numbered?(text)
+    cues = cues(text)
+
+    inline =
+      if is_map_key(cues, "address:") and is_map_key(cues, :comma),
+        do: parse_inline_records(text),
+        else: []
+
+    locality? =
+      inline != [] or is_map_key(cues, "birthplace") or is_map_key(cues, "country") or
+        is_map_key(cues, "destination")
+
+    cues = mark(cues, :locality, locality?)
 
     {streets, places} =
       if Deterministic.extended_identifiers?(opts),
-        do: Layout.scan(text, inline, folded, numbered?),
+        do: Layout.scan(text, inline, cues),
         else: {[], []}
 
-    # All three historic postal blocks require a newline and a unit literal.
+    %{inline: inline, streets: streets, places: places, cues: cues}
+  end
+
+  @shared_rules [{"box", :box}, {"zip", :zip}, {"apt.", :unit}, {"suite", :unit}]
+
+  @literals Cues.literals([
+              @shared_rules,
+              Address.postal_rules(),
+              Location.postal_rules(),
+              Layout.field_rules()
+            ])
+
+  # Only use the folded copy to select candidate rules. The recognizers
+  # recheck case and offsets in the original text, including for long s.
+  def cues(text) do
+    lower = String.downcase(text, :ascii)
+    folded = if String.contains?(lower, "ſ"), do: String.replace(lower, "ſ", "s"), else: lower
+
+    found = Cues.select(__MODULE__, folded, @literals)
     multiline? = String.contains?(text, "\n")
+    numbered? = Components.numbered?(text)
 
-    block? =
-      multiline? and (String.contains?(folded, "apt.") or String.contains?(folded, "suite"))
-
-    %{
-      inline: inline,
-      streets: streets,
-      places: places,
-      folded: folded,
-      numbered?: numbered?,
-      block?: block?,
-      multiline?: multiline?
-    }
+    found
+    |> mark(:comma, String.contains?(text, ","))
+    |> mark(:multiline, multiline?)
+    |> mark(:block, multiline? and (is_map_key(found, "apt.") or is_map_key(found, "suite")))
+    |> mark(:numbered, numbered?)
+    |> mark(:break, numbered? and (multiline? or Components.line_break?(text)))
   end
 
-  defp inline_records(text) do
-    # The inline grammar requires both an address label and a city separator.
-    if String.contains?(text, ":") and String.contains?(text, ",") do
-      parse_inline_records(text)
-    else
-      []
-    end
-  end
+  defp mark(found, key, true), do: Map.put(found, key, true)
+  defp mark(found, _, false), do: found
 
   defp parse_inline_records(text) do
     for [_, building, street, city] <-
