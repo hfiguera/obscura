@@ -16,6 +16,7 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine
   alias Obscura.Recognizer.Address
+  alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.DenyList
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
@@ -461,7 +462,7 @@ defmodule Obscura.Analyzer.Engine do
 
   defp run_many_recognizer({:postal, module, records}, texts, options, artifacts_by_text) do
     Enum.zip([texts, artifacts_by_text, records])
-    |> collect_many(fn {text, artifacts, row} ->
+    |> Batch.run_many(fn {text, artifacts, row} ->
       run_recognizer({:postal, module, row}, text, %{options | nlp_artifacts: artifacts})
     end)
   end
@@ -531,23 +532,9 @@ defmodule Obscura.Analyzer.Engine do
   defp run_many_fallback(recognizer, texts, options, artifacts_by_text) do
     texts
     |> Enum.zip(artifacts_by_text)
-    |> collect_many(fn {text, artifacts} ->
+    |> Batch.run_many(fn {text, artifacts} ->
       run_recognizer(recognizer, text, %{options | nlp_artifacts: artifacts})
     end)
-  end
-
-  defp collect_many(rows, run) do
-    rows
-    |> Enum.reduce_while({:ok, []}, fn row, {:ok, acc} ->
-      case run.(row) do
-        {:ok, results} -> {:cont, {:ok, [results | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, results} -> {:ok, Enum.reverse(results)}
-      {:error, reason} -> {:error, reason}
-    end
   end
 
   defp normalize_many_result({:ok, results}, module, texts),
