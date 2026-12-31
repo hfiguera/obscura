@@ -23,6 +23,22 @@ defmodule Obscura.Recognizer.PhoneHybridTest do
     refute Map.has_key?(match.explanation.metadata, :phone_e164)
   end
 
+  test "regional validation cleans up monitors and leaves caller messages alone" do
+    Process.flag(:trap_exit, true)
+    before = Process.info(self(), :monitors)
+    send(self(), :unrelated)
+
+    assert {:ok, [_, _]} = Obscura.analyze(@intl <> "; " <> @intl, @opts)
+
+    assert {:ok, []} =
+             Obscura.analyze("Reach me on 02079460958", @opts ++ [phone_regions: ["US"]])
+
+    assert Process.info(self(), :monitors) == before
+    assert_received :unrelated
+    refute_received {:DOWN, _, :process, _, _}
+    refute_received {:EXIT, _, _}
+  end
+
   test "national candidates need a matching region and phone evidence" do
     text = "Reach me on 02079460958"
     assert {:ok, []} = Obscura.analyze(text, @opts ++ [phone_regions: ["US"]])
@@ -32,6 +48,28 @@ defmodule Obscura.Recognizer.PhoneHybridTest do
     assert {:ok, []} = Obscura.analyze("02079460958", @opts)
     assert {:ok, [_]} = Obscura.analyze("(415)555-0123", @opts)
     assert {:ok, []} = Obscura.analyze("Invoice: (415)555-0123", @opts)
+  end
+
+  test "early format checks ignore extensions and preserve the following phone" do
+    for field <- ["321-54-6789", "2026-06-07", "192.168.0.1", "20260101"],
+        extension <- ["x42", " EXT. 023", " extension 89"] do
+      prefix = "Contact: " <> field <> extension <> "; "
+      text = prefix <> @intl <> extension
+      assert {:ok, [hit]} = Obscura.analyze(text, @opts)
+      assert {hit.start, hit.end} == {byte_size(prefix), byte_size(text)}
+    end
+  end
+
+  test "trailing labels require a field boundary and cannot start the next field" do
+    opts = @opts ++ [phone_regions: ["GB"]]
+    number = "02079 460958"
+    prefix = String.duplicate("☏", 24) <> "; "
+    suffix = " mobile " <> String.duplicate("☏", 24)
+    assert {:ok, [hit]} = Obscura.analyze(prefix <> number <> suffix, opts)
+    assert hit.metadata.validation == :ex_phone_number
+    assert hit.start == byte_size(prefix)
+    assert {:ok, []} = Obscura.analyze("Unrelated " <> number <> suffix, opts)
+    assert {:ok, []} = Obscura.analyze(prefix <> number <> " mobile:", opts)
   end
 
   property "a complete international match includes the extension and preserves adjacent fields" do

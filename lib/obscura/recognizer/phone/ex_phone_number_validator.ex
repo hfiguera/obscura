@@ -19,7 +19,28 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   end
 
   @doc false
-  def validate_hybrid(value, opts), do: validate(value, opts, :hybrid)
+  def validate_hybrid(value, opts) do
+    # Regional parsing builds many short-lived regexes. Keep that garbage
+    # off the caller's heap, especially when it holds an entire batch.
+    # Only one candidate is in flight, with no shared cache of phone data.
+    parent = self()
+    regions = Keyword.get(opts, :phone_regions, [])
+
+    {pid, ref} =
+      spawn_monitor(fn ->
+        result = validate(value, [phone_regions: regions], :hybrid)
+        send(parent, {self(), result})
+      end)
+
+    receive do
+      {^pid, result} ->
+        Process.demonitor(ref, [:flush])
+        result
+
+      {:DOWN, ^ref, :process, ^pid, _reason} ->
+        raise "phone validation failed"
+    end
+  end
 
   defp validate(value, opts, mode) do
     if Code.ensure_loaded?(ExPhoneNumber) do

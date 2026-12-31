@@ -94,19 +94,25 @@ defmodule Obscura.Recognizer.Phone.Formats do
     digits in ~w(1234567 7654321 9876543 12345678 123456789 1234567890 98765432 987654321 9876543210)
   end
 
-  def without_extension(value), do: String.replace(value, ~r/#{@extension}\z/i, "")
+  @extension_end ~r/#{@extension}\z/i
+  def without_extension(value), do: String.replace(value, @extension_end, "")
 
   # Bound repeated context checks in long documents. A byte window can
   # cut a UTF-8 codepoint at its outer edge, never at the phone boundary.
   @window 64
+  @trailing_label ~r/\A[ -]#{@label}\b(?![ \t]*[:=])/iu
   def context?(text, result) do
     start = max(0, result.byte_start - @window)
-    size = min(@window, byte_size(text) - result.byte_end)
     before = text |> binary_part(start, result.byte_start - start) |> String.replace_invalid()
-    rest = text |> binary_part(result.byte_end, size) |> String.replace_invalid()
 
     Regex.match?(@cue, before) or
-      (Regex.match?(~r/\A[ -]#{@label}\b(?![ \t]*[:=])/iu, rest) and
-         Regex.match?(~r/(?:\A|[\r\n,;|])[ \t]*\z/, before))
+      (Regex.match?(~r/(?:\A|[\r\n,;|])[ \t]*\z/, before) and
+         trailing_label?(text, result.byte_end))
+  end
+
+  defp trailing_label?(text, stop) do
+    size = min(@window, byte_size(text) - stop)
+    rest = text |> binary_part(stop, size) |> String.replace_invalid()
+    Regex.match?(@trailing_label, rest)
   end
 end

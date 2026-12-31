@@ -1,5 +1,9 @@
 # Hybrid phone benchmark
 
+For the follow-up comparison against the first hybrid implementation,
+see [optimization results and profiling](OPTIMIZATION.md). The timings
+on this page describe the original implementation at `fadb926`.
+
 Enabling [hybrid detection](../../docs/recognizers.md#hybrid-mode) recovered
 105 exact phone spans and lost none against branch commit
 `1c381b4af983772461b2bf90d497a0ed31f9c77b`. Fast and Efficient produced

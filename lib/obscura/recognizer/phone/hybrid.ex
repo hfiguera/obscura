@@ -11,7 +11,7 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
   # a longer number, or include arbitrary labels in the validator's input.
   @candidate ~r"""
   (?<![\w+.(\-])
-  (?:\+?[0-9]|\()[0-9().\x20\-]{5,32}[0-9]
+  ((?:\+?[0-9]|\()[0-9().\x20\-]{5,32}[0-9])
   (?:[ \t]*(?:ext\.?|extension|x)[ \t]*[0-9]{1,7})?
   (?!\w|[.:-][0-9]|[ ][0-9])
   """iux
@@ -42,9 +42,10 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
     # Both lists are ordered by offset. Drop earlier hits as we scan.
     {candidates, _} =
       Regex.scan(@candidate, text, return: :index)
-      |> Enum.flat_map_reduce(matches, fn [{start, size}] = candidate, remaining ->
+      |> Enum.flat_map_reduce(matches, fn [{start, size}, {_, main_size}] = candidate,
+                                          remaining ->
         remaining = Enum.drop_while(remaining, &(&1.end <= start))
-        keep? = eligible?(text, start, start + size, remaining)
+        keep? = eligible?(text, start, start + size, main_size, remaining)
         {if(keep?, do: [candidate], else: []), remaining}
       end)
 
@@ -70,14 +71,21 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
     end
   end
 
-  defp eligible?(text, start, stop, matches) do
+  defp eligible?(text, start, stop, main_size, matches) do
+    main = binary_part(text, start, main_size)
+
+    # Reject dates and structured IDs before inspecting either context window.
+    main_size >= 8 and not Regex.match?(@other_format, main) and
+      compatible?(matches, text, start, stop) and phone_context?(text, start, stop)
+  end
+
+  defp phone_context?(text, start, stop) do
     value = binary_part(text, start, stop - start)
     prefix = binary_part(text, max(0, start - 64), min(start, 64))
 
-    compatible?(matches, text, start, stop) and
-      not Regex.match?(@other_label, prefix) and
-      (Regex.match?(@dialing, value) or Regex.match?(@contact, prefix) or
-         Formats.context?(text, %{byte_start: start, byte_end: stop}))
+    (Regex.match?(@dialing, value) or Regex.match?(@contact, prefix) or
+       Formats.context?(text, %{byte_start: start, byte_end: stop})) and
+      not Regex.match?(@other_label, prefix)
   end
 
   # Only extend a single existing span; two numbers must never become
@@ -105,7 +113,6 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
 
     with true <- byte_size(digits) in 8..15,
          true <- Regex.match?(@layout, main),
-         false <- Regex.match?(@other_format, main),
          false <- CreditCard.valid?(main),
          false <- Formats.sequential_digits?(digits),
          false <- Regex.match?(~r/\A([0-9])\1+\z/, digits) do
