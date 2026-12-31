@@ -4,6 +4,15 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.5.2
+
+- Recognize more labeled locations and postal address layouts in Fast and
+  Efficient. Additional matches can also redact ordinary text.
+- Reuse existing location matches in Efficient to protect adjacent address
+  fragments without expanding the model span passed to custom operators.
+- Skip unnecessary postal scans and detach borrowed input strings in
+  batch analysis to reduce retention of large backing binaries.
+
 ## 0.5.1
 
 - Reduce repeated scanning in phone, location, address and IP recognition.
