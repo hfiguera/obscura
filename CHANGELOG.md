@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.5.1
+
+- Reduce repeated scanning in phone, location, address and IP recognition.
+  Reuse word offsets for person names and share inline postal records
+  between Address and Location within each document.
 - Add opt-in [hybrid phone detection](docs/recognizers.md#hybrid-mode)
   for Fast and Efficient. Set `phone_parser: :hybrid` to validate additional
   candidates with the optional `ex_phone_number` dependency. The default

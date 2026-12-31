@@ -12,14 +12,14 @@ iex> result.text
 
 ## Installation
 
-This guide targets **0.5.0**. Until it is published, use `~> 0.4.0`
-with the [0.4.0 guide](https://hexdocs.pm/obscura/0.4.0/Obscura.html).
-For 0.5.0, add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
+This guide targets **0.5.1**. For the preceding release, see the
+[0.5.0 guide](https://hexdocs.pm/obscura/0.5.0/Obscura.html).
+Add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
 
 ```elixir
 defp deps do
   [
-    {:obscura, "~> 0.5.0"}
+    {:obscura, "~> 0.5.1"}
   ]
 end
 ```
@@ -47,7 +47,7 @@ iex> result.data
 %{notes: ["Email [EMAIL]"]}
 ```
 
-In 0.5.0, unknown and duplicate options return an error.
+Since 0.5.0, unknown and duplicate options return an error.
 A typo such as `field_policy:` fails before redaction starts.
 See [strict option validation](RELEASE_NOTES.md#strict-option-validation)
 before upgrading from 0.4.0.

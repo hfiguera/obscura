@@ -1,3 +1,40 @@
+# Obscura 0.5.1
+
+Fast and Efficient recognize more international email addresses, labeled
+US Social Security numbers and international telephone formats. The default
+profile remains `:fast` with deterministic phone recognition. The minimum
+Elixir version, required dependencies and model assets are unchanged.
+
+## Updating from 0.5.0
+
+Run `mix deps.update obscura` if your version constraint already permits
+0.5.1. Callers upgrading from 0.4.x should also follow the
+[0.5.0 upgrade checklist](#upgrade-checklist).
+
+Check custom operators, stored offsets and allow lists against representative
+inputs. For example, an address with an internal apostrophe or a phone
+number with an international prefix can now match in full. The operator
+receives the entire matched value. Byte offsets still refer to the original
+UTF-8 input.
+
+## Optional hybrid phone detection
+
+Applications using Fast or Efficient can add `{:ex_phone_number, "~> 0.4.12"}`
+and pass `phone_parser: :hybrid` to validate additional candidates.
+Set `phone_regions` for the national formats you expect. Deterministic
+matches still apply, even outside those regions. Hybrid mode cannot be
+combined with a custom `phone_validator`. See the
+[phone recognition guide](https://github.com/hfiguera/obscura/blob/v0.5.1/docs/recognizers.md#hybrid-mode).
+
+## Scanning improvements
+
+Recognizers skip impossible IP and postal layouts, share phone scans,
+reuse word offsets for names and parse inline addresses once when both
+Address and Location are active. The shared records stay within a single
+document. See the [release comparison](https://github.com/hfiguera/obscura/tree/v0.5.1/eval/release_governance).
+
+---
+
 # Obscura 0.5.0
 
 Obscura now rejects misspelled and duplicate options before processing

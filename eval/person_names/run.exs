@@ -10,18 +10,23 @@ defmodule PersonBenchmark do
         do: profiles,
         else:
           Enum.map(names, fn name ->
-            Enum.find(profiles, &(to_string(&1) == name)) || raise "unknown profile"
+            Enum.find([:default | profiles], &(to_string(&1) == name)) || raise "unknown profile"
           end)
 
-    datasets = datasets(System.get_env("GRETEL_HELDOUT"))
+    datasets =
+      case System.get_env("OBSCURA_RELEASE_GRETEL") do
+        nil -> datasets(System.get_env("GRETEL_HELDOUT"))
+        path -> datasets(nil) ++ [{:gretel, gretel(path, :all)}]
+      end
 
     File.mkdir_p!(output)
 
     for profile <- selected do
-      runtime = prepare(profile)
+      runtime = if profile != :default, do: prepare(profile)
 
       try do
-        opts = [profile: runtime, conflict_strategy: :none, include_text: false, telemetry: false]
+        opts = [conflict_strategy: :none, include_text: false, telemetry: false]
+        opts = if runtime, do: [profile: runtime] ++ opts, else: opts
         for sample <- Enum.take(elem(hd(datasets), 1), 10), do: observe(sample.text, opts)
 
         for {name, samples} <- datasets do
@@ -60,7 +65,9 @@ defmodule PersonBenchmark do
     frozen ++ [{:controls, controls()}]
   end
 
-  defp datasets(path) do
+  defp datasets(path), do: [{:gretel_cues, gretel(path, :cues)}]
+
+  defp gretel(path, selection) do
     bytes = File.read!(path)
     manifest = File.read!("eval/efficient/accuracy-selection.json") |> Jason.decode!()
     expected = manifest["splits"]["heldout"]["prepared_sha256"]
@@ -70,17 +77,14 @@ defmodule PersonBenchmark do
     cue =
       ~r/\b(?:full\s+name|name\s+is|follow\s+up\s+with|assistant\s+to|calls?\s+me|says|starring)\b/iu
 
-    samples =
-      for row <- Jason.decode!(bytes), Regex.match?(cue, row["text"]) do
-        spans =
-          for span <- row["expected"] do
-            %{entity: span["entity"], byte_start: span["byte_start"], byte_end: span["byte_end"]}
-          end
+    for row <- Jason.decode!(bytes), selection == :all or Regex.match?(cue, row["text"]) do
+      spans =
+        for span <- row["expected"] do
+          %{entity: span["entity"], byte_start: span["byte_start"], byte_end: span["byte_end"]}
+        end
 
-        %{text: row["text"], spans: spans}
-      end
-
-    [{:gretel_cues, samples}]
+      %{text: row["text"], spans: spans}
+    end
   end
 
   defp prepare(profile) do
