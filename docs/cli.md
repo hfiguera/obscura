@@ -57,6 +57,12 @@ mix obscura.fixtures
 mix obscura.eval --compatibility --dataset generated_small --profile fast --limit 5
 ```
 
+Open the report pair in `eval/reports/`. The **Redaction Coverage** section
+shows how much annotated text default replacements removed and how many
+replaced bytes fell outside annotations. See the
+[measurement definitions](https://github.com/hfiguera/obscura/blob/main/docs/evaluation-tooling.md#redaction-coverage-and-over-redaction)
+for the denominators and limits.
+
 ### Prediction Export
 
 Run the export task against a local dataset.

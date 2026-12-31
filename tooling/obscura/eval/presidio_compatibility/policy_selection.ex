@@ -7,6 +7,7 @@ defmodule Obscura.Eval.PresidioCompatibility.PolicySelection do
     metrics
     |> Map.take([
       :strict,
+      :redaction_coverage,
       :precision,
       :recall,
       :f1,

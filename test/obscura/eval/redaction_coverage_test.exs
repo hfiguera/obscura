@@ -2,8 +2,91 @@ defmodule Obscura.Eval.RedactionCoverageTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Eval.Metrics
   alias Obscura.Eval.RedactionCoverage
+  alias Obscura.Eval.Report
+  alias Obscura.Fixtures.ObscuraAnalyzerAdapter
   alias Obscura.Recognizer.PatternDefinition
+
+  test "benchmark replacement retains coverage ranges lost when converting predictions" do
+    runtime = pattern_runtime([{:person, ~r/abcdef/}, {:location, ~r/efgh/}])
+    sample = %{text: "abcdefghi", spans: [span(:location, 6, 8)]}
+
+    assert {:ok, [row]} =
+             RedactionCoverage.run_samples([sample], :fast, fn sample ->
+               {:ok, [prediction], results} =
+                 ObscuraAnalyzerAdapter.analyze_with_results(sample.text,
+                   profile: runtime,
+                   conflict_strategy: :prefer_longer
+                 )
+
+               assert prediction.byte_end == 6
+
+               {:ok, %{expected: sample.spans, predicted: [prediction], latency_ms: 1.25},
+                results}
+             end)
+
+    metrics = Metrics.score_results([row], :fast)
+    assert metrics.latency.mean_ms == 1.25
+    assert metrics.strict.true_positives == 0
+    assert metrics.redaction_coverage.total.fully_covered == 1
+    assert metrics.redaction_coverage.replaced_bytes == 8
+    assert metrics.redaction_coverage.over_redaction_rate == 6 / 8
+    refute Jason.encode!(metrics.redaction_coverage) =~ "abcdef"
+  end
+
+  test "reports pool bytes across documents and templates, including unsupported spans" do
+    rows = [
+      measured_row(:a, [span(:email, 0, 6), span(:unknown, 4, 8)], [item(0, 7)]),
+      measured_row(:a, [span(:email, 0, 2)], []),
+      measured_row(:b, [], [item(0, 3)])
+    ]
+
+    metrics = Metrics.score_results(rows, :fast)
+    summary = metrics.redaction_coverage
+    assert summary.documents == 3
+    assert summary.documents_with_uncovered_pii == 2
+    assert summary.document_gap_rate == 2 / 3
+    assert summary.total == %{total: 3, fully_covered: 1, partially_covered: 1, exposed: 1}
+    assert summary.fully_covered_rate == 1 / 3
+    assert summary.per_entity.email.exposed == 1
+    assert summary.per_entity.unknown.partially_covered == 1
+    assert summary.annotated_bytes == 10
+    assert summary.covered_bytes == 7
+    assert summary.uncovered_bytes == 3
+    assert summary.annotated_byte_coverage == 7 / 10
+    assert summary.replaced_bytes_outside_annotations == 3
+    assert summary.replaced_bytes == 10
+    assert summary.over_redaction_rate == 3 / 10
+    assert metrics.per_template.a.redaction_coverage.over_redaction_rate == 0.0
+    assert metrics.per_template.b.redaction_coverage.over_redaction_rate == 1.0
+    assert is_nil(metrics.per_template.b.redaction_coverage.annotated_byte_coverage)
+  end
+
+  test "distinguishes zero denominators from unavailable coverage" do
+    row = measured_row(:a, [], [])
+    metrics = Metrics.score_results([row], :fast)
+    assert is_nil(metrics.redaction_coverage.fully_covered_rate)
+    assert is_nil(metrics.redaction_coverage.annotated_byte_coverage)
+    assert is_nil(metrics.redaction_coverage.over_redaction_rate)
+    assert metrics.redaction_coverage.document_gap_rate == 0.0
+
+    report = Report.build(metrics: metrics, dataset: %{name: "empty", sample_count: 1})
+    assert Report.markdown(report) =~ "| Over-redaction rate | n/a |"
+    detection_only = Map.delete(row, :redaction_coverage)
+
+    for rows <- [[], [detection_only], [row, detection_only]] do
+      refute Map.has_key?(Metrics.score_results(rows, :fast), :redaction_coverage)
+    end
+  end
+
+  test "a replacement error discards partial results without returning source text" do
+    assert {:error, :redaction_failed} =
+             RedactionCoverage.run_samples([%{text: "ok"}, %{text: "secret"}], :fast, fn sample ->
+               matches = if sample.text == "ok", do: [], else: [span(:email, 0, 99)]
+               {:ok, %{expected: []}, matches}
+             end)
+  end
 
   test "default redaction covers both tails of crossing detections" do
     text = "abcdefghi"
@@ -130,6 +213,16 @@ defmodule Obscura.Eval.RedactionCoverageTest do
       assert report.replaced_bytes == MapSet.size(covered)
       assert report.replaced_bytes_outside_annotations == MapSet.size(outside)
     end
+  end
+
+  defp measured_row(template, spans, items) do
+    %{
+      sample: %{template_id: template},
+      expected: spans,
+      predicted: [],
+      latency_ms: 1.0,
+      redaction_coverage: RedactionCoverage.score(spans, items)
+    }
   end
 
   defp span(entity, first, last), do: %{entity: entity, byte_start: first, byte_end: last}

@@ -7,13 +7,20 @@ defmodule Obscura.Fixtures.ObscuraAnalyzerAdapter do
 
   @spec analyze(String.t(), keyword()) :: {:ok, [map()]} | {:error, term()}
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
+    with {:ok, predictions, _results} <- analyze_with_results(text, opts) do
+      {:ok, predictions}
+    end
+  end
+
+  @doc false
+  def analyze_with_results(text, opts) do
     opts =
       opts
       |> Keyword.put_new(:include_text, true)
       |> Keyword.put_new(:conflict_strategy, :none)
 
     with {:ok, results} <- Obscura.analyze(text, opts) do
-      {:ok, Enum.map(results, &to_fixture_span(text, &1))}
+      {:ok, Enum.map(results, &to_fixture_span(text, &1)), results}
     end
   end
 

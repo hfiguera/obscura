@@ -79,15 +79,58 @@ breakdowns. Sweep rows include strict scores, while ranking and deltas
 continue to use compatibility scores. Historical reports may lack `strict`.
 IoU and normalized spans are separate diagnostics.
 
-Strict scores measure detection. To check how much annotated text the
-default replacement policy removes, run the
-[redaction coverage benchmark](../eval/redaction_coverage/README.md).
-
 The historical comparison scripts in `eval/generalization/` and
 `eval/release_candidate/` load the current scoring code into an older
 checkout. Both use `eval/load_comparison.exs` to compile the helpers under
 `metrics/`, the current scorer and its consumers together. This keeps the
 report modules from resolving calls against the historical scorer.
+
+### Redaction coverage and over-redaction
+
+Run a local benchmark and open the JSON and Markdown pair in `eval/reports/`.
+
+```sh
+mix obscura.eval --compatibility --dataset generated_small --profile fast --full
+```
+
+The Markdown **Redaction Coverage** section summarizes `metrics.redaction_coverage`.
+After timing detection, the runner passes the complete analyzer results to
+`Obscura.anonymize/3` with default replacements. This preserves additional
+ranges from overlapping detections and runs the model only once. Coverage
+uses the resulting items' source byte offsets. The report stores counts
+and ratios without the items, original values or replacement text.
+
+All annotations in the selected documents count, even for an entity outside
+the requested detection scope. A wrong label can still result in full
+replacement. Each span counts independently, while byte totals use the
+union of UTF-8 byte ranges within each document. The scorer pools counts
+across documents before dividing. An undefined rate is `null` in JSON and
+`n/a` in Markdown.
+
+| Field inside `redaction_coverage` | Interpretation |
+| --- | --- |
+| `total`, `per_entity` | Counts of all, fully covered, partially covered and completely exposed annotations, overall and by annotated entity |
+| `fully_covered_rate` | Fully covered spans divided by all annotated spans |
+| `document_gap_rate` | Documents with at least one partial or exposed span divided by all documents |
+| `annotated_byte_coverage` | `covered_bytes / annotated_bytes`. The remainder is `uncovered_bytes` |
+| `over_redaction_rate` | `replaced_bytes_outside_annotations / replaced_bytes` |
+
+For example, replacing 10 source bytes, including all 8 annotated bytes,
+gives 100% annotated byte coverage and 20% over-redaction. Unannotated
+bytes can still contain sensitive information. Both rates depend on the
+quality of the annotations. The measurements apply to full placeholder
+replacement only. They cannot establish protection under a custom operator.
+
+JSON includes the same breakdown under `metrics.per_template.<id>.redaction_coverage`
+and coverage for each sweep candidate. Selection still uses compatibility
+scores. The analyzer and accuracy fixture suites also measure coverage.
+Skipped, empty, prediction-only, mixed fixture and gold-derived NLP runs
+omit coverage. A replacement failure stops the run before publishing partial
+counts. Historical reports remain valid without this field.
+
+The [standalone coverage benchmark](../eval/redaction_coverage/README.md)
+runs `Obscura.redact/2` with prepared profiles on a frozen selection.
+Compare results only when the sample IDs, detection options and profiles agree.
 
 ## Promoting and verifying reports
 

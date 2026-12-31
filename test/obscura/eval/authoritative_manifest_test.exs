@@ -229,6 +229,10 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       report_path
       |> File.read!()
       |> Jason.decode!()
+      |> put_in(["metrics", "redaction_coverage"], %{
+        "documents" => 1,
+        "over_redaction_rate" => 0.0
+      })
       |> put_in(["metrics", "strict"], %{
         "precision" => 1.0,
         "recall" => 1.0,
@@ -260,6 +264,11 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     refute Map.has_key?(promoted["metrics"], "model_errors")
     assert promoted["metrics"]["f1"] == 1.0
     assert promoted["metrics"]["strict"] == report["metrics"]["strict"]
+
+    for saved <- [promoted, entry, hd(entry["repetitions"]["runs"])] do
+      assert saved["metrics"]["redaction_coverage"] == report["metrics"]["redaction_coverage"]
+    end
+
     assert entry["metrics"]["strict"] == report["metrics"]["strict"]
     assert hd(entry["repetitions"]["runs"])["metrics"]["strict"] == report["metrics"]["strict"]
     assert get_in(entry, ["repetitions", "runs", Access.at(0), "json_sha256"]) == source_hash

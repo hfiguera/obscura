@@ -5,6 +5,7 @@ defmodule Obscura.Fixtures.Runner do
 
   alias Obscura.Eval.Metrics
   alias Obscura.Eval.Offset
+  alias Obscura.Eval.RedactionCoverage
   alias Obscura.Eval.Report
   alias Obscura.Fixtures.ContextAdapter
   alias Obscura.Fixtures.LLMAdapter
@@ -29,7 +30,7 @@ defmodule Obscura.Fixtures.Runner do
 
     with {:ok, fixtures} <- Loader.load_all(suite: suite),
          fixtures <- filter_fixtures(fixtures, opts),
-         results <- execute(fixtures, opts),
+         {:ok, results} <- execute(fixtures, opts),
          metrics <- metrics(results, profile),
          report <- build_report(fixtures, metrics, profile, opts) do
       {:ok, report}
@@ -89,6 +90,26 @@ defmodule Obscura.Fixtures.Runner do
   defp match_filter?(value, filter), do: value == filter
 
   defp execute(fixtures, opts) do
+    if analyzer_adapter(opts) == ObscuraAnalyzerAdapter and
+         Enum.all?(fixtures, &(&1.kind == :analyzer)) do
+      RedactionCoverage.run_samples(fixtures, :analyzer, &analyze_for_coverage/1)
+    else
+      {:ok, execute_fixtures(fixtures, opts)}
+    end
+  end
+
+  defp analyze_for_coverage(fixture) do
+    start = System.monotonic_time()
+
+    with {:ok, predictions, matches} <-
+           ObscuraAnalyzerAdapter.analyze_with_results(fixture.text, analyzer_opts(fixture)) do
+      {:ok, analyzer_row(fixture, predictions, start), matches}
+    end
+  end
+
+  defp analyzer_opts(fixture), do: [entities: fixture.entities, profile: fixture.profile]
+
+  defp execute_fixtures(fixtures, opts) do
     Enum.map(fixtures, fn
       %{kind: :analyzer} = fixture -> execute_analyzer(fixture, opts)
       %{kind: :operator} = fixture -> execute_operator(fixture, opts)
@@ -107,15 +128,17 @@ defmodule Obscura.Fixtures.Runner do
     start = System.monotonic_time()
 
     {:ok, predictions} =
-      adapter.analyze(fixture.text, entities: fixture.entities, profile: fixture.profile)
+      adapter.analyze(fixture.text, analyzer_opts(fixture))
 
-    elapsed = elapsed_ms(start)
+    analyzer_row(fixture, predictions, start)
+  end
 
+  defp analyzer_row(fixture, predictions, start) do
     %{
       fixture: fixture,
       expected: fixture.expected,
       predicted: predictions,
-      latency_ms: elapsed,
+      latency_ms: elapsed_ms(start),
       status: :ran
     }
   end

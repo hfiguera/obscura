@@ -5,6 +5,7 @@ defmodule Obscura.Eval.PresidioCompatibility.Samples do
   alias Obscura.Eval.PresidioCompatibility.AnalyzerOptions
   alias Obscura.Eval.PresidioCompatibility.Profiles
   alias Obscura.Eval.PresidioResearchLoader
+  alias Obscura.Eval.RedactionCoverage
   alias Obscura.Fixtures.ObscuraAnalyzerAdapter
 
   require Profiles
@@ -85,36 +86,28 @@ defmodule Obscura.Eval.PresidioCompatibility.Samples do
   defp ratio(count, total), do: count / total
 
   def run(samples, profile, serving, opts) do
-    samples
-    |> Enum.reduce_while({:ok, []}, fn sample, {:ok, acc} ->
+    RedactionCoverage.run_samples(samples, profile, fn sample ->
       start = System.monotonic_time()
       {run_opts, timing_ref} = privacy_filter_timing_opts(profile, opts)
       {run_opts, cascade_ref} = cascade_observer_opts(profile, run_opts)
 
-      case ObscuraAnalyzerAdapter.analyze(
-             sample.text,
-             AnalyzerOptions.build(sample, profile, serving, run_opts)
-           ) do
-        {:ok, predictions} ->
-          result = %{
-            sample: sample,
-            expected: Enum.map(sample.spans, &tag_span(&1, sample, :expected)),
-            predicted: Enum.map(predictions, &tag_span(&1, sample, :predicted)),
-            latency_ms: elapsed_ms(start),
-            stage_latency_ms: receive_privacy_filter_timings(timing_ref),
-            cascade_event: receive_cascade_event(cascade_ref)
-          }
+      with {:ok, predictions, matches} <-
+             ObscuraAnalyzerAdapter.analyze_with_results(
+               sample.text,
+               AnalyzerOptions.build(sample, profile, serving, run_opts)
+             ) do
+        result = %{
+          sample: sample,
+          expected: Enum.map(sample.spans, &tag_span(&1, sample, :expected)),
+          predicted: Enum.map(predictions, &tag_span(&1, sample, :predicted)),
+          latency_ms: elapsed_ms(start),
+          stage_latency_ms: receive_privacy_filter_timings(timing_ref),
+          cascade_event: receive_cascade_event(cascade_ref)
+        }
 
-          {:cont, {:ok, [result | acc]}}
-
-        {:error, reason} ->
-          {:halt, {:error, reason}}
+        {:ok, result, matches}
       end
     end)
-    |> case do
-      {:ok, results} -> {:ok, Enum.reverse(results)}
-      {:error, reason} -> {:error, reason}
-    end
   end
 
   defp privacy_filter_timing_opts(profile, opts) when Profiles.is_privacy_filter(profile) do

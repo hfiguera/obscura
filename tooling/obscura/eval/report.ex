@@ -121,6 +121,8 @@ defmodule Obscura.Eval.Report do
 
     ## Metrics
 
+    #{coverage_markdown(Map.get(metrics, :redaction_coverage))}
+
     #{strict_markdown(Map.get(metrics, :strict))}
 
     ### Compatibility Metrics
@@ -165,6 +167,34 @@ defmodule Obscura.Eval.Report do
     ## Limitations
 
     #{limitation_lines(report.limitations)}
+    """
+  end
+
+  defp coverage_markdown(nil), do: ""
+
+  defp coverage_markdown(coverage) do
+    """
+    ### Redaction Coverage
+
+    Default replacements are measured against all annotations, regardless of label or detection scope.
+    Rates use pooled counts. Detection latency excludes replacement and coverage scoring.
+
+    | Metric | Value |
+    | --- | ---: |
+    | Annotated spans | #{coverage.total.total} |
+    | Fully covered spans | #{coverage.total.fully_covered} |
+    | Partially covered spans | #{coverage.total.partially_covered} |
+    | Exposed spans | #{coverage.total.exposed} |
+    | Fully covered span rate | #{format_metric(coverage.fully_covered_rate)} |
+    | Documents with gaps | #{coverage.documents_with_uncovered_pii} / #{coverage.documents} |
+    | Document gap rate | #{format_metric(coverage.document_gap_rate)} |
+    | Covered annotated bytes | #{coverage.covered_bytes} / #{coverage.annotated_bytes} |
+    | Uncovered annotated bytes | #{coverage.uncovered_bytes} |
+    | Annotated byte coverage | #{format_metric(coverage.annotated_byte_coverage)} |
+    | Replaced bytes outside annotations | #{coverage.replaced_bytes_outside_annotations} / #{coverage.replaced_bytes} |
+    | Over-redaction rate | #{format_metric(coverage.over_redaction_rate)} |
+
+    Over-redaction estimates the share of replaced source bytes outside annotations. Missing annotations can inflate it.
     """
   end
 

@@ -6,6 +6,7 @@ defmodule Obscura.Eval.RealModelSmoke do
   alias Obscura.Eval.Metrics
   alias Obscura.Eval.PresidioResearchLoader
   alias Obscura.Eval.Profile
+  alias Obscura.Eval.RedactionCoverage
   alias Obscura.Eval.Report
   alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER
@@ -68,8 +69,7 @@ defmodule Obscura.Eval.RealModelSmoke do
   end
 
   defp run_samples(samples, serving, opts) do
-    samples
-    |> Enum.reduce_while({:ok, []}, fn sample, {:ok, acc} ->
+    RedactionCoverage.run_samples(samples, :real_ner, fn sample ->
       start = System.monotonic_time()
 
       case Obscura.analyze(sample.text,
@@ -86,16 +86,12 @@ defmodule Obscura.Eval.RealModelSmoke do
             latency_ms: elapsed_ms(start)
           }
 
-          {:cont, {:ok, [result | acc]}}
+          {:ok, result, predicted}
 
         {:error, reason} ->
-          {:halt, {:error, {:sample_analysis_failed, sample.id, reason}}}
+          {:error, {:sample_analysis_failed, sample.id, reason}}
       end
     end)
-    |> case do
-      {:ok, results} -> {:ok, Enum.reverse(results)}
-      {:error, reason} -> {:error, reason}
-    end
   end
 
   defp to_span(result) do
