@@ -86,7 +86,7 @@ defmodule Obscura.Recognizer.PersonName do
       bylines = for span <- Organization.by_names(text, :person, opts), do: {:by_person, span}
       windows = Context.windows(text)
       matches = layouts ++ bylines
-      emails = if windows == [] and matches == [], do: %{}, else: Fields.email_ends(text)
+      emails = if windows == [] and matches == [], do: %{}, else: Fields.email_ends(text, opts)
       names = Tokens.matches(text, windows, emails) ++ matches
 
       for {pattern, {start, len}} <- names,

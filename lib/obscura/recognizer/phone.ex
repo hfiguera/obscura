@@ -83,11 +83,13 @@ defmodule Obscura.Recognizer.Phone do
 
   defp extra_results(text, opts, false) do
     if Deterministic.enabled?(opts, :phone) do
+      extended? = Deterministic.extended_identifiers?(opts)
+
       local =
-        scan(text, Formats.national(), :local_phone, 0.75, opts)
+        scan(text, Formats.national(extended?), :local_phone, 0.75, opts)
         |> Enum.filter(&Formats.context?(text, &1))
 
-      scan(text, Formats.complete(), :complete_phone, 0.75, opts) ++ local
+      scan(text, Formats.complete(extended?), :complete_phone, 0.75, opts) ++ local
     else
       []
     end
@@ -218,7 +220,8 @@ defmodule Obscura.Recognizer.Phone do
       not is_nil(Keyword.get(opts, :phone_validator))
   end
 
-  defp validate(value, pattern, _opts) when pattern in [:complete_phone, :local_phone] do
+  defp validate(value, pattern, _opts)
+       when pattern in [:complete_phone, :local_phone] do
     digits = value |> Formats.without_extension() |> normalized_phone_digits()
 
     validate_digits(digits, 7..15, %{})

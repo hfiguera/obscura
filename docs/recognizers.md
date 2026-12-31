@@ -15,6 +15,32 @@ numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
+## International email addresses
+
+Fast and Efficient recognize Unicode letters and combining marks in email
+addresses, internal apostrophes and domain names written in Unicode or
+Punycode. For example, `jane.o'neil@example.org` and
+`josé.garcía@bücher.de` each produce a single email match. Allow lists,
+operators and vaults use the original spelling and UTF-8 byte offsets.
+
+The rules check the shape of an address. They do not verify deliverability,
+decode Punycode or support every quoted local part. Full-width separators
+and invisible characters can still break a match.
+
+## US Social Security numbers
+
+The usual three-two-four format with hyphens requires no label. Fast and
+Efficient also recognize nine digits written together, in three groups of
+three separated by spaces, or in three-two-four groups separated by spaces
+or periods. These variants need an immediate label such as `SSN:` or
+`Social Security number` on the same line. The label stays outside the match.
+The same area, group and serial checks apply to all forms.
+
+An unlabeled order number stays outside this SSN rule. Structured redaction
+already replaces the entire `:ssn` field by default. A key does not supply
+context when scanning a string. Use a [field policy](structured-redaction.md#field-policies)
+to drop or replace other known SSN fields regardless of formatting.
+
 ## Payment card numbers
 
 All four profiles use `:credit_card` for credit and debit card numbers.
@@ -232,6 +258,12 @@ The four stable profiles recognize international formats such as
 `+44 (0)20 7123 4567` and `001-415-555-0132`. A recognized dialing prefix
 and an extension such as `ext. 42` belong to the same phone span. A mask
 that keeps the last digits therefore keeps digits from the extension.
+
+Fast and Efficient also recognize formats such as `+49 30 901820`,
+`+61 2 9374 4000`, `+44 7911 123456` and `+55 11 91234-5678`. Additional
+national formats such as `02 9374 4000` require a nearby phone cue such
+as `Mobile:`. These rules run without a parser. Explicitly configuring a
+parser or validator continues to select the separate validation path.
 
 Short local numbers need stronger evidence. For example, `Call me on
 555-0132` and a contact line reading `555-0132 office` qualify, while

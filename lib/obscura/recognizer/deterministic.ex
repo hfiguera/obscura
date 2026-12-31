@@ -20,4 +20,10 @@ defmodule Obscura.Recognizer.Deterministic do
   end
 
   def enabled?(opts, entity), do: entity in Map.get(@rules, opts[:profile], [])
+
+  # Fast and Efficient share this implementation. Keep the historical
+  # spaCy profile on its original rules, including in prepared runtimes.
+  def extended_identifiers?(opts) do
+    opts[:profile] == :deterministic_plus and opts[:requested_profile] != :spacy_cpu
+  end
 end

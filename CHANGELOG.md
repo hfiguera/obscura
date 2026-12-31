@@ -4,6 +4,12 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Extend Fast and Efficient recognition of international email addresses,
+  labeled US Social Security numbers and international phone formats.
+  Operators can now receive the complete address or dialing prefix where
+  earlier releases matched a fragment. Review [recognition rules](docs/recognizers.md)
+  if your application stores offsets or uses custom replacements.
+
 ## 0.5.0
 
 See the [upgrade checklist](RELEASE_NOTES.md#upgrade-checklist) for migration steps.

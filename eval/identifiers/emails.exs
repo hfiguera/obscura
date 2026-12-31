@@ -1,0 +1,10 @@
+[
+  "jane.o'neil@example.org",
+  "o’connor+work@example.org",
+  "josé.garcía@example.org",
+  "jose\u0301.garci\u0301a@example.org",
+  "user@bücher.de",
+  "用户@示例.公司",
+  "user@xn--bcher-kva.xn--p1ai",
+  "sales&service@example.org"
+]
