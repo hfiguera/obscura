@@ -7,6 +7,7 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   """
 
   alias Obscura.Internal.AdapterOptions
+  alias Obscura.Recognizer.Phone.RegionPlans
 
   @default_regions ["US", "GB", "DE", "FR", "IL", "IN", "CA", "BR", "JP", "CN"]
 
@@ -19,7 +20,7 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   end
 
   @doc false
-  def validate_hybrid(value, opts) do
+  def validate_hybrid(value, digits, opts) do
     # Regional parsing builds many short-lived regexes. Keep that garbage
     # off the caller's heap, especially when it holds an entire batch.
     # Only one candidate is in flight, with no shared cache of phone data.
@@ -28,7 +29,7 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
 
     {pid, ref} =
       spawn_monitor(fn ->
-        result = validate(value, [phone_regions: regions], :hybrid)
+        result = validate(value, [phone_regions: regions], {:hybrid, digits})
         send(parent, {self(), result})
       end)
 
@@ -55,43 +56,58 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
 
     value
     |> regions(opts)
-    |> Enum.find_value(&valid_parse(value, &1, mode))
+    |> find_match(value, mode)
     |> case do
       nil -> {:error, :invalid_phone_number}
       metadata -> {:ok, metadata}
     end
   end
 
+  defp find_match(regions, value, :full),
+    do: Enum.find_value(regions, &valid_parse(value, &1, :full))
+
+  defp find_match(regions, value, {:hybrid, digits}) do
+    plans = RegionPlans.load()
+
+    Enum.find_value(regions, fn region ->
+      if RegionPlans.possible?(plans[region], digits), do: valid_parse(value, region, plans)
+    end)
+  end
+
   defp valid_parse(value, region, mode) do
     case ExPhoneNumber.parse(value, region) do
-      {:ok, phone_number} ->
-        if ExPhoneNumber.is_valid_number?(phone_number) do
-          metadata(phone_number, region, mode)
-        end
-
-      _error ->
-        nil
+      {:ok, number} -> validated_metadata(number, region, mode)
+      _error -> nil
     end
   rescue
     _error -> nil
   end
 
-  # The hybrid fallback only needs provenance. Avoid formatting a second
-  # copy of the number and repeating the parser's number type lookup.
-  defp metadata(phone_number, _parsed_with_region, :hybrid) do
-    %{
-      validation: :ex_phone_number,
-      phone_region: ExPhoneNumber.Metadata.get_region_code_for_number(phone_number),
-      context_words: ["phone", "number", "telephone", "cell", "cellphone", "mobile", "call"]
-    }
+  defp validated_metadata(number, _origin, plans) when is_map(plans) do
+    region = ExPhoneNumber.Metadata.get_region_code_for_number(number)
+    if RegionPlans.valid?(number, plans[region]), do: provenance(region)
   end
 
-  defp metadata(phone_number, parsed_with_region, :full) do
-    Map.merge(metadata(phone_number, parsed_with_region, :hybrid), %{
-      parsed_with_region: parsed_with_region,
-      phone_e164: ExPhoneNumber.format(phone_number, :e164),
-      phone_number_type: ExPhoneNumber.get_number_type(phone_number)
-    })
+  defp validated_metadata(number, origin, :full) do
+    if ExPhoneNumber.is_valid_number?(number) do
+      region = ExPhoneNumber.Metadata.get_region_code_for_number(number)
+
+      Map.merge(provenance(region), %{
+        parsed_with_region: origin,
+        phone_e164: ExPhoneNumber.format(number, :e164),
+        phone_number_type: ExPhoneNumber.get_number_type(number)
+      })
+    end
+  end
+
+  # The hybrid fallback only needs provenance. Avoid formatting a second
+  # copy of the number and repeating the parser's number type lookup.
+  defp provenance(region) do
+    %{
+      validation: :ex_phone_number,
+      phone_region: region,
+      context_words: ["phone", "number", "telephone", "cell", "cellphone", "mobile", "call"]
+    }
   end
 
   defp regions(value, opts) do

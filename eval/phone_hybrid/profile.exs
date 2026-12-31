@@ -34,11 +34,15 @@ run.()
 
 targets = [
   {Phone.Hybrid, :extend, 3},
+  {Phone.Hybrid, :extend, 4},
+  {Phone.Candidates, :scan, 2},
   {Phone.Hybrid, :eligible?, 4},
   {Phone.Hybrid, :eligible?, 5},
   {Phone.Formats, :context?, 2},
   {Phone.Formats, :trailing_label?, 2},
   {Phone.ExPhoneNumberValidator, :validate_hybrid, 2},
+  {Phone.ExPhoneNumberValidator, :validate_hybrid, 3},
+  {Phone.RegionPlans, :valid?, 2},
   {ExPhoneNumber, :parse, 2},
   {ExPhoneNumber, :is_valid_number?, 1},
   {:re, :compile, 2}

@@ -298,6 +298,11 @@ one existing hit to cover a dialing prefix or extension. This changes
 the offsets and the value passed to a redaction operator or allow list.
 Hybrid results omit the normalized `:phone_e164` value.
 
+With `ex_phone_number` 0.4.12, the first regional validation in a VM
+compiles the installed numbering rules. Later requests reuse those rules
+to skip impossible regions. The cache holds only dependency metadata.
+Other versions use the parser's regular validation path.
+
 `:phone_regions` controls national parsing in the fallback only. Numbers
 beginning with `+` carry their own country code. Deterministic hits bypass
 validation, so a region list cannot restrict all matches to those countries.

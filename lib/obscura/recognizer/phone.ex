@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.Phone do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
+  alias Obscura.Recognizer.Phone.Candidates
   alias Obscura.Recognizer.Phone.Formats
   alias Obscura.Recognizer.Phone.Hybrid
   alias Obscura.Recognizer.SpanHelpers
@@ -34,6 +35,8 @@ defmodule Obscura.Recognizer.Phone do
   # Seven-digit numbers require an immediate cue in the deterministic path.
   # Preserve the original candidates for caller-supplied validators.
   @deterministic_patterns Keyword.delete(@patterns, :generated_local_7)
+
+  @shared_scan Candidates.compile(@deterministic_patterns)
 
   # All deterministic formats contain at least seven digits separated
   # only by phone punctuation or whitespace. Skip the scans on prose.
@@ -72,14 +75,47 @@ defmodule Obscura.Recognizer.Phone do
     opts = if hybrid?, do: Keyword.delete(opts, :phone_parser), else: opts
     parser? = parser_configured?(opts)
 
-    if parser? or Regex.match?(@phone_run, text) do
-      patterns = if parser?, do: @patterns, else: @deterministic_patterns
-      base = pattern_results(text, opts, patterns)
-      matches = SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
-      if hybrid?, do: Hybrid.extend(text, matches, opts), else: matches
-    else
-      []
+    cond do
+      parser? ->
+        regular_results(text, opts, @patterns, true)
+
+      not Regex.match?(@phone_run, text) ->
+        []
+
+      hybrid? and Deterministic.extended_identifiers?(opts) ->
+        shared_results(text, opts)
+
+      true ->
+        matches = regular_results(text, opts, @deterministic_patterns, false)
+
+        if hybrid? do
+          Hybrid.extend(text, matches, opts, Regex.scan(Hybrid.candidate(), text, return: :index))
+        else
+          matches
+        end
     end
+  end
+
+  defp regular_results(text, opts, patterns, parser?) do
+    base = pattern_results(text, opts, patterns)
+    SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
+  end
+
+  defp shared_results(text, opts) do
+    {groups, regional} = Candidates.scan(text, @shared_scan)
+
+    matches =
+      groups
+      |> Enum.flat_map(fn {key, indices} ->
+        results = from_matches(text, indices, key, 0.75, opts)
+
+        if key == :local_phone,
+          do: Enum.filter(results, &Formats.context?(text, &1)),
+          else: results
+      end)
+      |> SpanHelpers.prefer_longest()
+
+    Hybrid.extend(text, matches, opts, regional)
   end
 
   defp extra_results(text, opts, true),
@@ -106,7 +142,11 @@ defmodule Obscura.Recognizer.Phone do
   end
 
   defp scan(text, regex, pattern, score, opts) do
-    Pattern.scan(text, regex,
+    from_matches(text, Regex.scan(regex, text, return: :index), pattern, score, opts)
+  end
+
+  defp from_matches(text, indices, pattern, score, opts) do
+    Pattern.from_matches(text, indices,
       entity: :phone,
       source_entity: "PHONE_NUMBER",
       recognizer: :phone,

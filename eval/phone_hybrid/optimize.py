@@ -1,4 +1,4 @@
-"""Paired regression check for the hybrid optimization against fadb926."""
+"""Paired regression check for the hybrid optimizations against a separate Obscura checkout."""
 import hashlib
 import json
 import os
@@ -24,10 +24,11 @@ def main():
     datasets = json.loads(mix(ROOT, "export", str(GRETEL)))
     data = json.dumps(datasets, sort_keys=True, ensure_ascii=False).encode()
     digest = hashlib.sha256(data).hexdigest()
+    prefix = "shared" if "--shared" in sys.argv else "optimization"
     runs = {key: [] for key in ORDERS[0]}
     for i, order in enumerate(ORDERS):
         for key in order:
-            path = CACHE / f"optimization-{key}-{i}.json"
+            path = CACHE / f"{prefix}-{key}-{i}.json"
             if "--score-only" not in sys.argv:
                 tree = Path(os.environ["BASELINE"]) if key.startswith("old") else ROOT
                 mode = "base" if key.endswith("_off") else "hybrid"
@@ -65,6 +66,13 @@ def main():
         for policy in ("deterministic", "hybrid"):
             spans = [set(map(tuple, s)) for k in names for s in reference[policy, k]]
             row[policy] = metrics(gold, spans)
+        if prefix == "shared" and name != "all":
+            row["latency_us"] = {}
+            for key, repetitions in runs.items():
+                row["latency_us"][key] = {}
+                for job in ("phone", "fast", "worker", "efficient"):
+                    stats = timing([run[name][job] for run in repetitions])
+                    row["latency_us"][key][job] = [stats["mean"], stats["p95"]]
         report["datasets"][name] = row
     print(json.dumps(report, indent=2, sort_keys=True))
 

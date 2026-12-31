@@ -38,12 +38,13 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
   @other_label ~r/\b(?:account|order|invoice|reference|tracking|id|zip|ssn|pin|version|date|dob|ip)(?:[ ]+(?:number|id))?[ \t:=#-]*\z/i
   @contact ~r/\b(?:contact|reach|text|whatsapp|dial|ring|landline)(?:[ ]+(?:me|us|number))?(?:[ ]+(?:at|on|is))?[ \t:=#-]*\z/i
 
-  def extend(text, matches, opts) do
+  def candidate, do: @candidate
+
+  def extend(text, matches, opts, runs) do
     # Both lists are ordered by offset. Drop earlier hits as we scan.
     {candidates, _} =
-      Regex.scan(@candidate, text, return: :index)
-      |> Enum.flat_map_reduce(matches, fn [{start, size}, {_, main_size}] = candidate,
-                                          remaining ->
+      Enum.flat_map_reduce(runs, matches, fn [{start, size}, {_, main_size}] = candidate,
+                                             remaining ->
         remaining = Enum.drop_while(remaining, &(&1.end <= start))
         keep? = eligible?(text, start, start + size, main_size, remaining)
         {if(keep?, do: [candidate], else: []), remaining}
@@ -116,7 +117,7 @@ defmodule Obscura.Recognizer.Phone.Hybrid do
          false <- CreditCard.valid?(main),
          false <- Formats.sequential_digits?(digits),
          false <- Regex.match?(~r/\A([0-9])\1+\z/, digits) do
-      ExPhoneNumberValidator.validate_hybrid(value, opts)
+      ExPhoneNumberValidator.validate_hybrid(value, digits, opts)
     else
       _ -> {:error, :invalid_phone_number}
     end
