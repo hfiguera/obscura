@@ -15,9 +15,14 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Internal.ResultText
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine
+  alias Obscura.Recognizer.Address
+  alias Obscura.Recognizer.Batch
   alias Obscura.Recognizer.DenyList
+  alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Location
   alias Obscura.Recognizer.PatternDefinition
+  alias Obscura.Recognizer.Postal
   alias Obscura.Recognizer.Registry
   alias Obscura.Telemetry
 
@@ -50,7 +55,9 @@ defmodule Obscura.Analyzer.Engine do
          options = %{options | nlp_artifacts: artifacts},
          {:ok, raw_results} <-
            StageDiagnostics.measure(:recognizer_execution, fn ->
-             run_recognizers(recognizers, text, options)
+             recognizers
+             |> share_postal(options, text)
+             |> run_recognizers(text, options)
            end) do
       start = System.monotonic_time()
 
@@ -194,6 +201,8 @@ defmodule Obscura.Analyzer.Engine do
 
   defp analyze_batch(texts, options, recognizers) do
     with {:ok, artifacts_by_text} <- artifacts_for_many(texts, options),
+         recognizers =
+           share_postal(recognizers, options, texts),
          {:ok, results_by_text} <-
            run_many_recognizers(recognizers, texts, options, artifacts_by_text) do
       results =
@@ -206,6 +215,30 @@ defmodule Obscura.Analyzer.Engine do
 
       {:ok, results}
     end
+  end
+
+  # Bind records only to the two built-ins, in their original positions.
+  # Keep them out of caller-supplied options, callbacks and prepared runtimes.
+  defp share_postal(recognizers, options, input) do
+    if Location in recognizers and Address in recognizers and
+         Deterministic.enabled?([profile: options.profile], :location) and
+         Deterministic.enabled?([profile: options.profile], :street_address) do
+      records =
+        if is_binary(input),
+          do: Postal.inline_records(input),
+          else: Enum.map(input, &Postal.inline_records/1)
+
+      Enum.map(recognizers, fn
+        module when module in [Address, Location] -> {:postal, module, records}
+        recognizer -> recognizer
+      end)
+    else
+      recognizers
+    end
+  rescue
+    # Let the existing recognizer boundary handle a parser failure with
+    # its original error attribution and callback ordering.
+    _error -> recognizers
   end
 
   defp run_recognizers(recognizers, text, %{parallel_recognizers: true} = options) do
@@ -235,6 +268,10 @@ defmodule Obscura.Analyzer.Engine do
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
+  end
+
+  defp run_recognizer({:postal, module, records}, text, options) do
+    run_builtin_recognizer(module, text, Options.to_keyword(options), false, records)
   end
 
   defp run_recognizer(%PatternDefinition{} = definition, text, options) do
@@ -296,8 +333,13 @@ defmodule Obscura.Analyzer.Engine do
     run_module_recognizer(module, text, Options.to_keyword(options))
   end
 
-  defp run_builtin_recognizer(module, text, opts, callback_backed?) do
-    case module.analyze(text, opts) do
+  defp run_builtin_recognizer(module, text, opts, callback_backed?, records \\ nil) do
+    result =
+      if records,
+        do: module.analyze_with_records(text, opts, records),
+        else: module.analyze(text, opts)
+
+    case result do
       {:ok, results} ->
         validate_builtin_results(results, text, module, callback_backed?)
 
@@ -356,11 +398,11 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp callback_backed_builtin?(Obscura.Recognizer.Phone, %Options{} = options) do
-    not is_nil(options.phone_parser) or not is_nil(options.phone_validator)
+    options.phone_parser not in [nil, :hybrid] or not is_nil(options.phone_validator)
   end
 
   defp callback_backed_builtin?(Obscura.Recognizer.Phone, opts) when is_list(opts) do
-    not is_nil(Keyword.get(opts, :phone_parser)) or
+    Keyword.get(opts, :phone_parser) not in [nil, :hybrid] or
       not is_nil(Keyword.get(opts, :phone_validator))
   end
 
@@ -415,6 +457,13 @@ defmodule Obscura.Analyzer.Engine do
         {:ok, results_by_text} -> {:cont, {:ok, merge_by_text(acc, results_by_text)}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
+    end)
+  end
+
+  defp run_many_recognizer({:postal, module, records}, texts, options, artifacts_by_text) do
+    Enum.zip([texts, artifacts_by_text, records])
+    |> Batch.run_many(fn {text, artifacts, row} ->
+      run_recognizer({:postal, module, row}, text, %{options | nlp_artifacts: artifacts})
     end)
   end
 
@@ -483,16 +532,9 @@ defmodule Obscura.Analyzer.Engine do
   defp run_many_fallback(recognizer, texts, options, artifacts_by_text) do
     texts
     |> Enum.zip(artifacts_by_text)
-    |> Enum.reduce_while({:ok, []}, fn {text, artifacts}, {:ok, acc} ->
-      case run_recognizer(recognizer, text, %{options | nlp_artifacts: artifacts}) do
-        {:ok, results} -> {:cont, {:ok, [results | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
+    |> Batch.run_many(fn {text, artifacts} ->
+      run_recognizer(recognizer, text, %{options | nlp_artifacts: artifacts})
     end)
-    |> case do
-      {:ok, results} -> {:ok, Enum.reverse(results)}
-      {:error, reason} -> {:error, reason}
-    end
   end
 
   defp normalize_many_result({:ok, results}, module, texts),
@@ -513,7 +555,7 @@ defmodule Obscura.Analyzer.Engine do
   defp post_process(results, text, options) do
     filtered =
       results
-      |> Fields.isolate_person_fields(text)
+      |> Fields.isolate_person_fields(text, options)
       |> filter_and_enhance(text, options)
       |> Fields.mark_mixed(text)
 

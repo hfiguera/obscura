@@ -10,6 +10,7 @@ defmodule Obscura.Recognizer.Address do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
@@ -48,39 +49,48 @@ defmodule Obscura.Recognizer.Address do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :street_address) do
-      do_analyze(text, opts)
+      analyze_with_records(text, opts, Postal.inline_records(text))
     else
       []
     end
   end
 
-  defp do_analyze(text, opts) do
-    fields = address_fields(text, opts)
+  @doc false
+  def analyze_with_records(text, opts, records) do
+    fields = address_fields(text, opts, records)
     components = Components.scan(text, fields)
     fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
   end
 
-  defp address_fields(text, opts) do
-    billing_spans(text, opts) ++
-      billing_address_with_spans(text, opts) ++
-      inline_spans(text, opts) ++
-      lives_on_street_spans(text, opts) ++
-      lives_at_address_spans(text, opts) ++
-      zip_context_spans(text, opts) ++
-      labeled_spans(text, opts) ++
-      prefixed_contact_block_spans(text, opts) ++
-      postal_block_spans(text, opts) ++
-      two_address_spans(text, opts) ++
-      capture_spans(text, @promised_address, :promised_address, opts) ++
-      capture_spans(text, @please_return, :please_return, opts) ++
-      capture_spans(text, @bus_station_on, :bus_station_on, opts) ++
-      lived_address_spans(text, opts) ++
-      capture_spans(text, @address_question, :address_question, opts) ++
-      restaurant_at_spans(text, opts) ++
-      capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) ++
-      standalone_postal_block_spans(text, opts) ++
-      capture_spans(text, @change_address_to, :change_address_to, opts) ++
-      contact_block_spans(text, opts)
+  defp address_fields(text, opts, records) do
+    # The /iu rules also match long s. Fold only the search copy, since
+    # its byte offsets can differ from those of the original document.
+    multiline? = String.contains?(text, "\n")
+    folded = text |> String.downcase(:ascii) |> String.replace("ſ", "s")
+
+    Cues.run(__MODULE__, folded, [
+      {"billing", fn -> billing_spans(text, opts) end},
+      {"billing", fn -> billing_address_with_spans(text, opts) end},
+      {true, fn -> inline_spans(text, opts, records) end},
+      {"lives", fn -> lives_on_street_spans(text, opts) end},
+      {"lives", fn -> lives_at_address_spans(text, opts) end},
+      {"zip:", fn -> zip_context_spans(text, opts) end},
+      {"address", fn -> labeled_spans(text, opts) end},
+      {multiline?, fn -> prefixed_contact_block_spans(text, opts) end},
+      {multiline?, fn -> postal_block_spans(text, opts) end},
+      {"address", fn -> two_address_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @promised_address, :promised_address, opts) end},
+      {"please return", fn -> capture_spans(text, @please_return, :please_return, opts) end},
+      {"bus station", fn -> capture_spans(text, @bus_station_on, :bus_station_on, opts) end},
+      {"lived", fn -> lived_address_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @address_question, :address_question, opts) end},
+      {"restaurant", fn -> restaurant_at_spans(text, opts) end},
+      {"restaurant",
+       fn -> capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) end},
+      {multiline?, fn -> standalone_postal_block_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @change_address_to, :change_address_to, opts) end},
+      {multiline?, fn -> contact_block_spans(text, opts) end}
+    ])
   end
 
   defp billing_spans(text, opts) do
@@ -98,10 +108,8 @@ defmodule Obscura.Recognizer.Address do
     |> Enum.map(fn [_full, address] -> result(text, address, :billing_address_with, opts) end)
   end
 
-  defp inline_spans(text, opts) do
-    text
-    |> Postal.inline_records()
-    |> Enum.flat_map(fn record ->
+  defp inline_spans(text, opts, records) do
+    Enum.flat_map(records, fn record ->
       number = inline_result(text, record.building, record.partial?, opts)
 
       if record.street do

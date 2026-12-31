@@ -30,9 +30,10 @@ defmodule Obscura.Recognizer.Fields do
 
   def person_field_pattern, do: @field
 
-  def email_ends(text) do
+  def email_ends(text, opts) do
     if String.contains?(text, "@") do
-      Map.new(Email.analyze(text, include_text: false), &{&1.byte_start, &1.byte_end})
+      options = Keyword.put(opts, :include_text, false)
+      Map.new(Email.analyze(text, options), &{&1.byte_start, &1.byte_end})
     else
       %{}
     end
@@ -50,22 +51,23 @@ defmodule Obscura.Recognizer.Fields do
   # Resolve before entity filtering and conflict resolution. A model may
   # extend just into a label, across the entire email, or predict the local
   # part as a separate person even when only people were requested.
-  def isolate_person_fields(results, text) do
+  def isolate_person_fields(results, text, options) do
     if Enum.any?(results, &match?(%{recognizer: :ner, entity: :person}, &1)) do
       names =
         for %{recognizer: :person_name, entity: :person, coverage: []} = name <- results,
             do: name
 
-      separate_fields(results, text, names)
+      separate_fields(results, text, names, options)
     else
       results
     end
   end
 
-  defp separate_fields(results, _, []), do: results
+  defp separate_fields(results, _, [], _), do: results
 
-  defp separate_fields(results, text, names) do
-    emails = email_ends(text)
+  defp separate_fields(results, text, names, options) do
+    emails =
+      email_ends(text, profile: options.profile, requested_profile: options.requested_profile)
 
     boundaries =
       for name <- names,

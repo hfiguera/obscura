@@ -5,7 +5,9 @@ defmodule Obscura.Recognizer.Phone do
   alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
+  alias Obscura.Recognizer.Phone.Candidates
   alias Obscura.Recognizer.Phone.Formats
+  alias Obscura.Recognizer.Phone.Hybrid
   alias Obscura.Recognizer.SpanHelpers
 
   @patterns [
@@ -33,6 +35,9 @@ defmodule Obscura.Recognizer.Phone do
   # Seven-digit numbers require an immediate cue in the deterministic path.
   # Preserve the original candidates for caller-supplied validators.
   @deterministic_patterns Keyword.delete(@patterns, :generated_local_7)
+
+  @deterministic_scan Candidates.compile(@deterministic_patterns, :deterministic)
+  @hybrid_scan Candidates.compile(@deterministic_patterns, :hybrid)
 
   # All deterministic formats contain at least seven digits separated
   # only by phone punctuation or whitespace. Skip the scans on prose.
@@ -67,15 +72,52 @@ defmodule Obscura.Recognizer.Phone do
 
   @impl true
   def analyze(text, opts) do
+    hybrid? = opts[:phone_parser] == :hybrid
+    opts = if hybrid?, do: Keyword.delete(opts, :phone_parser), else: opts
     parser? = parser_configured?(opts)
 
-    if parser? or Regex.match?(@phone_run, text) do
-      patterns = if parser?, do: @patterns, else: @deterministic_patterns
-      base = pattern_results(text, opts, patterns)
-      SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
-    else
-      []
+    cond do
+      parser? ->
+        regular_results(text, opts, @patterns, true)
+
+      not Regex.match?(@phone_run, text) ->
+        []
+
+      Deterministic.extended_identifiers?(opts) ->
+        shared_results(text, opts, hybrid?)
+
+      true ->
+        matches = regular_results(text, opts, @deterministic_patterns, false)
+
+        if hybrid? do
+          Hybrid.extend(text, matches, opts, Regex.scan(Hybrid.candidate(), text, return: :index))
+        else
+          matches
+        end
     end
+  end
+
+  defp regular_results(text, opts, patterns, parser?) do
+    base = pattern_results(text, opts, patterns)
+    SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
+  end
+
+  defp shared_results(text, opts, hybrid?) do
+    scan = if hybrid?, do: @hybrid_scan, else: @deterministic_scan
+    {groups, regional} = Candidates.scan(text, scan)
+
+    matches =
+      groups
+      |> Enum.flat_map(fn {key, indices} ->
+        results = from_matches(text, indices, key, 0.75, opts)
+
+        if key == :local_phone,
+          do: Enum.filter(results, &Formats.context?(text, &1)),
+          else: results
+      end)
+      |> SpanHelpers.prefer_longest()
+
+    if hybrid?, do: Hybrid.extend(text, matches, opts, regional), else: matches
   end
 
   defp extra_results(text, opts, true),
@@ -83,11 +125,13 @@ defmodule Obscura.Recognizer.Phone do
 
   defp extra_results(text, opts, false) do
     if Deterministic.enabled?(opts, :phone) do
+      extended? = Deterministic.extended_identifiers?(opts)
+
       local =
-        scan(text, Formats.national(), :local_phone, 0.75, opts)
+        scan(text, Formats.national(extended?), :local_phone, 0.75, opts)
         |> Enum.filter(&Formats.context?(text, &1))
 
-      scan(text, Formats.complete(), :complete_phone, 0.75, opts) ++ local
+      scan(text, Formats.complete(extended?), :complete_phone, 0.75, opts) ++ local
     else
       []
     end
@@ -100,7 +144,11 @@ defmodule Obscura.Recognizer.Phone do
   end
 
   defp scan(text, regex, pattern, score, opts) do
-    Pattern.scan(text, regex,
+    from_matches(text, Regex.scan(regex, text, return: :index), pattern, score, opts)
+  end
+
+  defp from_matches(text, indices, pattern, score, opts) do
+    Pattern.from_matches(text, indices,
       entity: :phone,
       source_entity: "PHONE_NUMBER",
       recognizer: :phone,
@@ -218,7 +266,8 @@ defmodule Obscura.Recognizer.Phone do
       not is_nil(Keyword.get(opts, :phone_validator))
   end
 
-  defp validate(value, pattern, _opts) when pattern in [:complete_phone, :local_phone] do
+  defp validate(value, pattern, _opts)
+       when pattern in [:complete_phone, :local_phone] do
     digits = value |> Formats.without_extension() |> normalized_phone_digits()
 
     validate_digits(digits, 7..15, %{})
@@ -256,10 +305,17 @@ defmodule Obscura.Recognizer.Phone do
     digits = normalized_phone_digits(value)
 
     cond do
-      byte_size(digits) < 7 -> {:error, :too_short_phone_candidate}
-      repeated_digits?(digits) -> {:error, :repeated_digits}
-      byte_size(digits) >= 8 and sequential_digits?(digits) -> {:error, :sequential_digits}
-      true -> :ok
+      byte_size(digits) < 7 ->
+        {:error, :too_short_phone_candidate}
+
+      repeated_digits?(digits) ->
+        {:error, :repeated_digits}
+
+      byte_size(digits) >= 8 and Formats.sequential_digits?(digits) ->
+        {:error, :sequential_digits}
+
+      true ->
+        :ok
     end
   end
 
@@ -315,7 +371,7 @@ defmodule Obscura.Recognizer.Phone do
       repeated_digits?(digits) ->
         {:error, :repeated_digits}
 
-      sequential_digits?(digits) ->
+      Formats.sequential_digits?(digits) ->
         {:error, :sequential_digits}
 
       match?(<<"000", _::binary>>, digits) ->
@@ -349,9 +405,5 @@ defmodule Obscura.Recognizer.Phone do
       |> MapSet.size()
 
     unique_digit_count == 1
-  end
-
-  defp sequential_digits?(digits) do
-    digits in ~w(1234567 7654321 9876543 12345678 123456789 1234567890 98765432 987654321 9876543210)
   end
 end

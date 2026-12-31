@@ -15,6 +15,32 @@ numbers. All four stable profiles use context rules for dates, times,
 street addresses, names, places, titles, organizations and local phone
 formats. The following sections describe where they apply.
 
+## International email addresses
+
+Fast and Efficient recognize Unicode letters and combining marks in email
+addresses, internal apostrophes and domain names written in Unicode or
+Punycode. For example, `jane.o'neil@example.org` and
+`josé.garcía@bücher.de` each produce a single email match. Allow lists,
+operators and vaults use the original spelling and UTF-8 byte offsets.
+
+The rules check the shape of an address. They do not verify deliverability,
+decode Punycode or support every quoted local part. Full-width separators
+and invisible characters can still break a match.
+
+## US Social Security numbers
+
+The usual three-two-four format with hyphens requires no label. Fast and
+Efficient also recognize nine digits written together, in three groups of
+three separated by spaces, or in three-two-four groups separated by spaces
+or periods. These variants need an immediate label such as `SSN:` or
+`Social Security number` on the same line. The label stays outside the match.
+The same area, group and serial checks apply to all forms.
+
+An unlabeled order number stays outside this SSN rule. Structured redaction
+already replaces the entire `:ssn` field by default. A key does not supply
+context when scanning a string. Use a [field policy](structured-redaction.md#field-policies)
+to drop or replace other known SSN fields regardless of formatting.
+
 ## Payment card numbers
 
 All four profiles use `:credit_card` for credit and debit card numbers.
@@ -233,6 +259,12 @@ The four stable profiles recognize international formats such as
 and an extension such as `ext. 42` belong to the same phone span. A mask
 that keeps the last digits therefore keeps digits from the extension.
 
+Fast and Efficient also recognize formats such as `+49 30 901820`,
+`+61 2 9374 4000`, `+44 7911 123456` and `+55 11 91234-5678`. Additional
+national formats such as `02 9374 4000` require a nearby phone cue such
+as `Mobile:`. These rules run without a parser. Supplying a parser module
+or a validator function selects a separate validation path.
+
 Short local numbers need stronger evidence. For example, `Call me on
 555-0132` and a contact line reading `555-0132 office` qualify, while
 `Order 555-0132` and a bare `555-0132` do not. The new formats match
@@ -245,7 +277,45 @@ assigned or dialable. A caller-supplied validator can reject a candidate.
 
 ## Optional Phone Parser
 
-The default phone recognizer remains dependency-light. For stronger international validation, callers can opt into `ex_phone_number` through the parser adapter:
+### Hybrid mode
+
+Fast and Efficient can use the optional `ex_phone_number` dependency to
+find additional numbers while preserving deterministic matches.
+
+```elixir
+Obscura.analyze("Reach me on 02079460958",
+  profile: :fast,
+  entities: [:phone],
+  phone_parser: :hybrid,
+  phone_regions: ["GB"]
+)
+```
+
+The fallback checks single-line candidates with a dialing cue such as
+`+` or a parenthesized area code, or a nearby contact label. It skips
+common date, ID and payment card shapes. A validated number can extend
+one existing hit to cover a dialing prefix or extension. This changes
+the offsets and the value passed to a redaction operator or allow list.
+Hybrid results omit the normalized `:phone_e164` value.
+
+With `ex_phone_number` 0.4.12, the first regional validation in a VM
+compiles the installed numbering rules. Later requests reuse those rules
+to skip impossible regions. The cache holds only dependency metadata.
+Other versions use the parser's regular validation path.
+
+`:phone_regions` controls national parsing in the fallback only. Numbers
+beginning with `+` carry their own country code. Deterministic hits bypass
+validation, so a region list cannot restrict all matches to those countries.
+Choose regions for your traffic and measure the extra latency and false
+positives. See [parser setup](optional-dependencies-and-assets.md#parser-backed-phone-validation).
+
+Combining `:hybrid` with `:phone_validator` returns `:invalid_phone_validator`.
+Other public profiles return `:invalid_phone_parser`. Without the optional
+dependency, hybrid mode returns `{:error, {:missing_optional_dependency, :ex_phone_number}}`.
+
+### Parser adapter
+
+To run the parser on candidates including the standard formats, pass a module.
 
 ```elixir
 Obscura.analyze(text,
@@ -259,8 +329,6 @@ The dependency is optional:
 ```elixir
 {:ex_phone_number, "~> 0.4.12", optional: true}
 ```
-
-Parser-backed candidate scanning is enabled only when `:phone_parser` or `:phone_validator` is configured. Without that option, stable profiles use the deterministic formats above.
 
 The parser scan skips numeric timestamps such as `2026-06-07 14:35:00`
 before calling the validator. Phone-only redaction preserves the timestamp

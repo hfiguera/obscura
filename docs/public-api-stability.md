@@ -326,7 +326,7 @@ Core stable options and defaults are:
 | `:batch_size` | positive integer | `8` |
 | `:recognizer_timeout` | timeout | `5_000` |
 | `:parallel_recognizers` | boolean | `false` |
-| `:phone_parser` / `:phone_validator` / `:phone_regions` | optional phone policy | disabled / `[]` |
+| `:phone_parser` / `:phone_validator` / `:phone_regions` | optional phone policy, including [`:hybrid`](recognizers.md#hybrid-mode) for Fast and Efficient | disabled / `[]` |
 | `:telemetry` | boolean | `true` |
 
 Low-level `:ner`, serving, NLP-engine, and model-routing options are
