@@ -49,48 +49,91 @@ defmodule Obscura.Recognizer.Address do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :street_address) do
-      analyze_with_records(text, opts, Postal.inline_records(text))
+      analyze_with_records(text, opts, Postal.records(text, opts))
     else
       []
     end
   end
 
   @doc false
-  def analyze_with_records(text, opts, records) do
-    fields = address_fields(text, opts, records)
-    components = Components.scan(text, fields)
-    fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
+  def analyze_with_records(text, opts, postal) do
+    fields = address_fields(text, opts, postal)
+    components = Components.scan(text, fields, postal.cues)
+    existing = fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
+    extra = Components.fill_gaps(postal.streets, existing)
+    existing ++ Enum.map(extra, &result(text, &1, :postal_layout, opts))
   end
 
-  defp address_fields(text, opts, records) do
-    # The /iu rules also match long s. Fold only the search copy, since
-    # its byte offsets can differ from those of the original document.
-    multiline? = String.contains?(text, "\n")
-    folded = text |> String.downcase(:ascii) |> String.replace("ſ", "s")
+  @postal_rules [
+    {"billing", :billing},
+    {"address:", :inline},
+    {"lives", :lives},
+    {"zip:", :zip},
+    {"address", :labeled},
+    {:block, :block},
+    {"address", :described},
+    {"please return", :return},
+    {"bus station", :station},
+    {"lived", :lived},
+    {"address", :question},
+    {"restaurant", :restaurant},
+    {:block, :standalone},
+    {"address", :change},
+    {:multiline, :contact}
+  ]
 
-    Cues.run(__MODULE__, folded, [
-      {"billing", fn -> billing_spans(text, opts) end},
-      {"billing", fn -> billing_address_with_spans(text, opts) end},
-      {true, fn -> inline_spans(text, opts, records) end},
-      {"lives", fn -> lives_on_street_spans(text, opts) end},
-      {"lives", fn -> lives_at_address_spans(text, opts) end},
-      {"zip:", fn -> zip_context_spans(text, opts) end},
-      {"address", fn -> labeled_spans(text, opts) end},
-      {multiline?, fn -> prefixed_contact_block_spans(text, opts) end},
-      {multiline?, fn -> postal_block_spans(text, opts) end},
-      {"address", fn -> two_address_spans(text, opts) end},
-      {"address", fn -> capture_spans(text, @promised_address, :promised_address, opts) end},
-      {"please return", fn -> capture_spans(text, @please_return, :please_return, opts) end},
-      {"bus station", fn -> capture_spans(text, @bus_station_on, :bus_station_on, opts) end},
-      {"lived", fn -> lived_address_spans(text, opts) end},
-      {"address", fn -> capture_spans(text, @address_question, :address_question, opts) end},
-      {"restaurant", fn -> restaurant_at_spans(text, opts) end},
-      {"restaurant",
-       fn -> capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) end},
-      {multiline?, fn -> standalone_postal_block_spans(text, opts) end},
-      {"address", fn -> capture_spans(text, @change_address_to, :change_address_to, opts) end},
-      {multiline?, fn -> contact_block_spans(text, opts) end}
-    ])
+  @doc false
+  def postal_rules, do: @postal_rules
+
+  defp address_fields(text, opts, postal) do
+    Cues.run(postal.cues, @postal_rules, fn
+      :billing ->
+        billing_spans(text, opts) ++ billing_address_with_spans(text, opts)
+
+      :inline ->
+        inline_spans(text, opts, postal.inline)
+
+      :lives ->
+        lives_on_street_spans(text, opts) ++ lives_at_address_spans(text, opts)
+
+      :zip ->
+        zip_context_spans(text, opts)
+
+      :labeled ->
+        labeled_spans(text, opts)
+
+      :block ->
+        prefixed_contact_block_spans(text, opts) ++ postal_block_spans(text, opts)
+
+      :described ->
+        two_address_spans(text, opts) ++
+          capture_spans(text, @promised_address, :promised_address, opts)
+
+      :return ->
+        capture_spans(text, @please_return, :please_return, opts)
+
+      :station ->
+        capture_spans(text, @bus_station_on, :bus_station_on, opts)
+
+      :lived ->
+        lived_address_spans(text, opts)
+
+      :question ->
+        capture_spans(text, @address_question, :address_question, opts)
+
+      :restaurant ->
+        restaurant_at_spans(text, opts) ++
+          capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts)
+
+      :standalone ->
+        standalone_postal_block_spans(text, opts)
+
+      :change ->
+        capture_spans(text, @change_address_to, :change_address_to, opts)
+
+      :contact ->
+        contact_block_spans(text, opts)
+    end)
   end
 
   defp billing_spans(text, opts) do

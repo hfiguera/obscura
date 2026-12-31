@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.Spacy do
   @behaviour Obscura.Recognizer
   alias Obscura.Analyzer.ModelOutput
   alias Obscura.Internal.AdapterOptions
+  alias Obscura.Recognizer.Postal.Layout
   alias Obscura.Spacy.Boundaries
   alias Obscura.Spacy.Serving
 
@@ -15,8 +16,10 @@ defmodule Obscura.Recognizer.Spacy do
   def analyze(text, opts) do
     with :ok <- AdapterOptions.validate(opts, :spacy_recognizer),
          {:ok, predictions} <- Serving.predict(Keyword.get(opts, :serving), text) do
+      efficient? = Keyword.get(opts, :boundary_policy) == :efficient_v1
+
       predictions =
-        if Keyword.get(opts, :boundary_policy) == :efficient_v1,
+        if efficient?,
           do: Boundaries.normalize(text, predictions),
           else: predictions
 
@@ -33,11 +36,17 @@ defmodule Obscura.Recognizer.Spacy do
           }
         end)
 
-      ModelOutput.normalize(text, outputs,
-        include_text: Keyword.get(opts, :include_text, true),
-        label_map: %{person: ["PERSON"], location: ["GPE", "LOC", "FAC"]},
-        unknown_labels: :error
-      )
+      normalized =
+        ModelOutput.normalize(text, outputs,
+          include_text: Keyword.get(opts, :include_text, true),
+          label_map: %{person: ["PERSON"], location: ["GPE", "LOC", "FAC"]},
+          unknown_labels: :error
+        )
+
+      case normalized do
+        {:ok, results} when efficient? -> {:ok, Enum.map(results, &Layout.protect(&1, text))}
+        other -> other
+      end
     end
   end
 end

@@ -1,0 +1,4089 @@
+{
+  "controls": {
+    "new": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      }
+    },
+    "original": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      }
+    },
+    "release": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 9,
+          "cases": 12,
+          "exact_location": 8
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        }
+      }
+    }
+  },
+  "detachment": {
+    "generated_large_template_heldout": {
+      "copied_bytes": 8975,
+      "detached": 116,
+      "documents": 648,
+      "text_bytes": 44353
+    },
+    "gretel": {
+      "copied_bytes": 544978,
+      "detached": 2806,
+      "documents": 5000,
+      "text_bytes": 1083077
+    },
+    "nemotron_pii_test_subset_all": {
+      "copied_bytes": 102555,
+      "detached": 192,
+      "documents": 500,
+      "text_bytes": 427074
+    },
+    "synth_dataset_v2_all": {
+      "copied_bytes": 58575,
+      "detached": 510,
+      "documents": 1500,
+      "text_bytes": 127496
+    }
+  },
+  "entities": [
+    "credit_card",
+    "date_time",
+    "domain",
+    "email",
+    "iban",
+    "ip_address",
+    "location",
+    "organization",
+    "person",
+    "phone",
+    "street_address",
+    "title",
+    "url",
+    "us_ssn"
+  ],
+  "input_sha256": "2f4b7ae116743fc27663be795637b7e22733280107364cef0cf086f1f479eb1f",
+  "inputs": {
+    "controls": "F0D165C8D7C42807E3706F343ECC607CEC8F913FE78BA6A40B55FF766DE3D508",
+    "generated_large_template_heldout": "DA343BAE1CDF8F65CEC9EBA5E203FAE9BA1F346F672C08B750201D15E4B3F872",
+    "gretel": "CD2B2F4160312FE4951BC2FF489949C17695DDCDD3226C801829690E094EA0CD",
+    "nemotron_pii_test_subset_all": "95B7AFB16B6815711C3F548EEDC61455F052C42935D574FC742D2F53BE44E713",
+    "synth_dataset_v2_all": "0E9CCB6848168CF420C40894F75FFDB22BD92FA3200602BE17D1CDFBFF3324A1"
+  },
+  "orders": {
+    "batch": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ],
+      [
+        "new",
+        "original",
+        "release"
+      ],
+      [
+        "release",
+        "new",
+        "original"
+      ],
+      [
+        "original",
+        "release",
+        "new"
+      ]
+    ],
+    "batch_check": [
+      [
+        "release",
+        "original",
+        "new"
+      ]
+    ],
+    "many": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ]
+    ],
+    "redact": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ],
+      [
+        "new",
+        "original",
+        "release"
+      ],
+      [
+        "release",
+        "new",
+        "original"
+      ],
+      [
+        "original",
+        "release",
+        "new"
+      ]
+    ],
+    "verify": [
+      [
+        "release",
+        "original",
+        "new"
+      ]
+    ],
+    "verify_many": [
+      [
+        "release",
+        "original",
+        "new"
+      ]
+    ]
+  },
+  "profiles": {
+    "efficient": {
+      "all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 7648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 202,
+            "changed_documents": 132,
+            "documents": 7648,
+            "gained_bytes": 872,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 86,
+            "range_changes": 120,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "4cf522143ead4639741d5df6e19be2223c3967083decdb9859b556035524f305",
+          "original": "4cf522143ead4639741d5df6e19be2223c3967083decdb9859b556035524f305",
+          "release": "d1791f7ac42d84156788ec0cf58a93b6b5d5b7bf31e70d956fc9267869040ff9"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 17884.608,
+                "means": [
+                  18082.952,
+                  17776.047,
+                  17884.608
+                ],
+                "p50": 17678.709,
+                "p95": 34553.916
+              },
+              "per_document": 563.571
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 17910.614,
+                "means": [
+                  17663.95,
+                  17970.12,
+                  17910.614
+                ],
+                "p50": 17506.916,
+                "p95": 35477.167
+              },
+              "per_document": 564.39
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 579.637,
+            "means": [
+              576.115,
+              579.416,
+              578.433,
+              589.986,
+              579.858,
+              582.693
+            ],
+            "p50": 468.292,
+            "p95": 1338.083,
+            "prep_us": 3785.812,
+            "with_prep_us": 580.107
+          },
+          "covered_bytes": 242378,
+          "exact": 14579,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1097,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.672788942984379,
+          "full": 15800,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 36469,
+            "exact": 1097,
+            "f1": 0.38090277777777776,
+            "full": 1327,
+            "precision": 0.3938958707360862,
+            "predictions": 2785,
+            "recall": 0.36873949579831933
+          },
+          "outside_bytes": 30357,
+          "precision": 0.6823138484579023,
+          "predictions": 21367,
+          "recall": 0.663526306207901,
+          "redact_us": {
+            "cold": {
+              "mean": 604.471,
+              "means": [
+                606.316,
+                604.057,
+                598.939,
+                606.11,
+                599.698,
+                604.886
+              ],
+              "p50": 496.98,
+              "p95": 1377.792
+            },
+            "warm": {
+              "mean": 592.724,
+              "means": [
+                592.22,
+                597.789,
+                586.624,
+                593.588,
+                593.228,
+                587.064
+              ],
+              "p50": 485.792,
+              "p95": 1358.708
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6978269193949838,
+          "supported_recall": 0.714061811235735
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 20205.345,
+                "means": [
+                  20205.345,
+                  19975.755,
+                  20393.465
+                ],
+                "p50": 19604.666,
+                "p95": 39093.709
+              },
+              "per_document": 636.701
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 19868.173,
+                "means": [
+                  19868.173,
+                  19804.488,
+                  20000.523
+                ],
+                "p50": 19569.5,
+                "p95": 38865.334
+              },
+              "per_document": 626.076
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 593.429,
+            "means": [
+              591.477,
+              590.655,
+              591.785,
+              595.073,
+              598.416,
+              598.114
+            ],
+            "p50": 477.687,
+            "p95": 1354.792,
+            "prep_us": 0.0,
+            "with_prep_us": 593.429
+          },
+          "covered_bytes": 242378,
+          "exact": 14579,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1097,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.672788942984379,
+          "full": 15800,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 36469,
+            "exact": 1097,
+            "f1": 0.38090277777777776,
+            "full": 1327,
+            "precision": 0.3938958707360862,
+            "predictions": 2785,
+            "recall": 0.36873949579831933
+          },
+          "outside_bytes": 30357,
+          "precision": 0.6823138484579023,
+          "predictions": 21367,
+          "recall": 0.663526306207901,
+          "redact_us": {
+            "cold": {
+              "mean": 603.306,
+              "means": [
+                598.83,
+                599.527,
+                610.233,
+                600.578,
+                611.27,
+                606.033
+              ],
+              "p50": 496.896,
+              "p95": 1378.604
+            },
+            "warm": {
+              "mean": 609.183,
+              "means": [
+                606.264,
+                609.546,
+                609.484,
+                608.882,
+                602.044,
+                609.937
+              ],
+              "p50": 499.396,
+              "p95": 1394.938
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6978269193949838,
+          "supported_recall": 0.714061811235735
+        },
+        "output_sha256": {
+          "new": "e058096dd9ec8993073d1087ad70225527b5ccfe26eb68670d2b81757c971288",
+          "original": "e058096dd9ec8993073d1087ad70225527b5ccfe26eb68670d2b81757c971288",
+          "release": "5aea13694b480f871618dfded739bb7bebdab55151412a56307696a576ce0042"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 20112.008,
+                "means": [
+                  20294.999,
+                  20112.008,
+                  20033.926
+                ],
+                "p50": 19883.041,
+                "p95": 37758.333
+              },
+              "per_document": 633.76
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 19926.502,
+                "means": [
+                  19922.468,
+                  19926.502,
+                  20261.55
+                ],
+                "p50": 19511.291,
+                "p95": 37806.833
+              },
+              "per_document": 627.914
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 593.335,
+            "means": [
+              584.449,
+              592.568,
+              592.725,
+              608.826,
+              601.316,
+              593.945
+            ],
+            "p50": 479.75,
+            "p95": 1353.458,
+            "prep_us": 0.0,
+            "with_prep_us": 593.335
+          },
+          "covered_bytes": 241506,
+          "exact": 14551,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1080,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 890,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6732833610956875,
+          "full": 15746,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 35866,
+            "exact": 1080,
+            "f1": 0.37768840706417206,
+            "full": 1298,
+            "precision": 0.3935860058309038,
+            "predictions": 2744,
+            "recall": 0.3630252100840336
+          },
+          "outside_bytes": 30155,
+          "precision": 0.6846884999058912,
+          "predictions": 21252,
+          "recall": 0.662251957036228,
+          "redact_us": {
+            "cold": {
+              "mean": 607.324,
+              "means": [
+                608.571,
+                606.077,
+                624.162,
+                603.398,
+                622.117,
+                605.61
+              ],
+              "p50": 502.833,
+              "p95": 1383.209
+            },
+            "warm": {
+              "mean": 601.276,
+              "means": [
+                598.468,
+                596.553,
+                600.283,
+                614.397,
+                602.269,
+                621.292
+              ],
+              "p50": 498.562,
+              "p95": 1371.812
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6984088891022103,
+          "supported_recall": 0.7126904050546113
+        }
+      },
+      "controls": {
+        "original": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            6,
+            6
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        },
+        "release": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            6,
+            6
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        }
+      },
+      "generated_large_template_heldout": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 2,
+            "changed_documents": 7,
+            "documents": 648,
+            "gained_bytes": 73,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 4,
+            "range_changes": 7,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "ba74c32b5cd579ece19ca182f52002df1782c1403094cf294df24cc8798e08b8",
+          "original": "ba74c32b5cd579ece19ca182f52002df1782c1403094cf294df24cc8798e08b8",
+          "release": "69a5d0b9275b91b08119957d05b9c57680bbfa066ee1652a5e5e957b8b1281f7"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 9650.897,
+                "means": [
+                  9788.349,
+                  9502.786,
+                  9650.897
+                ],
+                "p50": 9908.334,
+                "p95": 10892.625
+              },
+              "per_document": 312.761
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 9498.861,
+                "means": [
+                  9351.155,
+                  9498.861,
+                  9685.667
+                ],
+                "p50": 10025.083,
+                "p95": 10640.459
+              },
+              "per_document": 307.833
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 326.302,
+            "means": [
+              317.044,
+              313.862,
+              328.856,
+              337.555,
+              324.345,
+              328.259
+            ],
+            "p50": 307.0,
+            "p95": 574.375,
+            "prep_us": 653.105,
+            "with_prep_us": 327.619
+          },
+          "covered_bytes": 18096,
+          "exact": 1350,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 292,
+            "person": 404,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.7246376811594203,
+          "full": 1483,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2951,
+            "exact": 292,
+            "f1": 0.7139364303178484,
+            "full": 309,
+            "precision": 0.6968973747016707,
+            "predictions": 419,
+            "recall": 0.731829573934837
+          },
+          "outside_bytes": 117,
+          "precision": 0.7749712973593571,
+          "predictions": 1742,
+          "recall": 0.6804435483870968,
+          "redact_us": {
+            "cold": {
+              "mean": 334.891,
+              "means": [
+                333.203,
+                336.783,
+                329.637,
+                336.359,
+                333.661,
+                336.122
+              ],
+              "p50": 312.834,
+              "p95": 598.042
+            },
+            "warm": {
+              "mean": 335.773,
+              "means": [
+                344.847,
+                336.717,
+                324.711,
+                335.173,
+                330.109,
+                336.373
+              ],
+              "p50": 313.917,
+              "p95": 596.521
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7271747912739025,
+          "supported_recall": 0.684931506849315
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 10843.111,
+                "means": [
+                  10847.982,
+                  10485.399,
+                  10843.111
+                ],
+                "p50": 11067.75,
+                "p95": 12259.625
+              },
+              "per_document": 351.397
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 10740.123,
+                "means": [
+                  11058.329,
+                  10701.111,
+                  10740.123
+                ],
+                "p50": 11185.084,
+                "p95": 12116.375
+              },
+              "per_document": 348.06
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 348.828,
+            "means": [
+              352.936,
+              338.353,
+              344.993,
+              352.664,
+              355.651,
+              343.397
+            ],
+            "p50": 325.375,
+            "p95": 610.042,
+            "prep_us": 0.0,
+            "with_prep_us": 348.828
+          },
+          "covered_bytes": 18096,
+          "exact": 1350,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 292,
+            "person": 404,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.7246376811594203,
+          "full": 1483,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2951,
+            "exact": 292,
+            "f1": 0.7139364303178484,
+            "full": 309,
+            "precision": 0.6968973747016707,
+            "predictions": 419,
+            "recall": 0.731829573934837
+          },
+          "outside_bytes": 117,
+          "precision": 0.7749712973593571,
+          "predictions": 1742,
+          "recall": 0.6804435483870968,
+          "redact_us": {
+            "cold": {
+              "mean": 339.987,
+              "means": [
+                334.216,
+                352.985,
+                344.657,
+                337.807,
+                342.167,
+                333.585
+              ],
+              "p50": 319.708,
+              "p95": 595.167
+            },
+            "warm": {
+              "mean": 337.878,
+              "means": [
+                323.53,
+                334.369,
+                343.056,
+                338.632,
+                353.742,
+                337.124
+              ],
+              "p50": 317.0,
+              "p95": 597.625
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7271747912739025,
+          "supported_recall": 0.684931506849315
+        },
+        "output_sha256": {
+          "new": "d4bf16375b0f0166097c85e957bd0f863b333d196230a8219eceaff323ffdde7",
+          "original": "d4bf16375b0f0166097c85e957bd0f863b333d196230a8219eceaff323ffdde7",
+          "release": "dad1e42498438cfe6ea89f9bd3eced05d42dd782d23453989c3300aefd437276"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 10932.327,
+                "means": [
+                  10910.474,
+                  13715.94,
+                  10932.327
+                ],
+                "p50": 11368.875,
+                "p95": 12411.5
+              },
+              "per_document": 354.288
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 10807.877,
+                "means": [
+                  10807.877,
+                  11256.103,
+                  10660.31
+                ],
+                "p50": 11263.5,
+                "p95": 12185.875
+              },
+              "per_document": 350.255
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 319.957,
+            "means": [
+              323.604,
+              320.301,
+              316.123,
+              319.078,
+              321.339,
+              319.613
+            ],
+            "p50": 299.938,
+            "p95": 558.75,
+            "prep_us": 0.0,
+            "with_prep_us": 319.957
+          },
+          "covered_bytes": 18023,
+          "exact": 1344,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 291,
+            "person": 404,
+            "phone": 120,
+            "street_address": 498
+          },
+          "f1": 0.7227749394998656,
+          "full": 1475,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2941,
+            "exact": 291,
+            "f1": 0.7132352941176471,
+            "full": 308,
+            "precision": 0.697841726618705,
+            "predictions": 417,
+            "recall": 0.7293233082706767
+          },
+          "outside_bytes": 115,
+          "precision": 0.7746397694524496,
+          "predictions": 1735,
+          "recall": 0.6774193548387096,
+          "redact_us": {
+            "cold": {
+              "mean": 337.426,
+              "means": [
+                332.693,
+                332.171,
+                333.922,
+                346.201,
+                340.931,
+                359.798
+              ],
+              "p50": 315.812,
+              "p95": 599.417
+            },
+            "warm": {
+              "mean": 334.581,
+              "means": [
+                332.087,
+                334.008,
+                337.474,
+                487.364,
+                335.154,
+                330.821
+              ],
+              "p50": 314.063,
+              "p95": 586.146
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7253103076092823,
+          "supported_recall": 0.6818873668188736
+        }
+      },
+      "gretel": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 5000,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 153,
+            "changed_documents": 84,
+            "documents": 5000,
+            "gained_bytes": 582,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 66,
+            "range_changes": 73,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "45049c18709d9f0e619d58bf2dceb785fee2552b7929e22d2a830c8e72ecb134",
+          "original": "45049c18709d9f0e619d58bf2dceb785fee2552b7929e22d2a830c8e72ecb134",
+          "release": "2936521dc5e241e1edd522028b4b44372c91552347cbaa7d011eb6ac7d0ed002"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 18366.289,
+                "means": [
+                  18366.289,
+                  18353.81,
+                  18423.106
+                ],
+                "p50": 18146.125,
+                "p95": 21708.042
+              },
+              "per_document": 576.701
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 18193.388,
+                "means": [
+                  18193.388,
+                  18605.797,
+                  18185.534
+                ],
+                "p50": 18071.958,
+                "p95": 21384.958
+              },
+              "per_document": 571.272
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 590.379,
+            "means": [
+              574.187,
+              596.275,
+              587.763,
+              601.173,
+              579.641,
+              592.995
+            ],
+            "p50": 523.167,
+            "p95": 1115.125,
+            "prep_us": 1651.646,
+            "with_prep_us": 590.709
+          },
+          "covered_bytes": 166492,
+          "exact": 9913,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 251,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7095411924701167,
+          "full": 10171,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 28445,
+            "exact": 251,
+            "f1": 0.15446153846153846,
+            "full": 407,
+            "precision": 0.16856950973807924,
+            "predictions": 1489,
+            "recall": 0.14253265190232822
+          },
+          "outside_bytes": 28199,
+          "precision": 0.6651680869623565,
+          "predictions": 14903,
+          "recall": 0.7602576884730424,
+          "redact_us": {
+            "cold": {
+              "mean": 619.034,
+              "means": [
+                627.519,
+                614.628,
+                616.395,
+                621.672,
+                612.432,
+                625.46
+              ],
+              "p50": 552.208,
+              "p95": 1174.312
+            },
+            "warm": {
+              "mean": 606.854,
+              "means": [
+                604.735,
+                609.541,
+                600.446,
+                608.972,
+                611.823,
+                601.735
+              ],
+              "p50": 542.396,
+              "p95": 1134.979
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7095411924701167,
+          "supported_recall": 0.7602576884730424
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 20643.346,
+                "means": [
+                  20405.452,
+                  20643.346,
+                  21062.018
+                ],
+                "p50": 20195.709,
+                "p95": 24947.917
+              },
+              "per_document": 648.201
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 20314.188,
+                "means": [
+                  20314.188,
+                  20301.878,
+                  20528.668
+                ],
+                "p50": 20105.041,
+                "p95": 23902.291
+              },
+              "per_document": 637.866
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 590.727,
+            "means": [
+              576.535,
+              591.965,
+              587.556,
+              589.489,
+              595.47,
+              597.553
+            ],
+            "p50": 525.625,
+            "p95": 1124.396,
+            "prep_us": 0.0,
+            "with_prep_us": 590.727
+          },
+          "covered_bytes": 166492,
+          "exact": 9913,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 251,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7095411924701167,
+          "full": 10171,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 28445,
+            "exact": 251,
+            "f1": 0.15446153846153846,
+            "full": 407,
+            "precision": 0.16856950973807924,
+            "predictions": 1489,
+            "recall": 0.14253265190232822
+          },
+          "outside_bytes": 28199,
+          "precision": 0.6651680869623565,
+          "predictions": 14903,
+          "recall": 0.7602576884730424,
+          "redact_us": {
+            "cold": {
+              "mean": 616.431,
+              "means": [
+                615.458,
+                612.009,
+                621.443,
+                614.325,
+                632.191,
+                617.404
+              ],
+              "p50": 551.354,
+              "p95": 1152.021
+            },
+            "warm": {
+              "mean": 627.484,
+              "means": [
+                626.174,
+                629.733,
+                612.717,
+                629.468,
+                617.202,
+                628.795
+              ],
+              "p50": 558.521,
+              "p95": 1184.563
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7095411924701167,
+          "supported_recall": 0.7602576884730424
+        },
+        "output_sha256": {
+          "new": "2eb56004e3789470ec460855e88b02a2e35f0f99262e7047289335ab0c168143",
+          "original": "2eb56004e3789470ec460855e88b02a2e35f0f99262e7047289335ab0c168143",
+          "release": "730238a558ff3521bb7baf98c2849a4c6bac69f97b01934f7c7aa7f33274f735"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 20599.865,
+                "means": [
+                  20993.161,
+                  20412.254,
+                  20599.865
+                ],
+                "p50": 20284.625,
+                "p95": 24284.792
+              },
+              "per_document": 646.836
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 20492.459,
+                "means": [
+                  20492.459,
+                  20485.408,
+                  20993.899
+                ],
+                "p50": 20189.875,
+                "p95": 24035.542
+              },
+              "per_document": 643.463
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 591.269,
+            "means": [
+              581.295,
+              589.287,
+              587.607,
+              597.242,
+              594.242,
+              593.251
+            ],
+            "p50": 527.771,
+            "p95": 1103.479,
+            "prep_us": 0.0,
+            "with_prep_us": 591.269
+          },
+          "covered_bytes": 165910,
+          "exact": 9905,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 243,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7111063249335918,
+          "full": 10151,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 27879,
+            "exact": 243,
+            "f1": 0.15088481837938528,
+            "full": 388,
+            "precision": 0.16643835616438357,
+            "predictions": 1460,
+            "recall": 0.13798977853492334
+          },
+          "outside_bytes": 28046,
+          "precision": 0.6683986773736419,
+          "predictions": 14819,
+          "recall": 0.7596441444896082,
+          "redact_us": {
+            "cold": {
+              "mean": 621.837,
+              "means": [
+                618.868,
+                623.048,
+                652.743,
+                615.64,
+                626.948,
+                620.627
+              ],
+              "p50": 556.75,
+              "p95": 1158.688
+            },
+            "warm": {
+              "mean": 617.016,
+              "means": [
+                610.941,
+                611.159,
+                617.366,
+                616.666,
+                619.507,
+                642.69
+              ],
+              "p50": 554.917,
+              "p95": 1146.353
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7111063249335918,
+          "supported_recall": 0.7596441444896082
+        }
+      },
+      "nemotron_pii_test_subset_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 47,
+            "changed_documents": 28,
+            "documents": 500,
+            "gained_bytes": 84,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 10,
+            "range_changes": 27,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "904b5a1e9f1e826a595ffdc17f20b9f27a56827ae54501c072e944993b3478eb",
+          "original": "904b5a1e9f1e826a595ffdc17f20b9f27a56827ae54501c072e944993b3478eb",
+          "release": "3381bc63b1075d054eaf3f8a0fd5410e284288a012df9d244776757a7c588ba0"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 48335.336,
+                "means": [
+                  51959.422,
+                  48108.875,
+                  48335.336
+                ],
+                "p50": 41856.584,
+                "p95": 91595.125
+              },
+              "per_document": 1546.731
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 48775.021,
+                "means": [
+                  48164.294,
+                  48775.021,
+                  51665.328
+                ],
+                "p50": 40831.375,
+                "p95": 93251.917
+              },
+              "per_document": 1560.801
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 1640.907,
+            "means": [
+              1726.529,
+              1579.879,
+              1629.236,
+              1652.577,
+              1741.15,
+              1609.153
+            ],
+            "p50": 1361.333,
+            "p95": 3833.188,
+            "prep_us": 684.48,
+            "with_prep_us": 1642.295
+          },
+          "covered_bytes": 30438,
+          "exact": 1592,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 271,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4954870837223778,
+          "full": 2154,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2243,
+            "exact": 271,
+            "f1": 0.7112860892388452,
+            "full": 289,
+            "precision": 0.7569832402234636,
+            "predictions": 358,
+            "recall": 0.6707920792079208
+          },
+          "outside_bytes": 1234,
+          "precision": 0.6803418803418804,
+          "predictions": 2340,
+          "recall": 0.38962310327949096,
+          "redact_us": {
+            "cold": {
+              "mean": 1629.904,
+              "means": [
+                1618.316,
+                1685.632,
+                1605.706,
+                1641.493,
+                1656.665,
+                1597.018
+              ],
+              "p50": 1365.937,
+              "p95": 3645.229
+            },
+            "warm": {
+              "mean": 1599.112,
+              "means": [
+                1627.294,
+                1603.628,
+                1610.009,
+                1594.597,
+                1592.293,
+                1592.28
+              ],
+              "p50": 1348.271,
+              "p95": 3582.958
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6298714144411474,
+          "supported_recall": 0.5863720073664825
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 54419.703,
+                "means": [
+                  54487.487,
+                  53727.536,
+                  54419.703
+                ],
+                "p50": 45919.916,
+                "p95": 101958.583
+              },
+              "per_document": 1741.43
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 54339.74,
+                "means": [
+                  54373.271,
+                  53959.2,
+                  54339.74
+                ],
+                "p50": 45740.791,
+                "p95": 101878.708
+              },
+              "per_document": 1738.872
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 1690.359,
+            "means": [
+              1676.897,
+              1654.606,
+              1688.642,
+              1700.535,
+              1714.646,
+              1692.077
+            ],
+            "p50": 1414.229,
+            "p95": 3756.042,
+            "prep_us": 0.0,
+            "with_prep_us": 1690.359
+          },
+          "covered_bytes": 30438,
+          "exact": 1592,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 271,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4954870837223778,
+          "full": 2154,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2243,
+            "exact": 271,
+            "f1": 0.7112860892388452,
+            "full": 289,
+            "precision": 0.7569832402234636,
+            "predictions": 358,
+            "recall": 0.6707920792079208
+          },
+          "outside_bytes": 1234,
+          "precision": 0.6803418803418804,
+          "predictions": 2340,
+          "recall": 0.38962310327949096,
+          "redact_us": {
+            "cold": {
+              "mean": 1626.469,
+              "means": [
+                1596.005,
+                1622.568,
+                1686.429,
+                1628.523,
+                1624.415,
+                1651.145
+              ],
+              "p50": 1369.249,
+              "p95": 3596.312
+            },
+            "warm": {
+              "mean": 1645.367,
+              "means": [
+                1649.123,
+                1644.309,
+                1741.078,
+                1619.757,
+                1630.41,
+                1646.424
+              ],
+              "p50": 1376.376,
+              "p95": 3640.187
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6298714144411474,
+          "supported_recall": 0.5863720073664825
+        },
+        "output_sha256": {
+          "new": "58358ae8c06bb190dc6d1e6540a32bb65c47c0fc21a0e362ec7ace8309b873fc",
+          "original": "58358ae8c06bb190dc6d1e6540a32bb65c47c0fc21a0e362ec7ace8309b873fc",
+          "release": "01e11f14f844cab0a7d3855596098bcdb1bce002f8a1838893ee0398eb2358ec"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 53373.286,
+                "means": [
+                  53373.286,
+                  53035.956,
+                  54185.412
+                ],
+                "p50": 45244.333,
+                "p95": 98527.625
+              },
+              "per_document": 1707.945
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 53830.682,
+                "means": [
+                  53830.682,
+                  53413.141,
+                  54126.573
+                ],
+                "p50": 46157.0,
+                "p95": 99808.75
+              },
+              "per_document": 1722.582
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 1691.497,
+            "means": [
+              1664.657,
+              1675.528,
+              1740.552,
+              1865.376,
+              1701.612,
+              1681.383
+            ],
+            "p50": 1416.042,
+            "p95": 3735.271,
+            "prep_us": 0.0,
+            "with_prep_us": 1691.497
+          },
+          "covered_bytes": 30354,
+          "exact": 1582,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 265,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 60,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.49337283642600965,
+          "full": 2136,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2225,
+            "exact": 265,
+            "f1": 0.701058201058201,
+            "full": 281,
+            "precision": 0.7528409090909091,
+            "predictions": 352,
+            "recall": 0.655940594059406
+          },
+          "outside_bytes": 1187,
+          "precision": 0.6798452943704341,
+          "predictions": 2327,
+          "recall": 0.38717572197748407,
+          "redact_us": {
+            "cold": {
+              "mean": 1634.196,
+              "means": [
+                1620.415,
+                1642.469,
+                1625.922,
+                1652.997,
+                1833.546,
+                1615.672
+              ],
+              "p50": 1382.979,
+              "p95": 3653.438
+            },
+            "warm": {
+              "mean": 1630.518,
+              "means": [
+                1665.487,
+                1603.876,
+                1600.383,
+                1639.148,
+                1621.888,
+                1684.84
+              ],
+              "p50": 1378.313,
+              "p95": 3607.812
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6275287584291948,
+          "supported_recall": 0.5826887661141805
+        }
+      },
+      "synth_dataset_v2_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 1500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 13,
+            "documents": 1500,
+            "gained_bytes": 133,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 6,
+            "range_changes": 13,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "44e20d4c3209fd796b02821b79ddc0533c82d142d26bbafb85ec76741ce7efd0",
+          "original": "44e20d4c3209fd796b02821b79ddc0533c82d142d26bbafb85ec76741ce7efd0",
+          "release": "2eda60bd030a4c12d692b6d2eea4969e29ff45b4bc514ccd37f01df7ae49ac07"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 9310.169,
+                "means": [
+                  9310.169,
+                  9216.566,
+                  9398.483
+                ],
+                "p50": 9203.833,
+                "p95": 10440.459
+              },
+              "per_document": 291.719
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 9176.274,
+                "means": [
+                  9226.533,
+                  9144.943,
+                  9176.274
+                ],
+                "p50": 9106.583,
+                "p95": 10246.167
+              },
+              "per_document": 287.523
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 306.217,
+            "means": [
+              310.987,
+              304.452,
+              304.885,
+              307.549,
+              303.862,
+              316.114
+            ],
+            "p50": 269.52,
+            "p95": 586.229,
+            "prep_us": 731.458,
+            "with_prep_us": 306.73
+          },
+          "covered_bytes": 27352,
+          "exact": 1724,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 283,
+            "person": 668,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6573879885605338,
+          "full": 1992,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2830,
+            "exact": 283,
+            "f1": 0.6086021505376344,
+            "full": 322,
+            "precision": 0.5452793834296724,
+            "predictions": 519,
+            "recall": 0.6885644768856448
+          },
+          "outside_bytes": 807,
+          "precision": 0.7237615449202351,
+          "predictions": 2382,
+          "recall": 0.6021655606007684,
+          "redact_us": {
+            "cold": {
+              "mean": 321.601,
+              "means": [
+                316.294,
+                323.76,
+                321.502,
+                325.639,
+                319.857,
+                321.701
+              ],
+              "p50": 281.688,
+              "p95": 617.646
+            },
+            "warm": {
+              "mean": 312.456,
+              "means": [
+                312.344,
+                336.12,
+                312.568,
+                320.275,
+                311.888,
+                311.386
+              ],
+              "p50": 272.479,
+              "p95": 602.541
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6795427670476941,
+          "supported_recall": 0.6404160475482912
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 10843.989,
+                "means": [
+                  12047.333,
+                  10496.12,
+                  10843.989
+                ],
+                "p50": 10889.0,
+                "p95": 12058.292
+              },
+              "per_document": 339.778
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 10583.325,
+                "means": [
+                  10568.19,
+                  10583.325,
+                  10683.974
+                ],
+                "p50": 10574.375,
+                "p95": 12017.334
+              },
+              "per_document": 331.611
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 346.121,
+            "means": [
+              382.526,
+              340.631,
+              346.876,
+              349.918,
+              341.033,
+              345.366
+            ],
+            "p50": 306.75,
+            "p95": 659.958,
+            "prep_us": 0.0,
+            "with_prep_us": 346.121
+          },
+          "covered_bytes": 27352,
+          "exact": 1724,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 283,
+            "person": 668,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6573879885605338,
+          "full": 1992,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2830,
+            "exact": 283,
+            "f1": 0.6086021505376344,
+            "full": 322,
+            "precision": 0.5452793834296724,
+            "predictions": 519,
+            "recall": 0.6885644768856448
+          },
+          "outside_bytes": 807,
+          "precision": 0.7237615449202351,
+          "predictions": 2382,
+          "recall": 0.6021655606007684,
+          "redact_us": {
+            "cold": {
+              "mean": 325.474,
+              "means": [
+                325.324,
+                323.412,
+                328.864,
+                325.625,
+                320.071,
+                337.459
+              ],
+              "p50": 286.708,
+              "p95": 626.083
+            },
+            "warm": {
+              "mean": 317.826,
+              "means": [
+                314.42,
+                316.213,
+                336.608,
+                320.052,
+                315.995,
+                319.439
+              ],
+              "p50": 279.062,
+              "p95": 610.375
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6795427670476941,
+          "supported_recall": 0.6404160475482912
+        },
+        "output_sha256": {
+          "new": "c920b0b0a2af0d9f3fbd1663f75645b53eff9b967cf88270c7365c0e36634fca",
+          "original": "c920b0b0a2af0d9f3fbd1663f75645b53eff9b967cf88270c7365c0e36634fca",
+          "release": "7cd9ea4392d9ce890aebea778370c4ff27f6281393614411970bd5c5cbba7502"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 10758.727,
+                "means": [
+                  10895.23,
+                  10758.727,
+                  10584.086
+                ],
+                "p50": 10684.375,
+                "p95": 11847.292
+              },
+              "per_document": 337.107
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 10547.712,
+                "means": [
+                  10547.712,
+                  10533.82,
+                  10576.589
+                ],
+                "p50": 10549.458,
+                "p95": 11754.083
+              },
+              "per_document": 330.495
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 353.026,
+            "means": [
+              347.581,
+              360.138,
+              346.67,
+              353.759,
+              379.078,
+              352.293
+            ],
+            "p50": 313.854,
+            "p95": 665.542,
+            "prep_us": 0.0,
+            "with_prep_us": 353.026
+          },
+          "covered_bytes": 27219,
+          "exact": 1720,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 281,
+            "person": 668,
+            "phone": 89,
+            "street_address": 332,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6572411157814291,
+          "full": 1984,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2821,
+            "exact": 281,
+            "f1": 0.6069114470842333,
+            "full": 321,
+            "precision": 0.545631067961165,
+            "predictions": 515,
+            "recall": 0.683698296836983
+          },
+          "outside_bytes": 807,
+          "precision": 0.7254323070434416,
+          "predictions": 2371,
+          "recall": 0.6007684247293049,
+          "redact_us": {
+            "cold": {
+              "mean": 323.755,
+              "means": [
+                356.144,
+                322.37,
+                320.354,
+                323.833,
+                323.677,
+                325.057
+              ],
+              "p50": 286.458,
+              "p95": 612.354
+            },
+            "warm": {
+              "mean": 320.629,
+              "means": [
+                316.294,
+                325.514,
+                323.508,
+                320.129,
+                320.328,
+                320.93
+              ],
+              "p50": 281.833,
+              "p95": 606.417
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6794390677463954,
+          "supported_recall": 0.6389301634472511
+        }
+      }
+    },
+    "fast": {
+      "all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 7648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 312,
+            "changed_documents": 131,
+            "documents": 7648,
+            "gained_bytes": 1962,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 131,
+            "range_changes": 129,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "32e5eda78a19ac1c99c9d37604cbea41c2f312564fd94f38b4805a50afcecfc7",
+          "original": "32e5eda78a19ac1c99c9d37604cbea41c2f312564fd94f38b4805a50afcecfc7",
+          "release": "8075a4b59210965981eaee7fa7d90f26b96cbe3b16f4b680b8ff3fa0a8169810"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4066.147,
+                "means": [
+                  4066.147,
+                  4311.149,
+                  4057.767
+                ],
+                "p50": 4179.25,
+                "p95": 7437.25
+              },
+              "per_document": 128.13
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4060.472,
+                "means": [
+                  4008.336,
+                  4228.445,
+                  4060.472
+                ],
+                "p50": 4131.25,
+                "p95": 7380.25
+              },
+              "per_document": 127.952
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 134.724,
+            "means": [
+              134.214,
+              132.868,
+              134.835,
+              136.365,
+              134.613,
+              143.369
+            ],
+            "p50": 108.062,
+            "p95": 314.854,
+            "prep_us": 3785.812,
+            "with_prep_us": 135.209
+          },
+          "covered_bytes": 174448,
+          "exact": 11629,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 434,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6410164539867156,
+          "full": 11950,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 9423,
+            "exact": 434,
+            "f1": 0.24084350721420644,
+            "full": 494,
+            "precision": 0.6899841017488076,
+            "predictions": 629,
+            "recall": 0.14588235294117646
+          },
+          "outside_bytes": 17367,
+          "precision": 0.8125917126685767,
+          "predictions": 14311,
+          "recall": 0.529264518478063,
+          "redact_us": {
+            "cold": {
+              "mean": 146.256,
+              "means": [
+                150.4,
+                146.598,
+                144.116,
+                145.914,
+                145.49,
+                156.349
+              ],
+              "p50": 122.125,
+              "p95": 321.917
+            },
+            "warm": {
+              "mean": 144.014,
+              "means": [
+                151.51,
+                146.409,
+                141.011,
+                141.619,
+                140.53,
+                148.179
+              ],
+              "p50": 119.875,
+              "p95": 317.687
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6697189587652614,
+          "supported_recall": 0.5695743742959298
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4367.645,
+                "means": [
+                  4367.645,
+                  4295.921,
+                  4618.498
+                ],
+                "p50": 4456.25,
+                "p95": 7992.875
+              },
+              "per_document": 137.631
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4535.09,
+                "means": [
+                  4535.09,
+                  4324.012,
+                  4798.95
+                ],
+                "p50": 4636.166,
+                "p95": 8303.667
+              },
+              "per_document": 142.908
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 136.822,
+            "means": [
+              132.615,
+              132.625,
+              140.386,
+              142.754,
+              137.083,
+              136.561
+            ],
+            "p50": 110.77,
+            "p95": 315.583,
+            "prep_us": 0.0,
+            "with_prep_us": 136.822
+          },
+          "covered_bytes": 174448,
+          "exact": 11629,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 434,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6410164539867156,
+          "full": 11950,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 9423,
+            "exact": 434,
+            "f1": 0.24084350721420644,
+            "full": 494,
+            "precision": 0.6899841017488076,
+            "predictions": 629,
+            "recall": 0.14588235294117646
+          },
+          "outside_bytes": 17367,
+          "precision": 0.8125917126685767,
+          "predictions": 14311,
+          "recall": 0.529264518478063,
+          "redact_us": {
+            "cold": {
+              "mean": 151.372,
+              "means": [
+                147.086,
+                148.016,
+                153.621,
+                168.656,
+                149.123,
+                154.244
+              ],
+              "p50": 126.855,
+              "p95": 330.854
+            },
+            "warm": {
+              "mean": 147.623,
+              "means": [
+                143.907,
+                145.891,
+                153.629,
+                164.824,
+                145.741,
+                149.356
+              ],
+              "p50": 124.104,
+              "p95": 323.708
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6697189587652614,
+          "supported_recall": 0.5695743742959298
+        },
+        "output_sha256": {
+          "new": "20dd2ae9b0b6e1bbf78417b7f9c542700e7b8f9318fd4ab941de350882a61dc5",
+          "original": "20dd2ae9b0b6e1bbf78417b7f9c542700e7b8f9318fd4ab941de350882a61dc5",
+          "release": "31cbbb02265a90317e05b3d1e87636d337f023e9b11e2dc65e13879f48efd808"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4428.329,
+                "means": [
+                  4400.034,
+                  4754.406,
+                  4428.329
+                ],
+                "p50": 4537.0,
+                "p95": 8028.042
+              },
+              "per_document": 139.543
+            },
+            "warm": {
+              "calls": 241,
+              "per_call": {
+                "mean": 4408.192,
+                "means": [
+                  4388.731,
+                  4632.033,
+                  4408.192
+                ],
+                "p50": 4556.917,
+                "p95": 7842.292
+              },
+              "per_document": 138.909
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "batch_us": {
+            "mean": 140.737,
+            "means": [
+              134.224,
+              141.07,
+              141.648,
+              140.05,
+              143.689,
+              140.405
+            ],
+            "p50": 116.292,
+            "p95": 315.73,
+            "prep_us": 0.0,
+            "with_prep_us": 140.737
+          },
+          "covered_bytes": 172486,
+          "exact": 11565,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 381,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 890,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6412175648702595,
+          "full": 11876,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 7787,
+            "exact": 381,
+            "f1": 0.219786558984713,
+            "full": 437,
+            "precision": 0.774390243902439,
+            "predictions": 492,
+            "recall": 0.1280672268907563
+          },
+          "outside_bytes": 17055,
+          "precision": 0.8202127659574469,
+          "predictions": 14100,
+          "recall": 0.5263517203713818,
+          "redact_us": {
+            "cold": {
+              "mean": 149.569,
+              "means": [
+                155.98,
+                149.962,
+                148.622,
+                149.176,
+                154.264,
+                148.524
+              ],
+              "p50": 126.874,
+              "p95": 320.583
+            },
+            "warm": {
+              "mean": 148.067,
+              "means": [
+                167.266,
+                148.16,
+                147.551,
+                147.975,
+                161.928,
+                147.693
+              ],
+              "p50": 125.249,
+              "p95": 317.188
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.670104586145957,
+          "supported_recall": 0.5664397315962189
+        }
+      },
+      "controls": {
+        "original": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            0,
+            0
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        },
+        "release": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            0,
+            0
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        }
+      },
+      "generated_large_template_heldout": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 4,
+            "documents": 648,
+            "gained_bytes": 115,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 4,
+            "range_changes": 4,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "a7a3c5b0674ba0384f03b415030ebc06484e533f2857ab3768afae17bb716471",
+          "original": "a7a3c5b0674ba0384f03b415030ebc06484e533f2857ab3768afae17bb716471",
+          "release": "238b454c53b7ee3af4479a7527148f4cd8f63df6f186353ec8f6a50fa2bfd058"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2305.057,
+                "means": [
+                  2306.208,
+                  2259.768,
+                  2305.057
+                ],
+                "p50": 2370.542,
+                "p95": 2825.583
+              },
+              "per_document": 74.701
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2259.099,
+                "means": [
+                  2259.099,
+                  2289.931,
+                  2252.429
+                ],
+                "p50": 2374.75,
+                "p95": 2822.833
+              },
+              "per_document": 73.212
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 78.749,
+            "means": [
+              90.974,
+              76.524,
+              78.174,
+              79.324,
+              77.827,
+              85.43
+            ],
+            "p50": 67.875,
+            "p95": 195.438,
+            "prep_us": 653.105,
+            "with_prep_us": 79.714
+          },
+          "covered_bytes": 13722,
+          "exact": 1088,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 227,
+            "person": 207,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.687519747235387,
+          "full": 1142,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2069,
+            "exact": 227,
+            "f1": 0.7017001545595054,
+            "full": 227,
+            "precision": 0.9153225806451613,
+            "predictions": 248,
+            "recall": 0.568922305764411
+          },
+          "outside_bytes": 21,
+          "precision": 0.9212531752751905,
+          "predictions": 1181,
+          "recall": 0.5483870967741935,
+          "redact_us": {
+            "cold": {
+              "mean": 86.368,
+              "means": [
+                86.464,
+                85.497,
+                85.991,
+                86.438,
+                86.992,
+                86.298
+              ],
+              "p50": 74.646,
+              "p95": 220.208
+            },
+            "warm": {
+              "mean": 85.67,
+              "means": [
+                83.532,
+                85.678,
+                85.202,
+                85.813,
+                85.662,
+                85.708
+              ],
+              "p50": 73.188,
+              "p95": 215.312
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6903553299492385,
+          "supported_recall": 0.5520040588533739
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2440.502,
+                "means": [
+                  2440.502,
+                  2396.976,
+                  2505.23
+                ],
+                "p50": 2558.042,
+                "p95": 3065.917
+              },
+              "per_document": 79.09
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2406.343,
+                "means": [
+                  2396.482,
+                  2406.343,
+                  2440.46
+                ],
+                "p50": 2473.375,
+                "p95": 2999.833
+              },
+              "per_document": 77.983
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 89.367,
+            "means": [
+              86.894,
+              77.278,
+              89.75,
+              88.983,
+              91.64,
+              93.186
+            ],
+            "p50": 76.958,
+            "p95": 195.979,
+            "prep_us": 0.0,
+            "with_prep_us": 89.367
+          },
+          "covered_bytes": 13722,
+          "exact": 1088,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 227,
+            "person": 207,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.687519747235387,
+          "full": 1142,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2069,
+            "exact": 227,
+            "f1": 0.7017001545595054,
+            "full": 227,
+            "precision": 0.9153225806451613,
+            "predictions": 248,
+            "recall": 0.568922305764411
+          },
+          "outside_bytes": 21,
+          "precision": 0.9212531752751905,
+          "predictions": 1181,
+          "recall": 0.5483870967741935,
+          "redact_us": {
+            "cold": {
+              "mean": 88.266,
+              "means": [
+                86.579,
+                88.181,
+                88.45,
+                87.348,
+                88.351,
+                104.735
+              ],
+              "p50": 75.938,
+              "p95": 221.167
+            },
+            "warm": {
+              "mean": 86.092,
+              "means": [
+                83.726,
+                87.306,
+                85.393,
+                86.121,
+                86.064,
+                100.648
+              ],
+              "p50": 74.041,
+              "p95": 217.771
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6903553299492385,
+          "supported_recall": 0.5520040588533739
+        },
+        "output_sha256": {
+          "new": "c127a14d2e554afc7e0c56c30bfbaaa91da7dfef393fb6e5e88cfe6b17061cbe",
+          "original": "c127a14d2e554afc7e0c56c30bfbaaa91da7dfef393fb6e5e88cfe6b17061cbe",
+          "release": "913574684f3c67a40ae8b1324b9e91e0d0b8418d3babfdf087bc14f2dc3f2335"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2472.563,
+                "means": [
+                  2472.563,
+                  2474.228,
+                  2410.329
+                ],
+                "p50": 2596.292,
+                "p95": 3002.708
+              },
+              "per_document": 80.129
+            },
+            "warm": {
+              "calls": 21,
+              "per_call": {
+                "mean": 2414.804,
+                "means": [
+                  2414.804,
+                  2499.524,
+                  2347.45
+                ],
+                "p50": 2499.875,
+                "p95": 2979.417
+              },
+              "per_document": 78.258
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 94.102,
+            "means": [
+              90.534,
+              107.819,
+              92.097,
+              95.624,
+              95.55,
+              92.654
+            ],
+            "p50": 77.938,
+            "p95": 205.666,
+            "prep_us": 0.0,
+            "with_prep_us": 94.102
+          },
+          "covered_bytes": 13607,
+          "exact": 1079,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 223,
+            "person": 207,
+            "phone": 120,
+            "street_address": 498
+          },
+          "f1": 0.6839936608557845,
+          "full": 1132,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2031,
+            "exact": 223,
+            "f1": 0.6947040498442367,
+            "full": 223,
+            "precision": 0.9176954732510288,
+            "predictions": 243,
+            "recall": 0.5588972431077694
+          },
+          "outside_bytes": 21,
+          "precision": 0.9214346712211785,
+          "predictions": 1171,
+          "recall": 0.5438508064516129,
+          "redact_us": {
+            "cold": {
+              "mean": 88.738,
+              "means": [
+                105.836,
+                88.749,
+                88.459,
+                87.006,
+                90.751,
+                88.727
+              ],
+              "p50": 78.25,
+              "p95": 219.875
+            },
+            "warm": {
+              "mean": 87.598,
+              "means": [
+                104.102,
+                87.713,
+                85.761,
+                86.376,
+                87.694,
+                87.502
+              ],
+              "p50": 76.729,
+              "p95": 215.5
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6868236791852323,
+          "supported_recall": 0.5474378488077118
+        }
+      },
+      "gretel": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 5000,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 312,
+            "changed_documents": 92,
+            "documents": 5000,
+            "gained_bytes": 1311,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 92,
+            "range_changes": 91,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "4363f97fb5197825381b10ab68bbbeae7b5596d407a402bf2efd4b61aa33eed7",
+          "original": "4363f97fb5197825381b10ab68bbbeae7b5596d407a402bf2efd4b61aa33eed7",
+          "release": "9dfd9f9c09a1f153fd11a49891070e4b60c55c626ccb77b845570d5a3bb7e0b3"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4333.793,
+                "means": [
+                  4333.793,
+                  4458.275,
+                  4304.046
+                ],
+                "p50": 4341.167,
+                "p95": 5039.334
+              },
+              "per_document": 136.081
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4296.914,
+                "means": [
+                  4245.946,
+                  4296.914,
+                  4333.643
+                ],
+                "p50": 4314.5,
+                "p95": 4998.0
+              },
+              "per_document": 134.923
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 139.402,
+            "means": [
+              135.856,
+              137.826,
+              138.926,
+              141.119,
+              139.877,
+              151.008
+            ],
+            "p50": 123.604,
+            "p95": 269.709,
+            "prep_us": 1651.646,
+            "with_prep_us": 139.727
+          },
+          "covered_bytes": 116878,
+          "exact": 8017,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 13,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6932122784262862,
+          "full": 8099,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 5641,
+            "exact": 13,
+            "f1": 0.013471502590673576,
+            "full": 72,
+            "precision": 0.07692307692307693,
+            "predictions": 169,
+            "recall": 0.0073821692220329355
+          },
+          "outside_bytes": 16847,
+          "precision": 0.7944703200872064,
+          "predictions": 10091,
+          "recall": 0.6148477643991104,
+          "redact_us": {
+            "cold": {
+              "mean": 154.669,
+              "means": [
+                154.751,
+                156.424,
+                152.659,
+                154.587,
+                154.496,
+                165.366
+              ],
+              "p50": 138.854,
+              "p95": 289.209
+            },
+            "warm": {
+              "mean": 150.291,
+              "means": [
+                160.354,
+                157.461,
+                149.43,
+                149.595,
+                148.925,
+                150.987
+              ],
+              "p50": 134.395,
+              "p95": 283.542
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6932122784262862,
+          "supported_recall": 0.6148477643991104
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4640.163,
+                "means": [
+                  4640.163,
+                  4587.471,
+                  4733.791
+                ],
+                "p50": 4622.458,
+                "p95": 5452.417
+              },
+              "per_document": 145.701
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4915.819,
+                "means": [
+                  4915.819,
+                  4632.808,
+                  5034.357
+                ],
+                "p50": 4843.667,
+                "p95": 6012.958
+              },
+              "per_document": 154.357
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 141.052,
+            "means": [
+              137.772,
+              137.749,
+              146.694,
+              150.474,
+              141.423,
+              140.68
+            ],
+            "p50": 125.708,
+            "p95": 270.812,
+            "prep_us": 0.0,
+            "with_prep_us": 141.052
+          },
+          "covered_bytes": 116878,
+          "exact": 8017,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 13,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6932122784262862,
+          "full": 8099,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 5641,
+            "exact": 13,
+            "f1": 0.013471502590673576,
+            "full": 72,
+            "precision": 0.07692307692307693,
+            "predictions": 169,
+            "recall": 0.0073821692220329355
+          },
+          "outside_bytes": 16847,
+          "precision": 0.7944703200872064,
+          "predictions": 10091,
+          "recall": 0.6148477643991104,
+          "redact_us": {
+            "cold": {
+              "mean": 159.5,
+              "means": [
+                156.571,
+                157.28,
+                163.057,
+                180.914,
+                159.017,
+                159.982
+              ],
+              "p50": 143.688,
+              "p95": 296.771
+            },
+            "warm": {
+              "mean": 155.763,
+              "means": [
+                153.441,
+                155.466,
+                167.368,
+                174.716,
+                155.013,
+                156.061
+              ],
+              "p50": 139.875,
+              "p95": 292.0
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6932122784262862,
+          "supported_recall": 0.6148477643991104
+        },
+        "output_sha256": {
+          "new": "f5f9f454554ccb0c687f667b651723548178f8ec272e55a878bac892c5e9a695",
+          "original": "f5f9f454554ccb0c687f667b651723548178f8ec272e55a878bac892c5e9a695",
+          "release": "f30365e07798ddf4eb970ccd3775be8775b0f6d7f380b0bbb3c11a640a271bd7"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4733.48,
+                "means": [
+                  4685.678,
+                  4948.136,
+                  4733.48
+                ],
+                "p50": 4723.458,
+                "p95": 5612.833
+              },
+              "per_document": 148.631
+            },
+            "warm": {
+              "calls": 157,
+              "per_call": {
+                "mean": 4730.219,
+                "means": [
+                  4685.089,
+                  4768.436,
+                  4730.219
+                ],
+                "p50": 4737.333,
+                "p95": 5586.458
+              },
+              "per_document": 148.529
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "batch_us": {
+            "mean": 141.032,
+            "means": [
+              134.961,
+              140.937,
+              142.265,
+              140.748,
+              142.271,
+              141.127
+            ],
+            "p50": 126.084,
+            "p95": 267.395,
+            "prep_us": 0.0,
+            "with_prep_us": 141.032
+          },
+          "covered_bytes": 115567,
+          "exact": 8005,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 1,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6965715280194918,
+          "full": 8079,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 4363,
+            "exact": 1,
+            "f1": 0.001087547580206634,
+            "full": 54,
+            "precision": 0.01282051282051282,
+            "predictions": 78,
+            "recall": 0.0005678591709256105
+          },
+          "outside_bytes": 16535,
+          "precision": 0.8049270990447461,
+          "predictions": 9945,
+          "recall": 0.6139274484239589,
+          "redact_us": {
+            "cold": {
+              "mean": 158.951,
+              "means": [
+                158.883,
+                159.505,
+                158.255,
+                159.018,
+                160.699,
+                158.109
+              ],
+              "p50": 143.605,
+              "p95": 290.333
+            },
+            "warm": {
+              "mean": 157.87,
+              "means": [
+                177.47,
+                158.045,
+                157.695,
+                157.283,
+                174.304,
+                157.561
+              ],
+              "p50": 142.458,
+              "p95": 290.604
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6965715280194918,
+          "supported_recall": 0.6139274484239589
+        }
+      },
+      "nemotron_pii_test_subset_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 29,
+            "documents": 500,
+            "gained_bytes": 382,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 29,
+            "range_changes": 28,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "original": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "release": "991129280b43c6a10d8611acb9502d464a981fcd514ac797e2d6b79b89bb1ebc"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10166.292,
+                "means": [
+                  10145.102,
+                  11309.961,
+                  10166.292
+                ],
+                "p50": 9387.5,
+                "p95": 18453.458
+              },
+              "per_document": 325.321
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10090.576,
+                "means": [
+                  10090.576,
+                  11310.711,
+                  10069.18
+                ],
+                "p50": 9330.334,
+                "p95": 18367.042
+              },
+              "per_document": 322.898
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 368.443,
+            "means": [
+              367.838,
+              366.586,
+              366.906,
+              371.958,
+              369.049,
+              376.136
+            ],
+            "p50": 329.396,
+            "p95": 770.458,
+            "prep_us": 684.48,
+            "with_prep_us": 369.93
+          },
+          "covered_bytes": 24843,
+          "exact": 1200,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 36,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.42290748898678415,
+          "full": 1333,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 339,
+            "exact": 36,
+            "f1": 0.16326530612244897,
+            "full": 37,
+            "precision": 0.972972972972973,
+            "predictions": 37,
+            "recall": 0.0891089108910891
+          },
+          "outside_bytes": 484,
+          "precision": 0.7551919446192574,
+          "predictions": 1589,
+          "recall": 0.2936857562408223,
+          "redact_us": {
+            "cold": {
+              "mean": 353.119,
+              "means": [
+                386.708,
+                349.008,
+                348.999,
+                353.589,
+                352.649,
+                396.11
+              ],
+              "p50": 302.084,
+              "p95": 753.604
+            },
+            "warm": {
+              "mean": 343.382,
+              "means": [
+                375.503,
+                342.377,
+                342.073,
+                344.386,
+                340.01,
+                386.51
+              ],
+              "p50": 294.312,
+              "p95": 738.729
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5576208178438662,
+          "supported_recall": 0.4419889502762431
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10980.349,
+                "means": [
+                  10980.349,
+                  10662.091,
+                  12328.846
+                ],
+                "p50": 10012.958,
+                "p95": 19652.75
+              },
+              "per_document": 351.371
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10873.399,
+                "means": [
+                  10873.399,
+                  10627.333,
+                  12283.107
+                ],
+                "p50": 10105.583,
+                "p95": 19158.25
+              },
+              "per_document": 347.949
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 367.046,
+            "means": [
+              350.957,
+              361.042,
+              369.252,
+              366.783,
+              370.847,
+              367.309
+            ],
+            "p50": 322.083,
+            "p95": 803.167,
+            "prep_us": 0.0,
+            "with_prep_us": 367.046
+          },
+          "covered_bytes": 24843,
+          "exact": 1200,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 36,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.42290748898678415,
+          "full": 1333,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 339,
+            "exact": 36,
+            "f1": 0.16326530612244897,
+            "full": 37,
+            "precision": 0.972972972972973,
+            "predictions": 37,
+            "recall": 0.0891089108910891
+          },
+          "outside_bytes": 484,
+          "precision": 0.7551919446192574,
+          "predictions": 1589,
+          "recall": 0.2936857562408223,
+          "redact_us": {
+            "cold": {
+              "mean": 368.091,
+              "means": [
+                351.741,
+                354.488,
+                381.695,
+                391.174,
+                354.057,
+                400.358
+              ],
+              "p50": 318.041,
+              "p95": 771.854
+            },
+            "warm": {
+              "mean": 347.34,
+              "means": [
+                342.94,
+                345.944,
+                346.903,
+                386.797,
+                347.778,
+                374.87
+              ],
+              "p50": 298.833,
+              "p95": 739.854
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5576208178438662,
+          "supported_recall": 0.4419889502762431
+        },
+        "output_sha256": {
+          "new": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "original": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "release": "991129280b43c6a10d8611acb9502d464a981fcd514ac797e2d6b79b89bb1ebc"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10988.844,
+                "means": [
+                  10882.662,
+                  12248.544,
+                  10988.844
+                ],
+                "p50": 10059.0,
+                "p95": 19646.292
+              },
+              "per_document": 351.643
+            },
+            "warm": {
+              "calls": 16,
+              "per_call": {
+                "mean": 10837.312,
+                "means": [
+                  10837.312,
+                  12101.966,
+                  10817.221
+                ],
+                "p50": 10089.042,
+                "p95": 19328.334
+              },
+              "per_document": 346.794
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "batch_us": {
+            "mean": 371.86,
+            "means": [
+              355.549,
+              371.499,
+              381.718,
+              365.765,
+              373.995,
+              372.221
+            ],
+            "p50": 325.25,
+            "p95": 824.333,
+            "prep_us": 0.0,
+            "with_prep_us": 371.86
+          },
+          "covered_bytes": 24461,
+          "exact": 1161,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 1,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 60,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4122137404580153,
+          "full": 1293,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 35,
+            "exact": 1,
+            "f1": 0.0049261083743842365,
+            "full": 4,
+            "precision": 0.5,
+            "predictions": 2,
+            "recall": 0.0024752475247524753
+          },
+          "outside_bytes": 484,
+          "precision": 0.7504848093083387,
+          "predictions": 1547,
+          "recall": 0.2841409691629956,
+          "redact_us": {
+            "cold": {
+              "mean": 354.825,
+              "means": [
+                389.782,
+                356.58,
+                351.857,
+                353.069,
+                399.723,
+                352.205
+              ],
+              "p50": 304.167,
+              "p95": 774.125
+            },
+            "warm": {
+              "mean": 352.118,
+              "means": [
+                384.811,
+                349.293,
+                348.72,
+                354.943,
+                400.452,
+                348.293
+              ],
+              "p50": 300.23,
+              "p95": 763.083
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5448146410136087,
+          "supported_recall": 0.4276243093922652
+        }
+      },
+      "synth_dataset_v2_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 1500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 6,
+            "documents": 1500,
+            "gained_bytes": 154,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 6,
+            "range_changes": 6,
+            "removed_outside": 0
+          }
+        },
+        "many_sha256": {
+          "new": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "original": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "release": "f5bf24c090c19ce4f56ca009c7624a7a6adb1b0246e303f96cee66a6915a331b"
+        },
+        "new": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 1938.719,
+                "means": [
+                  1889.023,
+                  2353.684,
+                  1938.719
+                ],
+                "p50": 1941.459,
+                "p95": 2227.916
+              },
+              "per_document": 60.747
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 1925.639,
+                "means": [
+                  1925.639,
+                  2454.888,
+                  1910.293
+                ],
+                "p50": 1915.208,
+                "p95": 2239.5
+              },
+              "per_document": 60.337
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 65.987,
+            "means": [
+              69.55,
+              62.777,
+              68.317,
+              66.626,
+              63.452,
+              65.348
+            ],
+            "p50": 56.438,
+            "p95": 127.771,
+            "prep_us": 731.458,
+            "with_prep_us": 66.526
+          },
+          "covered_bytes": 19005,
+          "exact": 1324,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 158,
+            "person": 393,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139578019939718,
+          "full": 1376,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1374,
+            "exact": 158,
+            "f1": 0.5392491467576792,
+            "full": 158,
+            "precision": 0.9028571428571428,
+            "predictions": 175,
+            "recall": 0.3844282238442822
+          },
+          "outside_bytes": 15,
+          "precision": 0.9131034482758621,
+          "predictions": 1450,
+          "recall": 0.46245197345441846,
+          "redact_us": {
+            "cold": {
+              "mean": 73.123,
+              "means": [
+                84.744,
+                72.771,
+                72.453,
+                73.474,
+                71.687,
+                76.632
+              ],
+              "p50": 62.333,
+              "p95": 137.02
+            },
+            "warm": {
+              "mean": 71.015,
+              "means": [
+                76.731,
+                70.482,
+                70.036,
+                71.548,
+                69.756,
+                86.363
+              ],
+              "p50": 59.917,
+              "p95": 135.646
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393046837276678,
+          "supported_recall": 0.4918276374442793
+        },
+        "original": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 2067.248,
+                "means": [
+                  2067.248,
+                  2003.277,
+                  2552.796
+                ],
+                "p50": 2086.167,
+                "p95": 2416.291
+              },
+              "per_document": 64.774
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 2061.118,
+                "means": [
+                  2061.118,
+                  2003.518,
+                  2518.588
+                ],
+                "p50": 2049.875,
+                "p95": 2394.083
+              },
+              "per_document": 64.582
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 64.488,
+            "means": [
+              62.396,
+              63.315,
+              64.946,
+              65.577,
+              64.326,
+              64.65
+            ],
+            "p50": 54.459,
+            "p95": 131.187,
+            "prep_us": 0.0,
+            "with_prep_us": 64.488
+          },
+          "covered_bytes": 19005,
+          "exact": 1324,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 158,
+            "person": 393,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139578019939718,
+          "full": 1376,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1374,
+            "exact": 158,
+            "f1": 0.5392491467576792,
+            "full": 158,
+            "precision": 0.9028571428571428,
+            "predictions": 175,
+            "recall": 0.3844282238442822
+          },
+          "outside_bytes": 15,
+          "precision": 0.9131034482758621,
+          "predictions": 1450,
+          "recall": 0.46245197345441846,
+          "redact_us": {
+            "cold": {
+              "mean": 74.231,
+              "means": [
+                73.393,
+                74.164,
+                74.299,
+                88.746,
+                74.082,
+                74.465
+              ],
+              "p50": 63.749,
+              "p95": 138.104
+            },
+            "warm": {
+              "mean": 72.879,
+              "means": [
+                71.777,
+                72.6,
+                72.883,
+                91.859,
+                73.268,
+                72.874
+              ],
+              "p50": 62.271,
+              "p95": 137.355
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393046837276678,
+          "supported_recall": 0.4918276374442793
+        },
+        "output_sha256": {
+          "new": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "original": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "release": "f5bf24c090c19ce4f56ca009c7624a7a6adb1b0246e303f96cee66a6915a331b"
+        },
+        "release": {
+          "analyze_many_us": {
+            "cold": {
+              "calls": 47,
+              "per_call": {
+                "mean": 2100.222,
+                "means": [
+                  2100.222,
+                  2574.872,
+                  2077.288
+                ],
+                "p50": 2103.083,
+                "p95": 2467.25
+              },
+              "per_document": 65.807
+            },
+            "warm": {
+              "calls": 47,
+              "per_call": {
+                "mean": 2085.474,
+                "means": [
+                  2085.474,
+                  2586.26,
+                  2071.448
+                ],
+                "p50": 2089.959,
+                "p95": 2395.5
+              },
+              "per_document": 65.345
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "batch_us": {
+            "mean": 81.164,
+            "means": [
+              76.865,
+              79.068,
+              80.974,
+              81.676,
+              92.442,
+              81.354
+            ],
+            "p50": 59.812,
+            "p95": 198.416,
+            "prep_us": 0.0,
+            "with_prep_us": 81.164
+          },
+          "covered_bytes": 18851,
+          "exact": 1320,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 156,
+            "person": 393,
+            "phone": 89,
+            "street_address": 332,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139534883720931,
+          "full": 1372,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1358,
+            "exact": 156,
+            "f1": 0.5379310344827586,
+            "full": 156,
+            "precision": 0.9230769230769231,
+            "predictions": 169,
+            "recall": 0.3795620437956204
+          },
+          "outside_bytes": 15,
+          "precision": 0.918580375782881,
+          "predictions": 1437,
+          "recall": 0.46105483758295496,
+          "redact_us": {
+            "cold": {
+              "mean": 75.494,
+              "means": [
+                90.03,
+                75.724,
+                74.755,
+                75.263,
+                78.431,
+                74.516
+              ],
+              "p50": 65.729,
+              "p95": 139.396
+            },
+            "warm": {
+              "mean": 74.106,
+              "means": [
+                88.023,
+                74.279,
+                73.377,
+                74.568,
+                73.234,
+                73.932
+              ],
+              "p50": 64.041,
+              "p95": 137.75
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393799951562121,
+          "supported_recall": 0.4903417533432392
+        }
+      }
+    }
+  },
+  "readers": {
+    "new": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    },
+    "original": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    },
+    "release": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    }
+  },
+  "revisions": {
+    "new": "f01aa62de75cbe6b67e1dac90ead0897d125254e",
+    "original": "e0e0d264df244882b25e218cad648be8d034f18a",
+    "release": "15c957f100e2fecc301a6ce831875f6531f82e24"
+  }
+}

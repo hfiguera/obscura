@@ -91,7 +91,7 @@ defmodule Obscura.Analyzer.Engine do
     start = System.monotonic_time()
 
     with {:ok, options} <- Options.prepare(opts),
-         :ok <- validate_texts(texts),
+         {:ok, texts} <- Input.prepare_texts(texts),
          {:ok, recognizers} <- fetch_recognizers(options),
          {:ok, results} <- analyze_many_by_language(texts, options, recognizers) do
       Telemetry.execute(
@@ -120,10 +120,6 @@ defmodule Obscura.Analyzer.Engine do
       deny_lists: options.deny_lists,
       built_ins: options.built_ins
     )
-  end
-
-  defp validate_texts(texts) do
-    Input.validate_texts(texts)
   end
 
   defp analyze_many_by_language(texts, %{detect_language: false} = options, recognizers) do
@@ -223,10 +219,12 @@ defmodule Obscura.Analyzer.Engine do
     if Location in recognizers and Address in recognizers and
          Deterministic.enabled?([profile: options.profile], :location) and
          Deterministic.enabled?([profile: options.profile], :street_address) do
+      opts = [profile: options.profile, requested_profile: options.requested_profile]
+
       records =
         if is_binary(input),
-          do: Postal.inline_records(input),
-          else: Enum.map(input, &Postal.inline_records/1)
+          do: Postal.records(input, opts),
+          else: Enum.map(input, &Postal.records(&1, opts))
 
       Enum.map(recognizers, fn
         module when module in [Address, Location] -> {:postal, module, records}

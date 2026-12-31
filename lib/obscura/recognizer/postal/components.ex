@@ -3,6 +3,7 @@ defmodule Obscura.Recognizer.Postal.Components do
 
   alias Obscura.Internal.CoverageSpan
   alias Obscura.NLP.Artifacts
+  alias Obscura.Recognizer.Postal
   alias Obscura.Recognizer.Postal.Street
 
   @number ~S"[0-9]{1,6}"
@@ -53,7 +54,8 @@ defmodule Obscura.Recognizer.Postal.Components do
   # Every street starts with a house number followed by a capitalized
   # word or another number. The remaining forms require "box" or "ZIP".
   # Skip the full scans on ordinary prose and standalone identifiers.
-  @candidate ~r/[0-9]\h{1,4}[\p{Lu}0-9]|(?i:box|zip)/u
+  @numbered ~r/[0-9]\h{1,4}[\p{Lu}0-9]/u
+  @break ~r/\R/u
 
   # A model can supply a street name without a familiar suffix. Require
   # a number and unit or locality on the same line, outside the exact model span.
@@ -135,21 +137,41 @@ defmodule Obscura.Recognizer.Postal.Components do
     end
   end
 
-  def scan(text, existing) do
-    if Regex.match?(@candidate, text), do: components(text, existing), else: []
+  def street_pattern, do: @street
+  def unit_pattern, do: @unit
+  def state_pattern, do: @state
+  def name_pattern, do: @name
+  def city_pattern, do: "#{@word}(?:\\h{1,4}#{@word}){0,4}?(?<!\\.)"
+
+  # The layout and component grammars have the same house-number gate.
+  # Never use positions from the folded search copy for captures.
+  def numbered?(text), do: Regex.match?(@numbered, text)
+  def line_break?(text), do: Regex.match?(@break, text)
+
+  def scan(text, existing), do: scan(text, existing, Postal.cues(text))
+
+  def scan(text, existing, cues) do
+    streets = if is_map_key(cues, :numbered), do: numbered_streets(text, cues), else: []
+    boxes = if is_map_key(cues, "box"), do: captures(@postal_box, text), else: []
+    codes = if is_map_key(cues, "zip"), do: captures(@zip_code, text), else: []
+
+    if streets == [] and boxes == [] and codes == [],
+      do: [],
+      else: fill_gaps(List.flatten([streets, boxes, codes]), existing)
   end
 
-  defp components(text, existing) do
-    blocks = captures(@block, text)
-    buildings = MapSet.new(blocks, fn [{start, _} | _] -> start end)
+  defp numbered_streets(text, cues) do
+    inline = captures(@inline, text)
+    blocks = if is_map_key(cues, :break), do: captures(@block, text), else: []
 
-    inline =
-      Enum.reject(captures(@inline, text), fn [{start, _} | _] ->
-        MapSet.member?(buildings, start)
-      end)
+    case blocks do
+      [] ->
+        inline
 
-    spans = List.flatten([blocks, inline, captures(@postal_box, text), captures(@zip_code, text)])
-    fill_gaps(spans, existing)
+      _ ->
+        buildings = MapSet.new(blocks, fn [{start, _} | _] -> start end)
+        blocks ++ Enum.reject(inline, fn [{start, _} | _] -> MapSet.member?(buildings, start) end)
+    end
   end
 
   defp captures(pattern, text) do
@@ -158,9 +180,9 @@ defmodule Obscura.Recognizer.Postal.Components do
 
   # Established records may include coverage-only bytes. A second match
   # inside them must never turn that protection into reader permissions.
-  defp fill_gaps([], _), do: []
+  def fill_gaps([], _), do: []
 
-  defp fill_gaps(spans, existing) do
+  def fill_gaps(spans, existing) do
     protected = CoverageSpan.union(Enum.flat_map(existing, &[&1 | &1.coverage]))
     spans |> Enum.reject(&(&1 == {-1, 0})) |> Enum.sort() |> uncovered(protected)
   end

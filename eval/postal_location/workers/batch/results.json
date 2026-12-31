@@ -1,0 +1,1170 @@
+{
+  "builds": {
+    "current": {
+      "binary_limit": {
+        "call_us": {
+          "mean": 314.352,
+          "means": [
+            316.827,
+            314.441,
+            327.667,
+            317.979,
+            310.143,
+            314.263,
+            309.468,
+            313.956,
+            319.732,
+            309.92
+          ],
+          "p50": 293.459,
+          "p95": 553.271
+        },
+        "gc": [
+          {
+            "gc_ms": 7.03,
+            "initial_binary_words": 1423169,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 6.944,
+            "initial_binary_words": 1423169,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 11.657,
+            "initial_binary_words": 1423169,
+            "major": 62,
+            "major_over_old_binary_limit": 0,
+            "minor": 881
+          }
+        ],
+        "prep_us": 0.416
+      },
+      "collect": {
+        "call_us": {
+          "mean": 352.747,
+          "means": [
+            344.072,
+            354.15,
+            353.342,
+            350.636,
+            350.894,
+            356.766,
+            334.274,
+            352.151,
+            354.759,
+            354.909
+          ],
+          "p50": 332.667,
+          "p95": 619.834
+        },
+        "gc": [
+          {
+            "gc_ms": 25.008,
+            "initial_binary_words": 1423169,
+            "major": 202,
+            "major_over_old_binary_limit": 200,
+            "minor": 520
+          },
+          {
+            "gc_ms": 24.76,
+            "initial_binary_words": 1423169,
+            "major": 203,
+            "major_over_old_binary_limit": 201,
+            "minor": 522
+          },
+          {
+            "gc_ms": 25.044,
+            "initial_binary_words": 1423169,
+            "major": 203,
+            "major_over_old_binary_limit": 201,
+            "minor": 522
+          }
+        ],
+        "prep_us": 0.312
+      },
+      "copy": {
+        "call_us": {
+          "mean": 316.925,
+          "means": [
+            310.515,
+            314.319,
+            316.038,
+            321.221,
+            330.123,
+            327.5,
+            317.417,
+            318.493,
+            309.715,
+            316.432
+          ],
+          "p50": 297.167,
+          "p95": 557.354
+        },
+        "gc": [
+          {
+            "gc_ms": 7.176,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 6.76,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 7.125,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          }
+        ],
+        "prep_us": 49.25
+      },
+      "decode": {
+        "call_us": {
+          "mean": 319.518,
+          "means": [
+            312.902,
+            320.594,
+            325.394,
+            319.655,
+            328.454,
+            320.592,
+            318.072,
+            315.238,
+            313.875,
+            319.381
+          ],
+          "p50": 298.355,
+          "p95": 560.479
+        },
+        "gc": [
+          {
+            "gc_ms": 6.883,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 6.878,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 7.36,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          }
+        ],
+        "prep_us": 643.542
+      },
+      "detached": {
+        "efficient": {
+          "mean": 318.155,
+          "means": [
+            313.929,
+            317.711,
+            337.945,
+            326.635,
+            317.646,
+            354.265,
+            316.799,
+            318.6
+          ],
+          "p50": 298.958,
+          "p95": 557.605
+        },
+        "efficient_gc": [
+          {
+            "gc_ms": 7.52,
+            "initial_binary_words": 3706,
+            "major": 7,
+            "major_over_old_binary_limit": 0,
+            "minor": 710
+          },
+          {
+            "gc_ms": 7.054,
+            "initial_binary_words": 3706,
+            "major": 7,
+            "major_over_old_binary_limit": 0,
+            "minor": 710
+          },
+          {
+            "gc_ms": 7.092,
+            "initial_binary_words": 3706,
+            "major": 7,
+            "major_over_old_binary_limit": 0,
+            "minor": 710
+          }
+        ],
+        "fast": {
+          "mean": 78.119,
+          "means": [
+            76.886,
+            80.133,
+            80.207,
+            79.695,
+            77.912,
+            77.805,
+            78.201,
+            78.038
+          ],
+          "p50": 67.667,
+          "p95": 198.958
+        }
+      },
+      "exact": {
+        "efficient": {
+          "mean": 348.101,
+          "means": [
+            362.813,
+            343.636,
+            353.068,
+            347.441,
+            342.016,
+            348.762,
+            344.045,
+            351.7
+          ],
+          "p50": 323.771,
+          "p95": 605.896
+        },
+        "efficient_gc": [
+          {
+            "gc_ms": 28.754,
+            "initial_binary_words": 1423169,
+            "major": 167,
+            "major_over_old_binary_limit": 160,
+            "minor": 679
+          },
+          {
+            "gc_ms": 22.191,
+            "initial_binary_words": 1423169,
+            "major": 167,
+            "major_over_old_binary_limit": 160,
+            "minor": 679
+          },
+          {
+            "gc_ms": 23.271,
+            "initial_binary_words": 1423169,
+            "major": 167,
+            "major_over_old_binary_limit": 160,
+            "minor": 679
+          }
+        ],
+        "fast": {
+          "mean": 80.232,
+          "means": [
+            81.465,
+            78.155,
+            77.684,
+            79.92,
+            78.264,
+            82.285,
+            80.543,
+            90.026
+          ],
+          "p50": 67.73,
+          "p95": 193.541
+        }
+      },
+      "heap": {
+        "call_us": {
+          "mean": 314.441,
+          "means": [
+            315.233,
+            307.392,
+            314.195,
+            329.973,
+            311.446,
+            336.736,
+            306.561,
+            314.686,
+            316.477,
+            307.514
+          ],
+          "p50": 294.625,
+          "p95": 554.354
+        },
+        "gc": [
+          {
+            "gc_ms": 5.554,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 300
+          },
+          {
+            "gc_ms": 5.348,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 300
+          },
+          {
+            "gc_ms": 5.47,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 300
+          }
+        ],
+        "prep_us": 0.334
+      },
+      "inline": {
+        "call_us": {
+          "mean": 345.643,
+          "means": [
+            341.497,
+            346.654,
+            344.584,
+            343.329,
+            344.633,
+            463.339,
+            369.87,
+            343.853,
+            348.854,
+            354.063
+          ],
+          "p50": 323.146,
+          "p95": 617.896
+        },
+        "gc": [
+          {
+            "gc_ms": 22.253,
+            "initial_binary_words": 1423169,
+            "major": 159,
+            "major_over_old_binary_limit": 157,
+            "minor": 694
+          },
+          {
+            "gc_ms": 22.098,
+            "initial_binary_words": 1423169,
+            "major": 158,
+            "major_over_old_binary_limit": 156,
+            "minor": 692
+          },
+          {
+            "gc_ms": 22.485,
+            "initial_binary_words": 1423169,
+            "major": 158,
+            "major_over_old_binary_limit": 156,
+            "minor": 692
+          }
+        ],
+        "prep_us": 0.312
+      },
+      "owned": {
+        "call_us": {
+          "mean": 327.111,
+          "means": [
+            325.776,
+            329.417,
+            322.312,
+            328.287,
+            325.424,
+            329.562,
+            327.307,
+            328.269,
+            326.915,
+            317.009
+          ],
+          "p50": 305.625,
+          "p95": 579.604
+        },
+        "gc": [
+          {
+            "gc_ms": 13.743,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 2929
+          },
+          {
+            "gc_ms": 13.751,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 2926
+          },
+          {
+            "gc_ms": 13.851,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 2926
+          }
+        ],
+        "prep_us": 54.854
+      },
+      "profile": [
+        {
+          "calls": 648,
+          "serving_ns": 109993659,
+          "total_ns": 217352879,
+          "words": 12453727
+        },
+        {
+          "calls": 648,
+          "serving_ns": 108435047,
+          "total_ns": 218896046,
+          "words": 12453727
+        },
+        {
+          "calls": 648,
+          "serving_ns": 106558271,
+          "total_ns": 212013802,
+          "words": 12453727
+        },
+        {
+          "calls": 648,
+          "serving_ns": 106988629,
+          "total_ns": 213046131,
+          "words": 12453727
+        }
+      ],
+      "rows": {
+        "call_us": {
+          "mean": 348.953,
+          "means": [
+            346.367,
+            345.528,
+            356.999,
+            345.597,
+            356.49,
+            352.216,
+            352.856,
+            345.771,
+            351.54,
+            345.844
+          ],
+          "p50": 322.292,
+          "p95": 603.104
+        },
+        "gc": [
+          {
+            "gc_ms": 27.686,
+            "initial_binary_words": 1423169,
+            "major": 244,
+            "major_over_old_binary_limit": 182,
+            "minor": 513
+          },
+          {
+            "gc_ms": 21.864,
+            "initial_binary_words": 1423169,
+            "major": 159,
+            "major_over_old_binary_limit": 157,
+            "minor": 699
+          },
+          {
+            "gc_ms": 22.11,
+            "initial_binary_words": 1423169,
+            "major": 159,
+            "major_over_old_binary_limit": 157,
+            "minor": 699
+          }
+        ],
+        "prep_us": 0.292
+      },
+      "slices": {
+        "call_us": {
+          "mean": 315.261,
+          "means": [
+            313.116,
+            310.796,
+            315.285,
+            319.852,
+            321.1,
+            315.148,
+            315.463,
+            319.393,
+            315.237,
+            313.414
+          ],
+          "p50": 295.062,
+          "p95": 554.104
+        },
+        "gc": [
+          {
+            "gc_ms": 6.925,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 6.761,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          },
+          {
+            "gc_ms": 7.074,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 727
+          }
+        ],
+        "prep_us": 23.77
+      },
+      "texts": {
+        "call_us": {
+          "mean": 375.79,
+          "means": [
+            367.617,
+            375.554,
+            372.507,
+            376.025,
+            386.807,
+            376.622,
+            457.546,
+            382.243,
+            363.745,
+            364.196
+          ],
+          "p50": 349.104,
+          "p95": 654.167
+        },
+        "gc": [
+          {
+            "gc_ms": 42.451,
+            "initial_binary_words": 1423169,
+            "major": 1646,
+            "major_over_old_binary_limit": 1644,
+            "minor": 3335
+          },
+          {
+            "gc_ms": 44.836,
+            "initial_binary_words": 1423169,
+            "major": 1710,
+            "major_over_old_binary_limit": 1650,
+            "minor": 3351
+          },
+          {
+            "gc_ms": 43.438,
+            "initial_binary_words": 1423169,
+            "major": 1663,
+            "major_over_old_binary_limit": 1661,
+            "minor": 3369
+          }
+        ],
+        "prep_us": 21.438
+      }
+    },
+    "previous": {
+      "binary_limit": {
+        "call_us": {
+          "mean": 324.229,
+          "means": [
+            333.176,
+            318.757,
+            326.808,
+            324.742,
+            323.851,
+            315.901,
+            324.607,
+            317.155,
+            329.652,
+            316.686
+          ],
+          "p50": 301.083,
+          "p95": 568.625
+        },
+        "gc": [
+          {
+            "gc_ms": 7.872,
+            "initial_binary_words": 1423169,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 7.966,
+            "initial_binary_words": 1423169,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 11.313,
+            "initial_binary_words": 1423169,
+            "major": 62,
+            "major_over_old_binary_limit": 0,
+            "minor": 754
+          }
+        ],
+        "prep_us": 0.438
+      },
+      "collect": {
+        "call_us": {
+          "mean": 356.593,
+          "means": [
+            356.315,
+            363.201,
+            366.817,
+            352.62,
+            365.956,
+            354.781,
+            327.903,
+            347.692,
+            356.87,
+            358.146
+          ],
+          "p50": 335.48,
+          "p95": 632.188
+        },
+        "gc": [
+          {
+            "gc_ms": 26.145,
+            "initial_binary_words": 1423169,
+            "major": 207,
+            "major_over_old_binary_limit": 205,
+            "minor": 533
+          },
+          {
+            "gc_ms": 35.81,
+            "initial_binary_words": 1423169,
+            "major": 207,
+            "major_over_old_binary_limit": 205,
+            "minor": 533
+          },
+          {
+            "gc_ms": 25.877,
+            "initial_binary_words": 1423169,
+            "major": 207,
+            "major_over_old_binary_limit": 205,
+            "minor": 533
+          }
+        ],
+        "prep_us": 0.375
+      },
+      "copy": {
+        "call_us": {
+          "mean": 322.404,
+          "means": [
+            322.796,
+            327.469,
+            324.274,
+            314.539,
+            322.491,
+            322.077,
+            314.913,
+            323.475,
+            320.865,
+            322.318
+          ],
+          "p50": 301.542,
+          "p95": 568.021
+        },
+        "gc": [
+          {
+            "gc_ms": 7.594,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 7.758,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 8.136,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          }
+        ],
+        "prep_us": 61.479
+      },
+      "decode": {
+        "call_us": {
+          "mean": 327.4,
+          "means": [
+            331.643,
+            357.962,
+            327.485,
+            326.915,
+            328.004,
+            328.303,
+            315.412,
+            314.799,
+            327.315,
+            325.105
+          ],
+          "p50": 305.021,
+          "p95": 572.375
+        },
+        "gc": [
+          {
+            "gc_ms": 7.542,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 7.925,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 8.348,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          }
+        ],
+        "prep_us": 665.855
+      },
+      "detached": {
+        "efficient": {
+          "mean": 322.833,
+          "means": [
+            320.742,
+            316.604,
+            333.745,
+            319.131,
+            324.924,
+            318.246,
+            326.198,
+            334.054
+          ],
+          "p50": 302.02,
+          "p95": 564.938
+        },
+        "efficient_gc": [
+          {
+            "gc_ms": 8.001,
+            "initial_binary_words": 3706,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          },
+          {
+            "gc_ms": 7.779,
+            "initial_binary_words": 3706,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          },
+          {
+            "gc_ms": 7.454,
+            "initial_binary_words": 3706,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          }
+        ],
+        "fast": {
+          "mean": 83.048,
+          "means": [
+            106.529,
+            78.143,
+            82.651,
+            83.444,
+            93.898,
+            82.098,
+            78.692,
+            85.232
+          ],
+          "p50": 71.5,
+          "p95": 203.208
+        }
+      },
+      "exact": {
+        "efficient": {
+          "mean": 322.991,
+          "means": [
+            317.455,
+            318.783,
+            326.794,
+            320.892,
+            325.136,
+            323.507,
+            326.069,
+            322.474
+          ],
+          "p50": 301.875,
+          "p95": 565.542
+        },
+        "efficient_gc": [
+          {
+            "gc_ms": 7.753,
+            "initial_binary_words": 1423169,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          },
+          {
+            "gc_ms": 7.506,
+            "initial_binary_words": 1423169,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          },
+          {
+            "gc_ms": 7.522,
+            "initial_binary_words": 1423169,
+            "major": 6,
+            "major_over_old_binary_limit": 0,
+            "minor": 818
+          }
+        ],
+        "fast": {
+          "mean": 95.64,
+          "means": [
+            111.458,
+            90.916,
+            96.938,
+            94.205,
+            93.836,
+            98.322,
+            94.342,
+            98.315
+          ],
+          "p50": 80.709,
+          "p95": 209.02
+        }
+      },
+      "heap": {
+        "call_us": {
+          "mean": 319.008,
+          "means": [
+            329.255,
+            318.33,
+            318.781,
+            317.147,
+            316.725,
+            340.847,
+            349.382,
+            319.236,
+            320.574,
+            311.267
+          ],
+          "p50": 299.02,
+          "p95": 559.542
+        },
+        "gc": [
+          {
+            "gc_ms": 5.955,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 308
+          },
+          {
+            "gc_ms": 5.738,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 308
+          },
+          {
+            "gc_ms": 5.447,
+            "initial_binary_words": 1423169,
+            "major": 1,
+            "major_over_old_binary_limit": 0,
+            "minor": 308
+          }
+        ],
+        "prep_us": 0.312
+      },
+      "inline": {
+        "call_us": {
+          "mean": 353.374,
+          "means": [
+            357.743,
+            353.944,
+            353.965,
+            349.139,
+            370.411,
+            351.309,
+            352.805,
+            345.146,
+            357.647,
+            349.637
+          ],
+          "p50": 328.625,
+          "p95": 626.354
+        },
+        "gc": [
+          {
+            "gc_ms": 23.671,
+            "initial_binary_words": 1423169,
+            "major": 168,
+            "major_over_old_binary_limit": 166,
+            "minor": 691
+          },
+          {
+            "gc_ms": 23.832,
+            "initial_binary_words": 1423169,
+            "major": 168,
+            "major_over_old_binary_limit": 166,
+            "minor": 691
+          },
+          {
+            "gc_ms": 24.657,
+            "initial_binary_words": 1423169,
+            "major": 168,
+            "major_over_old_binary_limit": 166,
+            "minor": 691
+          }
+        ],
+        "prep_us": 0.334
+      },
+      "owned": {
+        "call_us": {
+          "mean": 329.937,
+          "means": [
+            357.431,
+            327.8,
+            330.482,
+            329.213,
+            325.901,
+            329.392,
+            335.674,
+            332.475,
+            332.447,
+            322.613
+          ],
+          "p50": 309.625,
+          "p95": 580.896
+        },
+        "gc": [
+          {
+            "gc_ms": 14.431,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 3009
+          },
+          {
+            "gc_ms": 14.426,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 3009
+          },
+          {
+            "gc_ms": 13.804,
+            "initial_binary_words": 3706,
+            "major": 15,
+            "major_over_old_binary_limit": 0,
+            "minor": 3009
+          }
+        ],
+        "prep_us": 45.166
+      },
+      "profile": [
+        {
+          "calls": 648,
+          "serving_ns": 141196382,
+          "total_ns": 289465454,
+          "words": 12771025
+        },
+        {
+          "calls": 648,
+          "serving_ns": 106175471,
+          "total_ns": 212544612,
+          "words": 12771025
+        },
+        {
+          "calls": 648,
+          "serving_ns": 109687211,
+          "total_ns": 219295538,
+          "words": 12771025
+        },
+        {
+          "calls": 648,
+          "serving_ns": 108987575,
+          "total_ns": 217570515,
+          "words": 12771025
+        }
+      ],
+      "rows": {
+        "call_us": {
+          "mean": 350.624,
+          "means": [
+            332.94,
+            432.499,
+            353.759,
+            343.085,
+            357.197,
+            343.402,
+            349.784,
+            358.574,
+            348.681,
+            351.464
+          ],
+          "p50": 325.646,
+          "p95": 611.5
+        },
+        "gc": [
+          {
+            "gc_ms": 14.666,
+            "initial_binary_words": 1423169,
+            "major": 101,
+            "major_over_old_binary_limit": 39,
+            "minor": 747
+          },
+          {
+            "gc_ms": 23.16,
+            "initial_binary_words": 1423169,
+            "major": 165,
+            "major_over_old_binary_limit": 163,
+            "minor": 700
+          },
+          {
+            "gc_ms": 22.56,
+            "initial_binary_words": 1423169,
+            "major": 165,
+            "major_over_old_binary_limit": 163,
+            "minor": 700
+          }
+        ],
+        "prep_us": 0.271
+      },
+      "slices": {
+        "call_us": {
+          "mean": 323.117,
+          "means": [
+            376.466,
+            322.911,
+            327.288,
+            320.24,
+            327.512,
+            322.177,
+            317.968,
+            323.322,
+            322.036,
+            337.405
+          ],
+          "p50": 301.792,
+          "p95": 568.667
+        },
+        "gc": [
+          {
+            "gc_ms": 11.56,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 7.446,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          },
+          {
+            "gc_ms": 8.201,
+            "initial_binary_words": 3706,
+            "major": 2,
+            "major_over_old_binary_limit": 0,
+            "minor": 732
+          }
+        ],
+        "prep_us": 25.375
+      },
+      "texts": {
+        "call_us": {
+          "mean": 377.665,
+          "means": [
+            444.514,
+            378.937,
+            375.994,
+            375.622,
+            374.281,
+            377.639,
+            387.218,
+            377.69,
+            400.471,
+            370.992
+          ],
+          "p50": 352.833,
+          "p95": 660.73
+        },
+        "gc": [
+          {
+            "gc_ms": 45.19,
+            "initial_binary_words": 1423169,
+            "major": 1685,
+            "major_over_old_binary_limit": 1683,
+            "minor": 3416
+          },
+          {
+            "gc_ms": 44.527,
+            "initial_binary_words": 1423169,
+            "major": 1700,
+            "major_over_old_binary_limit": 1640,
+            "minor": 3386
+          },
+          {
+            "gc_ms": 44.19,
+            "initial_binary_words": 1423169,
+            "major": 1685,
+            "major_over_old_binary_limit": 1683,
+            "minor": 3416
+          }
+        ],
+        "prep_us": 24.062
+      }
+    }
+  },
+  "entities": [
+    "credit_card",
+    "date_time",
+    "domain",
+    "email",
+    "iban",
+    "ip_address",
+    "location",
+    "organization",
+    "person",
+    "phone",
+    "street_address",
+    "title",
+    "url",
+    "us_ssn"
+  ],
+  "input_sha256": "37a76e36a44cd6537bd6fd141071beed07f0079187dce0a61dd39bf44c035b90",
+  "output_sha256": "d4bf16375b0f0166097c85e957bd0f863b333d196230a8219eceaff323ffdde7",
+  "revisions": {
+    "current": "e91891452ae0cf497c61fbba7b69d543e99d7512",
+    "previous": "bc98e560c455aaa167bde0ff1834e238f95ab2e7"
+  },
+  "stats": {
+    "json_bytes": 97970,
+    "max_reference": 97970,
+    "row_words": 31759,
+    "slices": 116,
+    "text_bytes": 44353,
+    "text_words": 6415
+  }
+}

@@ -2,10 +2,12 @@ defmodule Obscura.Recognizer.SharedScanningTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Address
   alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.IPAddress
   alias Obscura.Recognizer.Location
+  alias Obscura.Recognizer.Postal
 
   @opts [profile: :deterministic_plus, requested_profile: :fast, explain: true]
 
@@ -16,9 +18,46 @@ defmodule Obscura.Recognizer.SharedScanningTest do
           ) do
       text = Enum.join(parts)
       words = ["bc", "abc", "ab", "b", "x", "xy", "abc", "💡"]
-      rules = for word <- words, do: {word, fn -> [word] end}
+      rules = for word <- words, do: {word, word}
+      found = Cues.select(__MODULE__, text, Cues.literals([rules]))
       expected = Enum.filter(words, &String.contains?(text, &1))
-      assert Cues.run(__MODULE__, text, rules) == expected
+      assert Cues.run(found, rules, &[&1]) == expected
+    end
+  end
+
+  test "shared records retain only rule keys and flags for a cue-only document" do
+    text = String.duplicate("ADDRESS: CITY COUNTRY BOX ZIP ", 500)
+    records = Postal.records(text, @opts)
+    assert %{inline: [], streets: [], places: [], cues: cues} = records
+    assert Map.keys(records) |> Enum.sort() == [:cues, :inline, :places, :streets]
+    assert %{"address" => true, "address:" => true, "country" => true, locality: true} = cues
+
+    for {key, value} <- cues do
+      assert value == true
+      if is_binary(key), do: refute(ResultText.borrowed?(key))
+    end
+  end
+
+  test "field and inline rules remain independent of the extended layout profile" do
+    opts = Keyword.put(@opts, :requested_profile, :spacy_cpu)
+
+    for key <- ["BIRTHPLACE", "Country", "Deſtination"] do
+      text = "Ref: 42; " <> key <> "=Lima"
+
+      assert [%{text: "Lima", metadata: %{pattern: :location_field}}] =
+               Location.analyze(text, opts)
+    end
+
+    text = "🏡 Addreſſ: 23 Elm Road, Zürich"
+
+    assert [%{text: "Zürich", metadata: %{pattern: :inline_address_city}}] =
+             Location.analyze(text, opts)
+  end
+
+  test "numbered layouts accept non-LF line breaks" do
+    for separator <- ["\r", "\u0085", "\u2028", "\u2029"] do
+      text = "43 Maple Lane" <> separator <> "Portland, OR 97201"
+      assert Enum.any?(Location.analyze(text, @opts), &(&1.text == "Portland"))
     end
   end
 

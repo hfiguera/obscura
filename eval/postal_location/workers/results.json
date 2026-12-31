@@ -1,0 +1,3577 @@
+{
+  "ambiguity_controls": {
+    "new": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      }
+    },
+    "original": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 12,
+          "cases": 12,
+          "exact_location": 12
+        }
+      }
+    },
+    "release": {
+      "efficient": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 9,
+          "cases": 12,
+          "exact_location": 8
+        }
+      },
+      "fast": {
+        "negative": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        },
+        "positive": {
+          "any_replacement": 1,
+          "cases": 12,
+          "exact_location": 0
+        }
+      }
+    }
+  },
+  "efficient_readers": {
+    "new": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    },
+    "original": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    },
+    "release": {
+      "cases": 688,
+      "differing": 117,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113",
+      "unexpected_values": 104
+    }
+  },
+  "entities": [
+    "credit_card",
+    "date_time",
+    "domain",
+    "email",
+    "iban",
+    "ip_address",
+    "location",
+    "organization",
+    "person",
+    "phone",
+    "street_address",
+    "title",
+    "url",
+    "us_ssn"
+  ],
+  "fast_heap_words": {
+    "new": {
+      "generated_large_template_heldout": {
+        "postal": 590730,
+        "redact": 5905423
+      },
+      "gretel": {
+        "postal": 4336560,
+        "redact": 69089076
+      },
+      "nemotron_pii_test_subset_all": {
+        "postal": 1121620,
+        "redact": 13276963
+      },
+      "synth_dataset_v2_all": {
+        "postal": 805556,
+        "redact": 12560228
+      }
+    },
+    "original": {
+      "generated_large_template_heldout": {
+        "postal": 907966,
+        "redact": 6222655
+      },
+      "gretel": {
+        "postal": 6939650,
+        "redact": 71692100
+      },
+      "nemotron_pii_test_subset_all": {
+        "postal": 1381019,
+        "redact": 13536374
+      },
+      "synth_dataset_v2_all": {
+        "postal": 1554405,
+        "redact": 13309077
+      }
+    },
+    "release": {
+      "generated_large_template_heldout": {
+        "postal": 996091,
+        "redact": 6295185
+      },
+      "gretel": {
+        "postal": 8097615,
+        "redact": 72698696
+      },
+      "nemotron_pii_test_subset_all": {
+        "postal": 1538331,
+        "redact": 13666837
+      },
+      "synth_dataset_v2_all": {
+        "postal": 1663592,
+        "redact": 13386287
+      }
+    }
+  },
+  "generated_batch_gc": {
+    "new": [
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 23152781,
+          "major": 160,
+          "minor": 562
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 4926502,
+          "major": 12,
+          "minor": 320
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 7030872,
+          "major": 0,
+          "minor": 725
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 5028448,
+          "major": 12,
+          "minor": 320
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 23021078,
+          "major": 160,
+          "minor": 562
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 5011671,
+          "major": 12,
+          "minor": 320
+        }
+      }
+    ],
+    "original": [
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 6761174,
+          "major": 0,
+          "minor": 743
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 5039592,
+          "major": 13,
+          "minor": 217
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 6778776,
+          "major": 0,
+          "minor": 743
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 4835765,
+          "major": 13,
+          "minor": 217
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 6802116,
+          "major": 0,
+          "minor": 743
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 4918444,
+          "major": 13,
+          "minor": 217
+        }
+      }
+    ],
+    "release": [
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 6972747,
+          "major": 0,
+          "minor": 747
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 12466298,
+          "major": 91,
+          "minor": 249
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 7064539,
+          "major": 0,
+          "minor": 747
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 12471012,
+          "major": 91,
+          "minor": 249
+        }
+      },
+      {
+        "efficient": {
+          "calls": 648,
+          "gc_ns": 10056657,
+          "major": 0,
+          "minor": 747
+        },
+        "fast": {
+          "calls": 648,
+          "gc_ns": 12445702,
+          "major": 91,
+          "minor": 249
+        }
+      }
+    ]
+  },
+  "input_sha256": "2f4b7ae116743fc27663be795637b7e22733280107364cef0cf086f1f479eb1f",
+  "inputs": {
+    "controls": "F0D165C8D7C42807E3706F343ECC607CEC8F913FE78BA6A40B55FF766DE3D508",
+    "generated_large_template_heldout": "DA343BAE1CDF8F65CEC9EBA5E203FAE9BA1F346F672C08B750201D15E4B3F872",
+    "gretel": "CD2B2F4160312FE4951BC2FF489949C17695DDCDD3226C801829690E094EA0CD",
+    "nemotron_pii_test_subset_all": "95B7AFB16B6815711C3F548EEDC61455F052C42935D574FC742D2F53BE44E713",
+    "synth_dataset_v2_all": "0E9CCB6848168CF420C40894F75FFDB22BD92FA3200602BE17D1CDFBFF3324A1"
+  },
+  "orders": {
+    "analyze": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ]
+    ],
+    "batch": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ],
+      [
+        "new",
+        "original",
+        "release"
+      ],
+      [
+        "release",
+        "new",
+        "original"
+      ],
+      [
+        "original",
+        "release",
+        "new"
+      ]
+    ],
+    "redact": [
+      [
+        "release",
+        "original",
+        "new"
+      ],
+      [
+        "original",
+        "new",
+        "release"
+      ],
+      [
+        "new",
+        "release",
+        "original"
+      ],
+      [
+        "new",
+        "original",
+        "release"
+      ],
+      [
+        "release",
+        "new",
+        "original"
+      ],
+      [
+        "original",
+        "release",
+        "new"
+      ]
+    ],
+    "verify": [
+      [
+        "release",
+        "original",
+        "new"
+      ]
+    ]
+  },
+  "profiles": {
+    "efficient": {
+      "all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 7648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 202,
+            "changed_documents": 132,
+            "documents": 7648,
+            "gained_bytes": 872,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 86,
+            "range_changes": 120,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 610.865,
+              "means": [
+                610.865,
+                607.351,
+                612.089
+              ],
+              "p50": 498.375,
+              "p95": 1398.0
+            },
+            "warm": {
+              "mean": 599.738,
+              "means": [
+                598.87,
+                601.557,
+                599.738
+              ],
+              "p50": 491.083,
+              "p95": 1380.583
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 242378,
+          "exact": 14579,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1097,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.672788942984379,
+          "full": 15800,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 36469,
+            "exact": 1097,
+            "f1": 0.38090277777777776,
+            "full": 1327,
+            "precision": 0.3938958707360862,
+            "predictions": 2785,
+            "recall": 0.36873949579831933
+          },
+          "outside_bytes": 30357,
+          "precision": 0.6823138484579023,
+          "predictions": 21367,
+          "recall": 0.663526306207901,
+          "redact_us": {
+            "cold": {
+              "mean": 606.435,
+              "means": [
+                612.674,
+                604.467,
+                605.224,
+                602.97,
+                607.939,
+                607.647
+              ],
+              "p50": 499.375,
+              "p95": 1384.938
+            },
+            "warm": {
+              "mean": 597.084,
+              "means": [
+                595.653,
+                598.516,
+                592.211,
+                606.062,
+                593.344,
+                612.238
+              ],
+              "p50": 490.979,
+              "p95": 1363.374
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6978269193949838,
+          "supported_recall": 0.714061811235735
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 607.391,
+              "means": [
+                609.047,
+                607.391,
+                603.958
+              ],
+              "p50": 497.917,
+              "p95": 1389.333
+            },
+            "warm": {
+              "mean": 607.853,
+              "means": [
+                605.988,
+                614.913,
+                607.853
+              ],
+              "p50": 497.917,
+              "p95": 1381.042
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 242378,
+          "exact": 14579,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1097,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.672788942984379,
+          "full": 15800,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 36469,
+            "exact": 1097,
+            "f1": 0.38090277777777776,
+            "full": 1327,
+            "precision": 0.3938958707360862,
+            "predictions": 2785,
+            "recall": 0.36873949579831933
+          },
+          "outside_bytes": 30357,
+          "precision": 0.6823138484579023,
+          "predictions": 21367,
+          "recall": 0.663526306207901,
+          "redact_us": {
+            "cold": {
+              "mean": 612.515,
+              "means": [
+                610.302,
+                608.946,
+                608.88,
+                619.892,
+                614.728,
+                621.884
+              ],
+              "p50": 501.792,
+              "p95": 1393.708
+            },
+            "warm": {
+              "mean": 608.261,
+              "means": [
+                592.78,
+                600.734,
+                618.389,
+                610.776,
+                605.745,
+                614.486
+              ],
+              "p50": 498.479,
+              "p95": 1390.021
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6978269193949838,
+          "supported_recall": 0.714061811235735
+        },
+        "output_sha256": {
+          "new": "e058096dd9ec8993073d1087ad70225527b5ccfe26eb68670d2b81757c971288",
+          "original": "e058096dd9ec8993073d1087ad70225527b5ccfe26eb68670d2b81757c971288",
+          "release": "5aea13694b480f871618dfded739bb7bebdab55151412a56307696a576ce0042"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 613.968,
+              "means": [
+                619.677,
+                610.373,
+                613.968
+              ],
+              "p50": 505.0,
+              "p95": 1405.5
+            },
+            "warm": {
+              "mean": 598.99,
+              "means": [
+                601.3,
+                598.99,
+                595.246
+              ],
+              "p50": 492.791,
+              "p95": 1373.0
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 241506,
+          "exact": 14551,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 1080,
+            "organization": 13,
+            "person": 3064,
+            "phone": 1018,
+            "street_address": 890,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6732833610956875,
+          "full": 15746,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 35866,
+            "exact": 1080,
+            "f1": 0.37768840706417206,
+            "full": 1298,
+            "precision": 0.3935860058309038,
+            "predictions": 2744,
+            "recall": 0.3630252100840336
+          },
+          "outside_bytes": 30155,
+          "precision": 0.6846884999058912,
+          "predictions": 21252,
+          "recall": 0.662251957036228,
+          "redact_us": {
+            "cold": {
+              "mean": 604.349,
+              "means": [
+                603.56,
+                593.73,
+                594.824,
+                605.139,
+                608.977,
+                619.925
+              ],
+              "p50": 498.167,
+              "p95": 1373.062
+            },
+            "warm": {
+              "mean": 606.073,
+              "means": [
+                600.667,
+                603.662,
+                603.243,
+                610.837,
+                617.553,
+                608.484
+              ],
+              "p50": 496.792,
+              "p95": 1383.792
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6984088891022103,
+          "supported_recall": 0.7126904050546113
+        }
+      },
+      "controls": {
+        "original": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            6,
+            6
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        },
+        "release": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            6,
+            6
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        }
+      },
+      "generated_large_template_heldout": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 2,
+            "changed_documents": 7,
+            "documents": 648,
+            "gained_bytes": 73,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 4,
+            "range_changes": 7,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 346.137,
+              "means": [
+                342.079,
+                346.137,
+                346.318
+              ],
+              "p50": 322.333,
+              "p95": 610.208
+            },
+            "warm": {
+              "mean": 335.474,
+              "means": [
+                333.715,
+                335.474,
+                379.106
+              ],
+              "p50": 312.0,
+              "p95": 599.292
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 354.688,
+            "means": [
+              351.477,
+              368.687,
+              353.743,
+              356.435,
+              355.633,
+              348.64
+            ],
+            "p50": 330.625,
+            "p95": 616.833
+          },
+          "covered_bytes": 18096,
+          "exact": 1350,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 292,
+            "person": 404,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.7246376811594203,
+          "full": 1483,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2951,
+            "exact": 292,
+            "f1": 0.7139364303178484,
+            "full": 309,
+            "precision": 0.6968973747016707,
+            "predictions": 419,
+            "recall": 0.731829573934837
+          },
+          "outside_bytes": 117,
+          "precision": 0.7749712973593571,
+          "predictions": 1742,
+          "recall": 0.6804435483870968,
+          "redact_us": {
+            "cold": {
+              "mean": 339.655,
+              "means": [
+                340.918,
+                335.02,
+                339.407,
+                329.898,
+                341.832,
+                339.903
+              ],
+              "p50": 319.042,
+              "p95": 592.979
+            },
+            "warm": {
+              "mean": 332.901,
+              "means": [
+                359.328,
+                332.932,
+                324.77,
+                325.252,
+                332.871,
+                335.432
+              ],
+              "p50": 313.271,
+              "p95": 591.75
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7271747912739025,
+          "supported_recall": 0.684931506849315
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 346.64,
+              "means": [
+                348.103,
+                340.526,
+                346.64
+              ],
+              "p50": 322.417,
+              "p95": 614.25
+            },
+            "warm": {
+              "mean": 343.17,
+              "means": [
+                343.552,
+                339.9,
+                343.17
+              ],
+              "p50": 320.0,
+              "p95": 610.75
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 330.608,
+            "means": [
+              330.132,
+              337.641,
+              337.91,
+              323.552,
+              324.104,
+              331.084
+            ],
+            "p50": 308.833,
+            "p95": 585.667
+          },
+          "covered_bytes": 18096,
+          "exact": 1350,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 292,
+            "person": 404,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.7246376811594203,
+          "full": 1483,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2951,
+            "exact": 292,
+            "f1": 0.7139364303178484,
+            "full": 309,
+            "precision": 0.6968973747016707,
+            "predictions": 419,
+            "recall": 0.731829573934837
+          },
+          "outside_bytes": 117,
+          "precision": 0.7749712973593571,
+          "predictions": 1742,
+          "recall": 0.6804435483870968,
+          "redact_us": {
+            "cold": {
+              "mean": 342.839,
+              "means": [
+                343.235,
+                336.358,
+                334.705,
+                459.19,
+                346.742,
+                342.443
+              ],
+              "p50": 325.084,
+              "p95": 603.562
+            },
+            "warm": {
+              "mean": 337.848,
+              "means": [
+                332.19,
+                344.886,
+                325.931,
+                341.611,
+                334.084,
+                343.772
+              ],
+              "p50": 318.167,
+              "p95": 594.667
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7271747912739025,
+          "supported_recall": 0.684931506849315
+        },
+        "output_sha256": {
+          "new": "d4bf16375b0f0166097c85e957bd0f863b333d196230a8219eceaff323ffdde7",
+          "original": "d4bf16375b0f0166097c85e957bd0f863b333d196230a8219eceaff323ffdde7",
+          "release": "dad1e42498438cfe6ea89f9bd3eced05d42dd782d23453989c3300aefd437276"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 336.595,
+              "means": [
+                344.157,
+                328.069,
+                336.595
+              ],
+              "p50": 314.375,
+              "p95": 586.459
+            },
+            "warm": {
+              "mean": 328.59,
+              "means": [
+                332.578,
+                328.59,
+                326.157
+              ],
+              "p50": 306.958,
+              "p95": 575.834
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 329.89,
+            "means": [
+              322.429,
+              324.07,
+              328.282,
+              331.498,
+              388.789,
+              331.924
+            ],
+            "p50": 306.833,
+            "p95": 572.77
+          },
+          "covered_bytes": 18023,
+          "exact": 1344,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 291,
+            "person": 404,
+            "phone": 120,
+            "street_address": 498
+          },
+          "f1": 0.7227749394998656,
+          "full": 1475,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2941,
+            "exact": 291,
+            "f1": 0.7132352941176471,
+            "full": 308,
+            "precision": 0.697841726618705,
+            "predictions": 417,
+            "recall": 0.7293233082706767
+          },
+          "outside_bytes": 115,
+          "precision": 0.7746397694524496,
+          "predictions": 1735,
+          "recall": 0.6774193548387096,
+          "redact_us": {
+            "cold": {
+              "mean": 340.902,
+              "means": [
+                355.636,
+                339.068,
+                332.692,
+                334.725,
+                343.636,
+                342.736
+              ],
+              "p50": 322.25,
+              "p95": 588.438
+            },
+            "warm": {
+              "mean": 333.279,
+              "means": [
+                330.901,
+                338.314,
+                331.971,
+                330.879,
+                334.586,
+                339.218
+              ],
+              "p50": 314.0,
+              "p95": 584.167
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.7253103076092823,
+          "supported_recall": 0.6818873668188736
+        }
+      },
+      "gretel": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 5000,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 153,
+            "changed_documents": 84,
+            "documents": 5000,
+            "gained_bytes": 582,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 66,
+            "range_changes": 73,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 623.19,
+              "means": [
+                623.19,
+                613.85,
+                629.123
+              ],
+              "p50": 558.083,
+              "p95": 1171.5
+            },
+            "warm": {
+              "mean": 611.332,
+              "means": [
+                611.332,
+                612.138,
+                608.724
+              ],
+              "p50": 547.291,
+              "p95": 1149.292
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 166492,
+          "exact": 9913,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 251,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7095411924701167,
+          "full": 10171,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 28445,
+            "exact": 251,
+            "f1": 0.15446153846153846,
+            "full": 407,
+            "precision": 0.16856950973807924,
+            "predictions": 1489,
+            "recall": 0.14253265190232822
+          },
+          "outside_bytes": 28199,
+          "precision": 0.6651680869623565,
+          "predictions": 14903,
+          "recall": 0.7602576884730424,
+          "redact_us": {
+            "cold": {
+              "mean": 625.785,
+              "means": [
+                634.625,
+                624.78,
+                626.791,
+                619.115,
+                628.071,
+                623.59
+              ],
+              "p50": 555.792,
+              "p95": 1183.625
+            },
+            "warm": {
+              "mean": 613.214,
+              "means": [
+                609.773,
+                616.655,
+                608.776,
+                626.39,
+                608.934,
+                633.716
+              ],
+              "p50": 547.583,
+              "p95": 1155.916
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7095411924701167,
+          "supported_recall": 0.7602576884730424
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 618.455,
+              "means": [
+                625.955,
+                618.455,
+                617.493
+              ],
+              "p50": 554.25,
+              "p95": 1156.209
+            },
+            "warm": {
+              "mean": 624.515,
+              "means": [
+                624.515,
+                633.023,
+                613.075
+              ],
+              "p50": 556.375,
+              "p95": 1183.083
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 166492,
+          "exact": 9913,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 251,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7095411924701167,
+          "full": 10171,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 28445,
+            "exact": 251,
+            "f1": 0.15446153846153846,
+            "full": 407,
+            "precision": 0.16856950973807924,
+            "predictions": 1489,
+            "recall": 0.14253265190232822
+          },
+          "outside_bytes": 28199,
+          "precision": 0.6651680869623565,
+          "predictions": 14903,
+          "recall": 0.7602576884730424,
+          "redact_us": {
+            "cold": {
+              "mean": 625.598,
+              "means": [
+                627.913,
+                613.72,
+                622.289,
+                623.587,
+                627.609,
+                639.904
+              ],
+              "p50": 555.188,
+              "p95": 1177.208
+            },
+            "warm": {
+              "mean": 620.755,
+              "means": [
+                610.016,
+                614.083,
+                638.599,
+                621.995,
+                619.514,
+                631.049
+              ],
+              "p50": 554.937,
+              "p95": 1162.271
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7095411924701167,
+          "supported_recall": 0.7602576884730424
+        },
+        "output_sha256": {
+          "new": "2eb56004e3789470ec460855e88b02a2e35f0f99262e7047289335ab0c168143",
+          "original": "2eb56004e3789470ec460855e88b02a2e35f0f99262e7047289335ab0c168143",
+          "release": "730238a558ff3521bb7baf98c2849a4c6bac69f97b01934f7c7aa7f33274f735"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 633.67,
+              "means": [
+                620.79,
+                633.786,
+                633.67
+              ],
+              "p50": 564.709,
+              "p95": 1188.0
+            },
+            "warm": {
+              "mean": 614.05,
+              "means": [
+                615.321,
+                614.05,
+                612.616
+              ],
+              "p50": 549.458,
+              "p95": 1142.75
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 165910,
+          "exact": 9905,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 243,
+            "person": 1823,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.7111063249335918,
+          "full": 10151,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 27879,
+            "exact": 243,
+            "f1": 0.15088481837938528,
+            "full": 388,
+            "precision": 0.16643835616438357,
+            "predictions": 1460,
+            "recall": 0.13798977853492334
+          },
+          "outside_bytes": 28046,
+          "precision": 0.6683986773736419,
+          "predictions": 14819,
+          "recall": 0.7596441444896082,
+          "redact_us": {
+            "cold": {
+              "mean": 620.151,
+              "means": [
+                618.902,
+                607.632,
+                610.025,
+                621.399,
+                625.528,
+                643.577
+              ],
+              "p50": 553.021,
+              "p95": 1153.625
+            },
+            "warm": {
+              "mean": 621.467,
+              "means": [
+                620.885,
+                625.366,
+                608.063,
+                620.514,
+                644.647,
+                622.05
+              ],
+              "p50": 554.271,
+              "p95": 1163.146
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.7111063249335918,
+          "supported_recall": 0.7596441444896082
+        }
+      },
+      "nemotron_pii_test_subset_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 47,
+            "changed_documents": 28,
+            "documents": 500,
+            "gained_bytes": 84,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 10,
+            "range_changes": 27,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 1664.586,
+              "means": [
+                1664.586,
+                1747.999,
+                1660.23
+              ],
+              "p50": 1395.542,
+              "p95": 3744.208
+            },
+            "warm": {
+              "mean": 1648.753,
+              "means": [
+                1648.753,
+                1686.277,
+                1646.814
+              ],
+              "p50": 1395.125,
+              "p95": 3578.334
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 30438,
+          "exact": 1592,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 271,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4954870837223778,
+          "full": 2154,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2243,
+            "exact": 271,
+            "f1": 0.7112860892388452,
+            "full": 289,
+            "precision": 0.7569832402234636,
+            "predictions": 358,
+            "recall": 0.6707920792079208
+          },
+          "outside_bytes": 1234,
+          "precision": 0.6803418803418804,
+          "predictions": 2340,
+          "recall": 0.38962310327949096,
+          "redact_us": {
+            "cold": {
+              "mean": 1616.643,
+              "means": [
+                1611.651,
+                1600.723,
+                1592.945,
+                1639.919,
+                1621.636,
+                1635.291
+              ],
+              "p50": 1364.708,
+              "p95": 3545.751
+            },
+            "warm": {
+              "mean": 1618.242,
+              "means": [
+                1583.726,
+                1621.912,
+                1614.571,
+                1632.199,
+                1594.535,
+                1633.047
+              ],
+              "p50": 1357.417,
+              "p95": 3594.5
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6298714144411474,
+          "supported_recall": 0.5863720073664825
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 1648.296,
+              "means": [
+                1643.552,
+                1683.373,
+                1648.296
+              ],
+              "p50": 1401.25,
+              "p95": 3610.584
+            },
+            "warm": {
+              "mean": 1629.67,
+              "means": [
+                1617.782,
+                1629.67,
+                1751.805
+              ],
+              "p50": 1371.25,
+              "p95": 3644.375
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 30438,
+          "exact": 1592,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 271,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4954870837223778,
+          "full": 2154,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2243,
+            "exact": 271,
+            "f1": 0.7112860892388452,
+            "full": 289,
+            "precision": 0.7569832402234636,
+            "predictions": 358,
+            "recall": 0.6707920792079208
+          },
+          "outside_bytes": 1234,
+          "precision": 0.6803418803418804,
+          "predictions": 2340,
+          "recall": 0.38962310327949096,
+          "redact_us": {
+            "cold": {
+              "mean": 1671.807,
+              "means": [
+                1605.17,
+                1772.224,
+                1667.911,
+                1676.282,
+                1675.703,
+                1655.011
+              ],
+              "p50": 1396.916,
+              "p95": 3719.375
+            },
+            "warm": {
+              "mean": 1655.806,
+              "means": [
+                1583.682,
+                1606.504,
+                1664.162,
+                1709.147,
+                1650.018,
+                1661.595
+              ],
+              "p50": 1402.021,
+              "p95": 3619.375
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6298714144411474,
+          "supported_recall": 0.5863720073664825
+        },
+        "output_sha256": {
+          "new": "58358ae8c06bb190dc6d1e6540a32bb65c47c0fc21a0e362ec7ace8309b873fc",
+          "original": "58358ae8c06bb190dc6d1e6540a32bb65c47c0fc21a0e362ec7ace8309b873fc",
+          "release": "01e11f14f844cab0a7d3855596098bcdb1bce002f8a1838893ee0398eb2358ec"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 1629.984,
+              "means": [
+                1629.984,
+                1614.53,
+                1657.569
+              ],
+              "p50": 1388.75,
+              "p95": 3547.542
+            },
+            "warm": {
+              "mean": 1625.135,
+              "means": [
+                1625.135,
+                1643.162,
+                1603.761
+              ],
+              "p50": 1375.583,
+              "p95": 3625.666
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 30354,
+          "exact": 1582,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 265,
+            "organization": 13,
+            "person": 169,
+            "phone": 131,
+            "street_address": 60,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.49337283642600965,
+          "full": 2136,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 2225,
+            "exact": 265,
+            "f1": 0.701058201058201,
+            "full": 281,
+            "precision": 0.7528409090909091,
+            "predictions": 352,
+            "recall": 0.655940594059406
+          },
+          "outside_bytes": 1187,
+          "precision": 0.6798452943704341,
+          "predictions": 2327,
+          "recall": 0.38717572197748407,
+          "redact_us": {
+            "cold": {
+              "mean": 1615.055,
+              "means": [
+                1607.762,
+                1587.027,
+                1603.879,
+                1634.373,
+                1651.985,
+                1622.348
+              ],
+              "p50": 1371.437,
+              "p95": 3593.687
+            },
+            "warm": {
+              "mean": 1643.582,
+              "means": [
+                1580.744,
+                1582.579,
+                1775.229,
+                1746.554,
+                1615.38,
+                1671.785
+              ],
+              "p50": 1399.771,
+              "p95": 3627.166
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.6275287584291948,
+          "supported_recall": 0.5826887661141805
+        }
+      },
+      "synth_dataset_v2_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 1500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 13,
+            "documents": 1500,
+            "gained_bytes": 133,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 6,
+            "range_changes": 13,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 320.742,
+              "means": [
+                334.658,
+                318.318,
+                320.742
+              ],
+              "p50": 283.208,
+              "p95": 613.5
+            },
+            "warm": {
+              "mean": 319.662,
+              "means": [
+                321.913,
+                319.662,
+                316.073
+              ],
+              "p50": 278.291,
+              "p95": 614.666
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 27352,
+          "exact": 1724,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 283,
+            "person": 668,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6573879885605338,
+          "full": 1992,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2830,
+            "exact": 283,
+            "f1": 0.6086021505376344,
+            "full": 322,
+            "precision": 0.5452793834296724,
+            "predictions": 519,
+            "recall": 0.6885644768856448
+          },
+          "outside_bytes": 807,
+          "precision": 0.7237615449202351,
+          "predictions": 2382,
+          "recall": 0.6021655606007684,
+          "redact_us": {
+            "cold": {
+              "mean": 321.272,
+              "means": [
+                323.909,
+                321.074,
+                318.929,
+                321.471,
+                317.893,
+                327.619
+              ],
+              "p50": 284.396,
+              "p95": 609.0
+            },
+            "warm": {
+              "mean": 318.76,
+              "means": [
+                321.318,
+                311.654,
+                311.744,
+                317.567,
+                320.174,
+                319.953
+              ],
+              "p50": 279.604,
+              "p95": 607.792
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6795427670476941,
+          "supported_recall": 0.6404160475482912
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 321.89,
+              "means": [
+                320.582,
+                327.139,
+                321.89
+              ],
+              "p50": 284.958,
+              "p95": 610.667
+            },
+            "warm": {
+              "mean": 323.475,
+              "means": [
+                320.34,
+                335.097,
+                323.475
+              ],
+              "p50": 285.5,
+              "p95": 624.875
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 27352,
+          "exact": 1724,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 283,
+            "person": 668,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6573879885605338,
+          "full": 1992,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2830,
+            "exact": 283,
+            "f1": 0.6086021505376344,
+            "full": 322,
+            "precision": 0.5452793834296724,
+            "predictions": 519,
+            "recall": 0.6885644768856448
+          },
+          "outside_bytes": 807,
+          "precision": 0.7237615449202351,
+          "predictions": 2382,
+          "recall": 0.6021655606007684,
+          "redact_us": {
+            "cold": {
+              "mean": 331.762,
+              "means": [
+                335.352,
+                323.031,
+                329.619,
+                324.87,
+                333.906,
+                338.162
+              ],
+              "p50": 294.146,
+              "p95": 622.875
+            },
+            "warm": {
+              "mean": 327.98,
+              "means": [
+                317.602,
+                331.508,
+                328.772,
+                323.533,
+                329.117,
+                327.187
+              ],
+              "p50": 287.855,
+              "p95": 616.167
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6795427670476941,
+          "supported_recall": 0.6404160475482912
+        },
+        "output_sha256": {
+          "new": "c920b0b0a2af0d9f3fbd1663f75645b53eff9b967cf88270c7365c0e36634fca",
+          "original": "c920b0b0a2af0d9f3fbd1663f75645b53eff9b967cf88270c7365c0e36634fca",
+          "release": "7cd9ea4392d9ce890aebea778370c4ff27f6281393614411970bd5c5cbba7502"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 320.251,
+              "means": [
+                398.225,
+                319.567,
+                320.251
+              ],
+              "p50": 283.042,
+              "p95": 611.708
+            },
+            "warm": {
+              "mean": 317.546,
+              "means": [
+                329.374,
+                317.546,
+                317.419
+              ],
+              "p50": 278.375,
+              "p95": 603.0
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 27219,
+          "exact": 1720,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 281,
+            "person": 668,
+            "phone": 89,
+            "street_address": 332,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6572411157814291,
+          "full": 1984,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 2821,
+            "exact": 281,
+            "f1": 0.6069114470842333,
+            "full": 321,
+            "precision": 0.545631067961165,
+            "predictions": 515,
+            "recall": 0.683698296836983
+          },
+          "outside_bytes": 807,
+          "precision": 0.7254323070434416,
+          "predictions": 2371,
+          "recall": 0.6007684247293049,
+          "redact_us": {
+            "cold": {
+              "mean": 324.733,
+              "means": [
+                324.786,
+                326.306,
+                321.046,
+                324.679,
+                320.766,
+                326.692
+              ],
+              "p50": 288.625,
+              "p95": 607.75
+            },
+            "warm": {
+              "mean": 320.296,
+              "means": [
+                323.124,
+                319.64,
+                313.704,
+                320.951,
+                316.87,
+                325.153
+              ],
+              "p50": 284.125,
+              "p95": 605.958
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6794390677463954,
+          "supported_recall": 0.6389301634472511
+        }
+      }
+    },
+    "fast": {
+      "all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 7648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 312,
+            "changed_documents": 131,
+            "documents": 7648,
+            "gained_bytes": 1962,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 131,
+            "range_changes": 129,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 144.18,
+              "means": [
+                144.71,
+                144.18,
+                143.164
+              ],
+              "p50": 120.416,
+              "p95": 318.959
+            },
+            "warm": {
+              "mean": 143.358,
+              "means": [
+                143.358,
+                146.383,
+                141.561
+              ],
+              "p50": 120.333,
+              "p95": 318.125
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 174448,
+          "exact": 11629,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 434,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6410164539867156,
+          "full": 11950,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 9423,
+            "exact": 434,
+            "f1": 0.24084350721420644,
+            "full": 494,
+            "precision": 0.6899841017488076,
+            "predictions": 629,
+            "recall": 0.14588235294117646
+          },
+          "outside_bytes": 17367,
+          "precision": 0.8125917126685767,
+          "predictions": 14311,
+          "recall": 0.529264518478063,
+          "redact_us": {
+            "cold": {
+              "mean": 145.624,
+              "means": [
+                146.494,
+                145.761,
+                145.243,
+                145.292,
+                145.487,
+                146.053
+              ],
+              "p50": 122.146,
+              "p95": 318.438
+            },
+            "warm": {
+              "mean": 143.722,
+              "means": [
+                149.704,
+                142.909,
+                142.905,
+                143.764,
+                143.681,
+                148.405
+              ],
+              "p50": 121.041,
+              "p95": 315.979
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6697189587652614,
+          "supported_recall": 0.5695743742959298
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 150.289,
+              "means": [
+                150.289,
+                148.353,
+                152.418
+              ],
+              "p50": 125.875,
+              "p95": 330.75
+            },
+            "warm": {
+              "mean": 146.541,
+              "means": [
+                148.236,
+                146.36,
+                146.541
+              ],
+              "p50": 123.125,
+              "p95": 321.333
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 174448,
+          "exact": 11629,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 434,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 901,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6410164539867156,
+          "full": 11950,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 9423,
+            "exact": 434,
+            "f1": 0.24084350721420644,
+            "full": 494,
+            "precision": 0.6899841017488076,
+            "predictions": 629,
+            "recall": 0.14588235294117646
+          },
+          "outside_bytes": 17367,
+          "precision": 0.8125917126685767,
+          "predictions": 14311,
+          "recall": 0.529264518478063,
+          "redact_us": {
+            "cold": {
+              "mean": 152.216,
+              "means": [
+                145.095,
+                147.775,
+                156.169,
+                152.24,
+                152.984,
+                152.192
+              ],
+              "p50": 128.042,
+              "p95": 329.229
+            },
+            "warm": {
+              "mean": 150.918,
+              "means": [
+                142.796,
+                151.03,
+                156.213,
+                148.454,
+                152.054,
+                150.806
+              ],
+              "p50": 126.541,
+              "p95": 328.604
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.6697189587652614,
+          "supported_recall": 0.5695743742959298
+        },
+        "output_sha256": {
+          "new": "20dd2ae9b0b6e1bbf78417b7f9c542700e7b8f9318fd4ab941de350882a61dc5",
+          "original": "20dd2ae9b0b6e1bbf78417b7f9c542700e7b8f9318fd4ab941de350882a61dc5",
+          "release": "31cbbb02265a90317e05b3d1e87636d337f023e9b11e2dc65e13879f48efd808"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 146.741,
+              "means": [
+                146.141,
+                155.698,
+                146.741
+              ],
+              "p50": 123.458,
+              "p95": 316.042
+            },
+            "warm": {
+              "mean": 148.787,
+              "means": [
+                148.787,
+                153.891,
+                144.46
+              ],
+              "p50": 124.833,
+              "p95": 322.792
+            }
+          },
+          "annotated_bytes": 325005,
+          "annotations": 21972,
+          "covered_bytes": 172486,
+          "exact": 11565,
+          "exact_by_label": {
+            "credit_card": 581,
+            "date_time": 4195,
+            "domain": 7,
+            "email": 1269,
+            "iban": 21,
+            "ip_address": 997,
+            "location": 381,
+            "organization": 13,
+            "person": 777,
+            "phone": 1018,
+            "street_address": 890,
+            "title": 59,
+            "url": 164,
+            "us_ssn": 1193
+          },
+          "f1": 0.6412175648702595,
+          "full": 11876,
+          "location": {
+            "annotated_bytes": 60243,
+            "annotations": 2975,
+            "covered_bytes": 7787,
+            "exact": 381,
+            "f1": 0.219786558984713,
+            "full": 437,
+            "precision": 0.774390243902439,
+            "predictions": 492,
+            "recall": 0.1280672268907563
+          },
+          "outside_bytes": 17055,
+          "precision": 0.8202127659574469,
+          "predictions": 14100,
+          "recall": 0.5263517203713818,
+          "redact_us": {
+            "cold": {
+              "mean": 148.553,
+              "means": [
+                141.183,
+                147.311,
+                150.205,
+                160.137,
+                148.368,
+                148.739
+              ],
+              "p50": 125.791,
+              "p95": 317.833
+            },
+            "warm": {
+              "mean": 145.996,
+              "means": [
+                142.979,
+                145.927,
+                143.879,
+                152.722,
+                146.701,
+                146.066
+              ],
+              "p50": 123.417,
+              "p95": 314.417
+            }
+          },
+          "supported_annotations": 20417,
+          "supported_f1": 0.670104586145957,
+          "supported_recall": 0.5664397315962189
+        }
+      },
+      "controls": {
+        "original": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            0,
+            0
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        },
+        "release": {
+          "added_outside": 0,
+          "after": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "before": {
+            "exact": 256,
+            "f1": 1.0,
+            "false_positive": 0,
+            "fully_covered": 256,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "changed_documents": 0,
+          "documents": 320,
+          "gained_bytes": 0,
+          "lost_bytes": 0,
+          "lost_exact": 0,
+          "negative_hits": [
+            0,
+            0
+          ],
+          "new_negative_hits": 0,
+          "removed_outside": 0
+        }
+      },
+      "generated_large_template_heldout": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 648,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 4,
+            "documents": 648,
+            "gained_bytes": 115,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 4,
+            "range_changes": 4,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 84.391,
+              "means": [
+                84.507,
+                83.806,
+                84.391
+              ],
+              "p50": 73.125,
+              "p95": 212.459
+            },
+            "warm": {
+              "mean": 83.838,
+              "means": [
+                83.838,
+                83.989,
+                82.357
+              ],
+              "p50": 71.584,
+              "p95": 205.833
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 80.761,
+            "means": [
+              80.78,
+              82.245,
+              80.303,
+              80.742,
+              80.086,
+              97.145
+            ],
+            "p50": 68.041,
+            "p95": 196.937
+          },
+          "covered_bytes": 13722,
+          "exact": 1088,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 227,
+            "person": 207,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.687519747235387,
+          "full": 1142,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2069,
+            "exact": 227,
+            "f1": 0.7017001545595054,
+            "full": 227,
+            "precision": 0.9153225806451613,
+            "predictions": 248,
+            "recall": 0.568922305764411
+          },
+          "outside_bytes": 21,
+          "precision": 0.9212531752751905,
+          "predictions": 1181,
+          "recall": 0.5483870967741935,
+          "redact_us": {
+            "cold": {
+              "mean": 85.641,
+              "means": [
+                84.413,
+                84.251,
+                85.36,
+                85.923,
+                87.969,
+                86.686
+              ],
+              "p50": 73.916,
+              "p95": 217.645
+            },
+            "warm": {
+              "mean": 85.108,
+              "means": [
+                82.733,
+                84.316,
+                83.549,
+                86.85,
+                85.901,
+                88.069
+              ],
+              "p50": 73.48,
+              "p95": 214.438
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6903553299492385,
+          "supported_recall": 0.5520040588533739
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 87.531,
+              "means": [
+                87.531,
+                86.303,
+                88.482
+              ],
+              "p50": 75.791,
+              "p95": 219.333
+            },
+            "warm": {
+              "mean": 86.047,
+              "means": [
+                85.759,
+                86.047,
+                87.16
+              ],
+              "p50": 73.833,
+              "p95": 216.625
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 97.273,
+            "means": [
+              97.166,
+              121.775,
+              101.462,
+              95.817,
+              95.999,
+              97.38
+            ],
+            "p50": 82.938,
+            "p95": 209.521
+          },
+          "covered_bytes": 13722,
+          "exact": 1088,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 227,
+            "person": 207,
+            "phone": 120,
+            "street_address": 503
+          },
+          "f1": 0.687519747235387,
+          "full": 1142,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2069,
+            "exact": 227,
+            "f1": 0.7017001545595054,
+            "full": 227,
+            "precision": 0.9153225806451613,
+            "predictions": 248,
+            "recall": 0.568922305764411
+          },
+          "outside_bytes": 21,
+          "precision": 0.9212531752751905,
+          "predictions": 1181,
+          "recall": 0.5483870967741935,
+          "redact_us": {
+            "cold": {
+              "mean": 90.259,
+              "means": [
+                84.73,
+                86.711,
+                91.596,
+                89.741,
+                90.778,
+                91.084
+              ],
+              "p50": 78.417,
+              "p95": 223.145
+            },
+            "warm": {
+              "mean": 87.675,
+              "means": [
+                83.199,
+                85.344,
+                87.143,
+                88.207,
+                88.402,
+                90.485
+              ],
+              "p50": 75.73,
+              "p95": 212.75
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6903553299492385,
+          "supported_recall": 0.5520040588533739
+        },
+        "output_sha256": {
+          "new": "c127a14d2e554afc7e0c56c30bfbaaa91da7dfef393fb6e5e88cfe6b17061cbe",
+          "original": "c127a14d2e554afc7e0c56c30bfbaaa91da7dfef393fb6e5e88cfe6b17061cbe",
+          "release": "913574684f3c67a40ae8b1324b9e91e0d0b8418d3babfdf087bc14f2dc3f2335"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 85.193,
+              "means": [
+                85.193,
+                84.585,
+                85.588
+              ],
+              "p50": 75.375,
+              "p95": 211.167
+            },
+            "warm": {
+              "mean": 83.831,
+              "means": [
+                83.817,
+                84.745,
+                83.831
+              ],
+              "p50": 72.5,
+              "p95": 207.209
+            }
+          },
+          "annotated_bytes": 24857,
+          "annotations": 1984,
+          "batch_us": {
+            "mean": 94.001,
+            "means": [
+              92.527,
+              92.547,
+              95.411,
+              92.592,
+              114.268,
+              95.476
+            ],
+            "p50": 79.375,
+            "p95": 202.562
+          },
+          "covered_bytes": 13607,
+          "exact": 1079,
+          "exact_by_label": {
+            "date_time": 31,
+            "location": 223,
+            "person": 207,
+            "phone": 120,
+            "street_address": 498
+          },
+          "f1": 0.6839936608557845,
+          "full": 1132,
+          "location": {
+            "annotated_bytes": 3931,
+            "annotations": 399,
+            "covered_bytes": 2031,
+            "exact": 223,
+            "f1": 0.6947040498442367,
+            "full": 223,
+            "precision": 0.9176954732510288,
+            "predictions": 243,
+            "recall": 0.5588972431077694
+          },
+          "outside_bytes": 21,
+          "precision": 0.9214346712211785,
+          "predictions": 1171,
+          "recall": 0.5438508064516129,
+          "redact_us": {
+            "cold": {
+              "mean": 87.567,
+              "means": [
+                100.717,
+                86.509,
+                85.284,
+                100.036,
+                88.436,
+                86.699
+              ],
+              "p50": 76.834,
+              "p95": 218.875
+            },
+            "warm": {
+              "mean": 85.865,
+              "means": [
+                98.976,
+                86.024,
+                84.19,
+                101.191,
+                85.705,
+                85.241
+              ],
+              "p50": 74.729,
+              "p95": 214.916
+            }
+          },
+          "supported_annotations": 1971,
+          "supported_f1": 0.6868236791852323,
+          "supported_recall": 0.5474378488077118
+        }
+      },
+      "gretel": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 5000,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 312,
+            "changed_documents": 92,
+            "documents": 5000,
+            "gained_bytes": 1311,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 92,
+            "range_changes": 91,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 153.418,
+              "means": [
+                153.61,
+                153.418,
+                151.606
+              ],
+              "p50": 137.459,
+              "p95": 288.292
+            },
+            "warm": {
+              "mean": 152.605,
+              "means": [
+                152.605,
+                157.687,
+                150.541
+              ],
+              "p50": 136.916,
+              "p95": 288.333
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 116878,
+          "exact": 8017,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 13,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6932122784262862,
+          "full": 8099,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 5641,
+            "exact": 13,
+            "f1": 0.013471502590673576,
+            "full": 72,
+            "precision": 0.07692307692307693,
+            "predictions": 169,
+            "recall": 0.0073821692220329355
+          },
+          "outside_bytes": 16847,
+          "precision": 0.7944703200872064,
+          "predictions": 10091,
+          "recall": 0.6148477643991104,
+          "redact_us": {
+            "cold": {
+              "mean": 154.388,
+              "means": [
+                151.282,
+                155.504,
+                154.175,
+                154.119,
+                154.601,
+                155.512
+              ],
+              "p50": 139.062,
+              "p95": 288.146
+            },
+            "warm": {
+              "mean": 152.763,
+              "means": [
+                157.462,
+                152.027,
+                151.496,
+                152.901,
+                152.625,
+                159.228
+              ],
+              "p50": 137.312,
+              "p95": 286.083
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6932122784262862,
+          "supported_recall": 0.6148477643991104
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 159.701,
+              "means": [
+                159.701,
+                157.458,
+                163.633
+              ],
+              "p50": 143.916,
+              "p95": 298.708
+            },
+            "warm": {
+              "mean": 155.925,
+              "means": [
+                155.925,
+                155.068,
+                155.959
+              ],
+              "p50": 139.958,
+              "p95": 290.709
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 116878,
+          "exact": 8017,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 13,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6932122784262862,
+          "full": 8099,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 5641,
+            "exact": 13,
+            "f1": 0.013471502590673576,
+            "full": 72,
+            "precision": 0.07692307692307693,
+            "predictions": 169,
+            "recall": 0.0073821692220329355
+          },
+          "outside_bytes": 16847,
+          "precision": 0.7944703200872064,
+          "predictions": 10091,
+          "recall": 0.6148477643991104,
+          "redact_us": {
+            "cold": {
+              "mean": 160.876,
+              "means": [
+                154.281,
+                156.57,
+                160.907,
+                162.287,
+                160.845,
+                161.234
+              ],
+              "p50": 145.083,
+              "p95": 297.229
+            },
+            "warm": {
+              "mean": 159.312,
+              "means": [
+                151.898,
+                162.812,
+                166.454,
+                157.843,
+                158.513,
+                160.111
+              ],
+              "p50": 143.02,
+              "p95": 295.375
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6932122784262862,
+          "supported_recall": 0.6148477643991104
+        },
+        "output_sha256": {
+          "new": "f5f9f454554ccb0c687f667b651723548178f8ec272e55a878bac892c5e9a695",
+          "original": "f5f9f454554ccb0c687f667b651723548178f8ec272e55a878bac892c5e9a695",
+          "release": "f30365e07798ddf4eb970ccd3775be8775b0f6d7f380b0bbb3c11a640a271bd7"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 156.524,
+              "means": [
+                155.747,
+                166.882,
+                156.524
+              ],
+              "p50": 140.333,
+              "p95": 288.792
+            },
+            "warm": {
+              "mean": 160.804,
+              "means": [
+                160.804,
+                161.01,
+                154.759
+              ],
+              "p50": 143.667,
+              "p95": 294.916
+            }
+          },
+          "annotated_bytes": 204523,
+          "annotations": 13039,
+          "covered_bytes": 115567,
+          "exact": 8005,
+          "exact_by_label": {
+            "credit_card": 436,
+            "date_time": 3601,
+            "email": 1048,
+            "ip_address": 955,
+            "location": 1,
+            "person": 165,
+            "phone": 678,
+            "us_ssn": 1121
+          },
+          "f1": 0.6965715280194918,
+          "full": 8079,
+          "location": {
+            "annotated_bytes": 49021,
+            "annotations": 1761,
+            "covered_bytes": 4363,
+            "exact": 1,
+            "f1": 0.001087547580206634,
+            "full": 54,
+            "precision": 0.01282051282051282,
+            "predictions": 78,
+            "recall": 0.0005678591709256105
+          },
+          "outside_bytes": 16535,
+          "precision": 0.8049270990447461,
+          "predictions": 9945,
+          "recall": 0.6139274484239589,
+          "redact_us": {
+            "cold": {
+              "mean": 158.229,
+              "means": [
+                147.704,
+                156.844,
+                162.824,
+                170.888,
+                158.121,
+                158.338
+              ],
+              "p50": 143.103,
+              "p95": 288.125
+            },
+            "warm": {
+              "mean": 155.524,
+              "means": [
+                150.907,
+                155.459,
+                154.111,
+                157.801,
+                156.725,
+                155.588
+              ],
+              "p50": 140.355,
+              "p95": 284.812
+            }
+          },
+          "supported_annotations": 13039,
+          "supported_f1": 0.6965715280194918,
+          "supported_recall": 0.6139274484239589
+        }
+      },
+      "nemotron_pii_test_subset_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 29,
+            "documents": 500,
+            "gained_bytes": 382,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 29,
+            "range_changes": 28,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 349.936,
+              "means": [
+                353.088,
+                349.936,
+                348.675
+              ],
+              "p50": 300.584,
+              "p95": 752.875
+            },
+            "warm": {
+              "mean": 342.062,
+              "means": [
+                346.326,
+                342.062,
+                341.094
+              ],
+              "p50": 295.125,
+              "p95": 748.917
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 24843,
+          "exact": 1200,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 36,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.42290748898678415,
+          "full": 1333,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 339,
+            "exact": 36,
+            "f1": 0.16326530612244897,
+            "full": 37,
+            "precision": 0.972972972972973,
+            "predictions": 37,
+            "recall": 0.0891089108910891
+          },
+          "outside_bytes": 484,
+          "precision": 0.7551919446192574,
+          "predictions": 1589,
+          "recall": 0.2936857562408223,
+          "redact_us": {
+            "cold": {
+              "mean": 350.775,
+              "means": [
+                369.82,
+                349.207,
+                352.343,
+                354.195,
+                348.194,
+                347.977
+              ],
+              "p50": 302.375,
+              "p95": 754.688
+            },
+            "warm": {
+              "mean": 347.763,
+              "means": [
+                365.977,
+                345.685,
+                349.771,
+                345.407,
+                346.689,
+                348.838
+              ],
+              "p50": 296.958,
+              "p95": 743.583
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5576208178438662,
+          "supported_recall": 0.4419889502762431
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 359.66,
+              "means": [
+                363.163,
+                359.66,
+                359.09
+              ],
+              "p50": 307.333,
+              "p95": 781.125
+            },
+            "warm": {
+              "mean": 355.822,
+              "means": [
+                376.828,
+                355.822,
+                351.451
+              ],
+              "p50": 308.584,
+              "p95": 762.25
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 24843,
+          "exact": 1200,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 36,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 64,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.42290748898678415,
+          "full": 1333,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 339,
+            "exact": 36,
+            "f1": 0.16326530612244897,
+            "full": 37,
+            "precision": 0.972972972972973,
+            "predictions": 37,
+            "recall": 0.0891089108910891
+          },
+          "outside_bytes": 484,
+          "precision": 0.7551919446192574,
+          "predictions": 1589,
+          "recall": 0.2936857562408223,
+          "redact_us": {
+            "cold": {
+              "mean": 362.453,
+              "means": [
+                350.277,
+                359.046,
+                394.372,
+                361.615,
+                363.29,
+                366.989
+              ],
+              "p50": 308.77,
+              "p95": 772.25
+            },
+            "warm": {
+              "mean": 358.857,
+              "means": [
+                344.258,
+                352.755,
+                391.457,
+                356.083,
+                400.284,
+                361.632
+              ],
+              "p50": 309.958,
+              "p95": 767.5
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5576208178438662,
+          "supported_recall": 0.4419889502762431
+        },
+        "output_sha256": {
+          "new": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "original": "155257e9bdbda4913cc538313c8786390b13084d966340d1b177f7cdcd856da2",
+          "release": "991129280b43c6a10d8611acb9502d464a981fcd514ac797e2d6b79b89bb1ebc"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 350.91,
+              "means": [
+                350.91,
+                385.813,
+                350.436
+              ],
+              "p50": 300.417,
+              "p95": 778.333
+            },
+            "warm": {
+              "mean": 344.31,
+              "means": [
+                344.31,
+                378.964,
+                339.606
+              ],
+              "p50": 295.125,
+              "p95": 750.833
+            }
+          },
+          "annotated_bytes": 56094,
+          "annotations": 4086,
+          "covered_bytes": 24461,
+          "exact": 1161,
+          "exact_by_label": {
+            "credit_card": 9,
+            "date_time": 515,
+            "email": 172,
+            "ip_address": 28,
+            "location": 1,
+            "organization": 13,
+            "person": 12,
+            "phone": 131,
+            "street_address": 60,
+            "url": 164,
+            "us_ssn": 56
+          },
+          "f1": 0.4122137404580153,
+          "full": 1293,
+          "location": {
+            "annotated_bytes": 3616,
+            "annotations": 404,
+            "covered_bytes": 35,
+            "exact": 1,
+            "f1": 0.0049261083743842365,
+            "full": 4,
+            "precision": 0.5,
+            "predictions": 2,
+            "recall": 0.0024752475247524753
+          },
+          "outside_bytes": 484,
+          "precision": 0.7504848093083387,
+          "predictions": 1547,
+          "recall": 0.2841409691629956,
+          "redact_us": {
+            "cold": {
+              "mean": 351.362,
+              "means": [
+                339.076,
+                350.123,
+                342.663,
+                392.627,
+                352.601,
+                356.264
+              ],
+              "p50": 300.354,
+              "p95": 777.333
+            },
+            "warm": {
+              "mean": 346.988,
+              "means": [
+                335.942,
+                347.594,
+                339.257,
+                381.15,
+                346.383,
+                349.794
+              ],
+              "p50": 294.812,
+              "p95": 749.438
+            }
+          },
+          "supported_annotations": 2715,
+          "supported_f1": 0.5448146410136087,
+          "supported_recall": 0.4276243093922652
+        }
+      },
+      "synth_dataset_v2_all": {
+        "changes_from": {
+          "original": {
+            "added_outside": 0,
+            "changed_documents": 0,
+            "documents": 1500,
+            "gained_bytes": 0,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 0,
+            "range_changes": 0,
+            "removed_outside": 0
+          },
+          "release": {
+            "added_outside": 0,
+            "changed_documents": 6,
+            "documents": 1500,
+            "gained_bytes": 154,
+            "lost_bytes": 0,
+            "lost_exact": 0,
+            "prediction_changes": 6,
+            "range_changes": 6,
+            "removed_outside": 0
+          }
+        },
+        "new": {
+          "analyze_us": {
+            "cold": {
+              "mean": 71.588,
+              "means": [
+                71.588,
+                70.886,
+                71.907
+              ],
+              "p50": 60.917,
+              "p95": 135.041
+            },
+            "warm": {
+              "mean": 70.594,
+              "means": [
+                70.594,
+                70.432,
+                70.694
+              ],
+              "p50": 59.875,
+              "p95": 134.083
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 19005,
+          "exact": 1324,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 158,
+            "person": 393,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139578019939718,
+          "full": 1376,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1374,
+            "exact": 158,
+            "f1": 0.5392491467576792,
+            "full": 158,
+            "precision": 0.9028571428571428,
+            "predictions": 175,
+            "recall": 0.3844282238442822
+          },
+          "outside_bytes": 15,
+          "precision": 0.9131034482758621,
+          "predictions": 1450,
+          "recall": 0.46245197345441846,
+          "redact_us": {
+            "cold": {
+              "mean": 72.343,
+              "means": [
+                82.91,
+                72.04,
+                72.303,
+                71.884,
+                72.384,
+                72.861
+              ],
+              "p50": 62.229,
+              "p95": 135.854
+            },
+            "warm": {
+              "mean": 71.058,
+              "means": [
+                80.684,
+                70.237,
+                70.958,
+                70.68,
+                71.159,
+                71.582
+              ],
+              "p50": 60.584,
+              "p95": 135.209
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393046837276678,
+          "supported_recall": 0.4918276374442793
+        },
+        "original": {
+          "analyze_us": {
+            "cold": {
+              "mean": 74.376,
+              "means": [
+                75.068,
+                74.376,
+                73.767
+              ],
+              "p50": 63.709,
+              "p95": 137.417
+            },
+            "warm": {
+              "mean": 73.401,
+              "means": [
+                73.401,
+                73.567,
+                72.498
+              ],
+              "p50": 62.292,
+              "p95": 139.333
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 19005,
+          "exact": 1324,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 158,
+            "person": 393,
+            "phone": 89,
+            "street_address": 334,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139578019939718,
+          "full": 1376,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1374,
+            "exact": 158,
+            "f1": 0.5392491467576792,
+            "full": 158,
+            "precision": 0.9028571428571428,
+            "predictions": 175,
+            "recall": 0.3844282238442822
+          },
+          "outside_bytes": 15,
+          "precision": 0.9131034482758621,
+          "predictions": 1450,
+          "recall": 0.46245197345441846,
+          "redact_us": {
+            "cold": {
+              "mean": 76.404,
+              "means": [
+                72.162,
+                74.41,
+                88.872,
+                75.958,
+                83.553,
+                76.85
+              ],
+              "p50": 65.709,
+              "p95": 142.791
+            },
+            "warm": {
+              "mean": 73.736,
+              "means": [
+                71.049,
+                72.89,
+                73.499,
+                73.973,
+                75.276,
+                75.57
+              ],
+              "p50": 63.709,
+              "p95": 140.291
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393046837276678,
+          "supported_recall": 0.4918276374442793
+        },
+        "output_sha256": {
+          "new": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "original": "4883742ec63acd7f24393d1eddfb2a0046f6fd18ad30d94ddaef0a70c9ecbe5f",
+          "release": "f5bf24c090c19ce4f56ca009c7624a7a6adb1b0246e303f96cee66a6915a331b"
+        },
+        "release": {
+          "analyze_us": {
+            "cold": {
+              "mean": 72.436,
+              "means": [
+                72.193,
+                72.436,
+                72.653
+              ],
+              "p50": 63.0,
+              "p95": 136.125
+            },
+            "warm": {
+              "mean": 71.623,
+              "means": [
+                71.623,
+                85.006,
+                71.272
+              ],
+              "p50": 62.25,
+              "p95": 134.75
+            }
+          },
+          "annotated_bytes": 39531,
+          "annotations": 2863,
+          "covered_bytes": 18851,
+          "exact": 1320,
+          "exact_by_label": {
+            "credit_card": 136,
+            "date_time": 48,
+            "domain": 7,
+            "email": 49,
+            "iban": 21,
+            "ip_address": 14,
+            "location": 156,
+            "person": 393,
+            "phone": 89,
+            "street_address": 332,
+            "title": 59,
+            "us_ssn": 16
+          },
+          "f1": 0.6139534883720931,
+          "full": 1372,
+          "location": {
+            "annotated_bytes": 3675,
+            "annotations": 411,
+            "covered_bytes": 1358,
+            "exact": 156,
+            "f1": 0.5379310344827586,
+            "full": 156,
+            "precision": 0.9230769230769231,
+            "predictions": 169,
+            "recall": 0.3795620437956204
+          },
+          "outside_bytes": 15,
+          "precision": 0.918580375782881,
+          "predictions": 1437,
+          "recall": 0.46105483758295496,
+          "redact_us": {
+            "cold": {
+              "mean": 73.22,
+              "means": [
+                70.964,
+                74.197,
+                72.034,
+                72.766,
+                73.673,
+                74.365
+              ],
+              "p50": 63.522,
+              "p95": 135.645
+            },
+            "warm": {
+              "mean": 72.75,
+              "means": [
+                71.242,
+                72.809,
+                70.431,
+                81.914,
+                73.075,
+                72.69
+              ],
+              "p50": 63.042,
+              "p95": 136.604
+            }
+          },
+          "supported_annotations": 2692,
+          "supported_f1": 0.6393799951562121,
+          "supported_recall": 0.4903417533432392
+        }
+      }
+    }
+  },
+  "revisions": {
+    "new": "e8b77f189954061d3a4a8d9e9505b9509ee80cbe",
+    "original": "bc98e560c455aaa167bde0ff1834e238f95ab2e7",
+    "release": "15c957f100e2fecc301a6ce831875f6531f82e24"
+  }
+}

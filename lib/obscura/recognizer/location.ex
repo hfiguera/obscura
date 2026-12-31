@@ -14,6 +14,7 @@ defmodule Obscura.Recognizer.Location do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
+  alias Obscura.Recognizer.Postal.Components
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
@@ -43,39 +44,58 @@ defmodule Obscura.Recognizer.Location do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :location) do
-      analyze_with_records(text, opts, Postal.inline_records(text))
+      analyze_with_records(text, opts, Postal.records(text, opts))
     else
       []
     end
   end
 
   @doc false
-  def analyze_with_records(text, opts, records) do
-    # Case-insensitive layouts require a newline or comma. Free-form
-    # postal records have no common literal and always run.
-    multiline? = String.contains?(text, "\n")
-    comma? = String.contains?(text, ",")
+  def analyze_with_records(text, opts, postal) do
+    existing = detect(text, opts, postal)
+    extra = Components.fill_gaps(postal.places, existing)
+    existing ++ Enum.map(extra, &result(text, &1, :postal_locality, opts))
+  end
 
-    Cues.run(__MODULE__, text, [
-      {multiline?, fn -> capture_results(text, @billing_address, :address_city, opts) end},
-      {true, fn -> postal_results(text, opts, records) end},
-      {"returned to",
-       fn -> capture_results(text, @travel_destination, :travel_destination, opts) end},
-      {comma?, fn -> capture_results(text, @lives_at_city, :lives_at_city, opts) end},
-      {multiline?, fn -> prefixed_contact_block_results(text, opts) end},
-      {multiline?, fn -> postal_block_results(text, opts) end},
-      {"Where:", fn -> capture_results(text, @where_location, :where_location, opts) end},
-      {"year in", fn -> capture_results(text, @year_in_location, :year_in_location, opts) end},
-      {"government",
-       fn -> capture_results(text, @national_government, :national_government, opts) end},
-      {"grew up in", fn -> capture_results(text, @grew_up_in, :grew_up_in, opts) end},
-      {"arrived at", fn -> arrived_at_from_results(text, opts) end},
-      {"is moving", fn -> capture_results(text, @moving_country, :moving_country, opts) end},
-      {comma?, fn -> capture_results(text, @company_in_location, :company_in_location, opts) end},
-      {"University of", fn -> capture_results(text, @university_of, :university_of, opts) end},
-      {multiline?, fn -> standalone_postal_block_results(text, opts) end},
-      {"We moved here from", fn -> capture_results(text, @moved_from, :moved_from, opts) end}
-    ])
+  @postal_rules [
+    {"billing address:", :billing},
+    {:locality, :locality},
+    {"returned to", :travel},
+    {"lives at", :lives},
+    {:block, :block},
+    {"where:", :where},
+    {"year in", :year},
+    {"government", :government},
+    {"grew up in", :grew_up},
+    {"arrived at", :arrived},
+    {"is moving", :moving},
+    {:comma, :company},
+    {"university of", :university},
+    {:block, :standalone},
+    {"we moved here from", :moved}
+  ]
+
+  @doc false
+  def postal_rules, do: @postal_rules
+
+  defp detect(text, opts, postal) do
+    Cues.run(postal.cues, @postal_rules, fn
+      :billing -> capture_results(text, @billing_address, :address_city, opts)
+      :locality -> postal_results(text, opts, postal.inline)
+      :travel -> capture_results(text, @travel_destination, :travel_destination, opts)
+      :lives -> capture_results(text, @lives_at_city, :lives_at_city, opts)
+      :block -> prefixed_contact_block_results(text, opts) ++ postal_block_results(text, opts)
+      :where -> capture_results(text, @where_location, :where_location, opts)
+      :year -> capture_results(text, @year_in_location, :year_in_location, opts)
+      :government -> capture_results(text, @national_government, :national_government, opts)
+      :grew_up -> capture_results(text, @grew_up_in, :grew_up_in, opts)
+      :arrived -> arrived_at_from_results(text, opts)
+      :moving -> capture_results(text, @moving_country, :moving_country, opts)
+      :company -> capture_results(text, @company_in_location, :company_in_location, opts)
+      :university -> capture_results(text, @university_of, :university_of, opts)
+      :standalone -> standalone_postal_block_results(text, opts)
+      :moved -> capture_results(text, @moved_from, :moved_from, opts)
+    end)
   end
 
   defp postal_results(text, opts, records) do
@@ -145,6 +165,8 @@ defmodule Obscura.Recognizer.Location do
   end
 
   defp build_result(text, {start, byte_length}, pattern, opts) do
+    context = if pattern == :postal_locality, do: :postal, else: :generated_presidio_research
+
     %Result{
       entity: :location,
       start: start,
@@ -155,7 +177,7 @@ defmodule Obscura.Recognizer.Location do
       text: ResultText.maybe_materialize_slice(text, start, start + byte_length, opts),
       source_entity: "LOCATION",
       recognizer: :location,
-      metadata: %{pattern: pattern, context: :generated_presidio_research}
+      metadata: %{pattern: pattern, context: context}
     }
   end
 end
