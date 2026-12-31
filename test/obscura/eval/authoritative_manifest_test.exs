@@ -229,6 +229,12 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       report_path
       |> File.read!()
       |> Jason.decode!()
+      |> put_in(["metrics", "strict"], %{
+        "precision" => 1.0,
+        "recall" => 1.0,
+        "f1" => 1.0,
+        "f2" => 1.0
+      })
       |> put_in(["metrics", "model_errors"], List.duplicate(%{"value" => "[omitted]"}, 100))
       |> put_in(
         ["metrics", "span_iou", "examples"],
@@ -253,6 +259,9 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     refute Map.has_key?(promoted, "internal_experiment_state")
     refute Map.has_key?(promoted["metrics"], "model_errors")
     assert promoted["metrics"]["f1"] == 1.0
+    assert promoted["metrics"]["strict"] == report["metrics"]["strict"]
+    assert entry["metrics"]["strict"] == report["metrics"]["strict"]
+    assert hd(entry["repetitions"]["runs"])["metrics"]["strict"] == report["metrics"]["strict"]
     assert get_in(entry, ["repetitions", "runs", Access.at(0), "json_sha256"]) == source_hash
 
     repetition_iou =

@@ -132,6 +132,6 @@ defmodule Obscura.Eval.Metrics.SpanMatching do
       wrong_entity_type: 0
     }
 
-    Map.merge(counts, Statistics.ratios(counts))
+    Statistics.exact_metrics(counts)
   end
 end

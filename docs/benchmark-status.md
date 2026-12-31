@@ -9,6 +9,12 @@ The source of truth for current product evidence is
 `eval/authoritative/manifest.json`. Reports under ignored `eval/reports/` are
 historical or working artifacts unless the manifest promotes them.
 
+The table below uses the original compatibility scores. These count wrong
+labels and offset mismatches separately from false positives and false
+negatives. New evaluation reports also show
+[strict exact-match scores](https://github.com/hfiguera/obscura/blob/main/docs/evaluation-tooling.md#strict-and-compatibility-scores)
+under `metrics.strict`. Compare like scores across runs.
+
 The current matrix was generated on an Apple M4 Max with 128 GiB memory and
 macOS 26.5.2 under `presidio_obscura_common_v1`. Every row uses the same
 ordered sample IDs, dataset bytes, eight-entity policy, mapping policy, UTF-8

@@ -121,7 +121,11 @@ defmodule Obscura.Eval.Report do
 
     ## Metrics
 
-    ### Exact Span Metrics
+    #{strict_markdown(Map.get(metrics, :strict))}
+
+    ### Compatibility Metrics
+
+    Wrong labels and offset mismatches are counted separately from false positives and false negatives.
 
     | Metric | Value |
     | --- | ---: |
@@ -161,6 +165,29 @@ defmodule Obscura.Eval.Report do
     ## Limitations
 
     #{limitation_lines(report.limitations)}
+    """
+  end
+
+  @doc false
+  def strict_markdown(nil), do: ""
+
+  def strict_markdown(scores) do
+    strict = stringify(scores)
+
+    """
+    ### Strict Exact Match
+
+    Each prediction must match one supported annotation on entity type and both byte offsets.
+
+    | Metric | Value |
+    | --- | ---: |
+    | Strict precision | #{format_metric(strict["precision"])} |
+    | Strict recall | #{format_metric(strict["recall"])} |
+    | Strict F1 | #{format_metric(strict["f1"])} |
+    | Strict F2 | #{format_metric(strict["f2"])} |
+    | Strict true positives | #{strict["true_positives"]} |
+    | Strict false positives | #{strict["false_positives"]} |
+    | Strict false negatives | #{strict["false_negatives"]} |
     """
   end
 
@@ -426,6 +453,8 @@ defmodule Obscura.Eval.Report do
     """
     ### Worst Per-Template Metrics
 
+    Ranked by compatibility scores. Strict scores for each template are in the JSON report.
+
     | Template | Samples | Precision | Recall | F1 | F2 | TP | FP | FN |
     | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
     #{rows}
@@ -439,6 +468,8 @@ defmodule Obscura.Eval.Report do
     """
     ### Policy Sweep
 
+    Selection and deltas use compatibility scores.
+
     Selection objective: #{Map.get(sweep, :selection_objective, :global_f1_under_fp_cap)}.
 
     Best row: #{Map.get(best, :policy_name)}, F1 #{format_metric(Map.get(best, :f1))}, recall #{format_metric(Map.get(best, :recall))}, precision #{format_metric(Map.get(best, :precision))}.
@@ -450,6 +481,8 @@ defmodule Obscura.Eval.Report do
   defp threshold_sweep_markdown(%{rows: rows, best: best}) when is_list(rows) do
     """
     ### Threshold Sweep
+
+    Selection uses compatibility scores.
 
     Best row: threshold #{format_metric(Map.get(best, :score_threshold))}, F1 #{format_metric(Map.get(best, :f1))}, recall #{format_metric(Map.get(best, :recall))}, precision #{format_metric(Map.get(best, :precision))}.
 

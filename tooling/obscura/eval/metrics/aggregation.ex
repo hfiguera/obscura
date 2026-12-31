@@ -55,7 +55,7 @@ defmodule Obscura.Eval.Metrics.Aggregation do
       end)
 
     counts
-    |> Map.merge(Statistics.ratios(counts))
+    |> Statistics.exact_metrics()
     |> Map.put(:span_iou, aggregate_span_iou(scores))
     |> Map.put(:span_normalization, aggregate_span_normalization(scores))
     |> Map.put(:per_entity, aggregate_per_entity(scores))
@@ -121,7 +121,7 @@ defmodule Obscura.Eval.Metrics.Aggregation do
           }
         end)
 
-      {entity, Map.merge(counts, Statistics.ratios(counts))}
+      {entity, Statistics.exact_metrics(counts)}
     end)
   end
 

@@ -13,6 +13,10 @@ defmodule Obscura.Eval.Metrics do
 
   @doc """
   Scores expected spans against predicted spans for a profile.
+
+  The top-level ratios retain compatibility scoring. The `:strict` map
+  requires one-to-one matches on entity and both byte offsets, counting
+  every prediction and every supported expected span.
   """
   @spec score([map()], [map()], atom(), keyword()) :: map()
   def score(expected, predicted, profile, opts \\ [])
@@ -41,7 +45,7 @@ defmodule Obscura.Eval.Metrics do
     }
 
     counts
-    |> Map.merge(Statistics.ratios(counts))
+    |> Statistics.exact_metrics()
     |> Map.put(:span_iou, Overlap.score_iou(supported_expected, predicted, opts))
     |> Map.put(
       :span_normalization,
@@ -105,6 +109,8 @@ defmodule Obscura.Eval.Metrics do
 
   @doc """
   Scores runner result maps that include `:expected`, `:predicted`, and `:latency_ms`.
+
+  Overall, per-entity and per-template scores use pooled counts.
   """
   @spec score_results([map()], atom(), keyword()) :: map()
   def score_results(results, profile, opts \\ []) when is_list(results) and is_atom(profile) do
@@ -159,7 +165,7 @@ defmodule Obscura.Eval.Metrics do
   end
 
   @doc """
-  Returns precision, recall, F1, and F2 for count maps.
+  Returns compatibility precision, recall, F1, and F2 for count maps.
   """
   @spec ratios(map()) :: map()
   defdelegate ratios(counts), to: Statistics

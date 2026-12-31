@@ -25,8 +25,8 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     write_jsonl(predictions_path, rows)
     write_reference(reference_path, selection, predictions_path)
 
-    assert {:ok, report} =
-             ComparisonProtocol.score_external(selection_path, predictions_path,
+    assert {:ok, %{report: report, markdown: markdown}} =
+             ComparisonProtocol.write_external_report(selection_path, predictions_path, root,
                reference_report: reference_path,
                run_id: "comparison-test"
              )
@@ -36,6 +36,10 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     assert report["metrics"]["true_positives"] == 0
     assert report["metrics"]["false_positives"] == 0
     assert report["metrics"]["false_negatives"] > 0
+    assert report["metrics"]["strict"]["false_negatives"] == report["metrics"]["false_negatives"]
+    assert report["metrics"]["strict"]["f1"] == 0.0
+    assert File.read!(markdown) =~ "| Strict precision | n/a |"
+    assert File.read!(markdown) =~ "| Strict F1 | 0.0000 |"
     assert report["metrics"]["span_iou"]["iou_threshold"] == 0.9
     assert report["dataset"]["sample_count"] == 648
   end
