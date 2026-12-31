@@ -9,9 +9,9 @@ defmodule Obscura.Analyzer.Engine do
   alias Obscura.Analyzer.Result
   alias Obscura.Conflict
   alias Obscura.Context
-  alias Obscura.Eval.Offset
   alias Obscura.Input
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.Internal.Offset
   alias Obscura.Internal.ResultText
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.NLP.Engine, as: NLPEngine

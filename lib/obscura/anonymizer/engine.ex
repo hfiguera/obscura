@@ -11,9 +11,9 @@ defmodule Obscura.Anonymizer.Engine do
   alias Obscura.Anonymizer.Privacy
   alias Obscura.Anonymizer.Result
   alias Obscura.Conflict
-  alias Obscura.Eval.Offset
   alias Obscura.Input
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.Internal.Offset
   alias Obscura.Telemetry
   alias Obscura.Vault.Token
 

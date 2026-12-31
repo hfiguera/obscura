@@ -5,8 +5,9 @@ defmodule Obscura.CLI do
 
   alias Obscura.Anonymizer.Error, as: AnonymizerError
   alias Obscura.Diagnostic
-  alias Obscura.Eval.Profile
+  alias Obscura.Internal.Entities
   alias Obscura.Internal.Options
+  alias Obscura.Profile
   alias Obscura.Telemetry
 
   # OptionParser otherwise silently replaces repeated single-value flags.
@@ -44,7 +45,7 @@ defmodule Obscura.CLI do
   """
   @spec detect(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def detect(text, opts) when is_binary(text) and is_list(opts) do
-    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
+    profile = Keyword.get(opts, :profile, Profile.default())
     start = System.monotonic_time()
 
     analyze_opts =
@@ -70,7 +71,7 @@ defmodule Obscura.CLI do
   """
   @spec redact(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def redact(text, opts) when is_binary(text) and is_list(opts) do
-    profile = Keyword.get(opts, :profile, Obscura.Profile.default())
+    profile = Keyword.get(opts, :profile, Profile.default())
     start = System.monotonic_time()
 
     redact_opts =
@@ -114,12 +115,14 @@ defmodule Obscura.CLI do
   Parses a profile string for Mix tasks.
   """
   @spec profile!(String.t()) :: atom()
-  def profile!(profile) do
-    case Profile.from_string(profile) do
-      {:ok, profile} -> profile
-      {:error, {:unknown_profile, _other}} -> Mix.raise("Unknown profile.")
+  def profile!(profile) when is_binary(profile) do
+    case Profile.normalize(profile) do
+      {:ok, %{requested: requested}} -> requested
+      {:error, _diagnostic} -> Mix.raise("Unknown profile.")
     end
   end
+
+  def profile!(_profile), do: Mix.raise("Unknown profile.")
 
   @doc """
   Builds analyzer options from CLI flags.
@@ -128,7 +131,7 @@ defmodule Obscura.CLI do
   def analyzer_opts(opts, profile) do
     [
       profile: profile,
-      entities: Keyword.get(opts, :entities, Profile.supported_entities(profile)),
+      entities: Keyword.get(opts, :entities, Entities.supported(profile)),
       recognizer_timeout: Keyword.get(opts, :timeout, 5_000),
       telemetry: Keyword.get(opts, :telemetry, true)
     ]

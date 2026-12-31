@@ -5,7 +5,7 @@ defmodule Obscura.Recognizer.Pattern do
 
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
-  alias Obscura.Eval.Offset
+  alias Obscura.Internal.Offset
   alias Obscura.Internal.ResultText
 
   @type validation_fun :: (String.t() -> :ok | {:ok, map()} | {:error, term()})
