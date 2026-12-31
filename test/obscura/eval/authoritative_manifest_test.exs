@@ -39,6 +39,34 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     }
   end
 
+  test "verification resolves the promoted pair relative to its manifest and detects changes",
+       context do
+    source = write_report(context, "deterministic_plus", "Obscura.Deterministic")
+
+    assert {:ok, entry} =
+             AuthoritativeManifest.promote(source,
+               stable_profile: :fast,
+               command: "mix obscura.eval --profile fast",
+               manifest_path: context.manifest_path,
+               reports_dir: context.reports_dir
+             )
+
+    for kind <- ["json", "markdown"] do
+      relative = entry["files"][kind]
+      assert Path.type(relative) == :relative
+      path = Path.expand(relative, context.root)
+      original = File.read!(path)
+      File.write!(path, original <> "changed")
+
+      assert {:error, {:report_hash_mismatch, ^path}} =
+               AuthoritativeManifest.verify(context.manifest_path)
+
+      File.write!(path, original)
+    end
+
+    assert :ok = AuthoritativeManifest.verify(context.manifest_path)
+  end
+
   test "project authoritative manifest starts valid" do
     assert {:ok, %{"schema_version" => 1}} = AuthoritativeManifest.load()
     assert :ok = AuthoritativeManifest.verify()

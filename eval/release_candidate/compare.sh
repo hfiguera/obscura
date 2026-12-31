@@ -22,8 +22,7 @@ checkout() {
     cd "$tag"
     export OBSCURA_COMPATIBILITY_RUNTIME=1
     # v0.2.0 predates these evaluation modules and the public match_spans helper.
-    extra=(-r "$root/tooling/obscura/eval/metrics.ex" -r "$root/tooling/obscura/eval/redaction_coverage.ex"
-           -r "$root/tooling/obscura/eval/detection_error_analysis.ex")
+    extra=(-r "$root/eval/load_comparison.exs")
   else
     cd "$main"
   fi

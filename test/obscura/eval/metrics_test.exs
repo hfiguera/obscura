@@ -3,6 +3,35 @@ defmodule Obscura.Eval.MetricsTest do
 
   alias Obscura.Eval.Metrics
 
+  test "interleaved templates preserve matching, stage latency and aggregate totals" do
+    span = %{entity: :email, byte_start: 0, byte_end: 5}
+    hit = %{sample: %{template_id: :a}, expected: [span], predicted: [span], latency_ms: 2.0}
+    miss = %{sample: %{template_id: :b}, expected: [span], predicted: [], latency_ms: 8.0}
+    shifted = %{hit | predicted: [%{span | byte_end: 4}], latency_ms: 4.0}
+
+    rows = [
+      Map.put(hit, :stage_latency_ms, %{detect: 1.0}),
+      miss,
+      shifted,
+      Map.delete(hit, :sample)
+    ]
+
+    report = Metrics.score_results(rows, :fast, iou_threshold: 0.75)
+
+    assert report.total_samples == 4
+    assert report.true_positives == 2
+    assert report.offset_mismatches == 1
+    assert report.per_template.a.sample_count == 2
+    assert report.per_template.a.span_iou.true_positives == 2
+    assert report.per_template.a.latency.mean_ms == 3.0
+    assert report.per_template.a.stage_latency.detect.mean_ms == 1.0
+    assert report.per_template.b.false_negatives == 1
+    assert report.per_template.b.stage_latency == %{}
+    assert report.per_template.unknown.true_positives == 1
+    refute Map.has_key?(report.per_template.a, :examples)
+    assert Metrics.score_results([], :fast).per_template == %{}
+  end
+
   test "calculates precision, recall, F1, and F2" do
     expected = [
       %{entity: :email, byte_start: 0, byte_end: 5},

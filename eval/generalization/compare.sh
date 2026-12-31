@@ -20,8 +20,7 @@ checkout() {
   if [[ $1 == tag ]]; then
     cd "$tag"
     export OBSCURA_COMPATIBILITY_RUNTIME=1
-    extra=(-r "$root/tooling/obscura/eval/metrics.ex" -r "$root/tooling/obscura/eval/redaction_coverage.ex"
-           -r "$root/tooling/obscura/eval/detection_error_analysis.ex")
+    extra=(-r "$root/eval/load_comparison.exs")
   else
     cd "$main"
   fi

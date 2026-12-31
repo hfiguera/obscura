@@ -170,6 +170,9 @@ state in evidence. Do not commit model weights or caches.
 
 ## Fixtures, Datasets, And Evaluation
 
+See [working on evaluation code](docs/evaluation-tooling.md) for the
+benchmark runner, scoring and report promotion modules and their local checks.
+
 Deterministic fixtures under `fixtures/` are repository contracts. Benchmark
 snapshots under `eval/datasets/` are intentionally excluded from the Hex
 package. Never replace pinned data silently or commit external data without
