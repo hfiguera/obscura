@@ -25,30 +25,42 @@ defmodule Obscura.Recognizer.IPAddress do
 
   @impl true
   def analyze(text, opts) do
-    explain? = Keyword.get(opts, :explain, false)
+    v4 = if three_dots?(text), do: scan(text, @ipv4, :ipv4, opts), else: []
 
-    Pattern.scan(text, @ipv4,
+    # Even compressed IPv6 has a pair of colons separated by 0..4 hex
+    # digits. Leave validation of the whole candidate to :inet.
+    if Regex.match?(~r/:[0-9A-Fa-f]{0,4}:/, text) do
+      v4 ++ scan(text, @ipv6, :ipv6, opts)
+    else
+      v4
+    end
+  end
+
+  defp three_dots?(text) do
+    with {first, _} <- :binary.match(text, "."),
+         {second, _} <- next_dot(text, first) do
+      next_dot(text, second) != :nomatch
+    else
+      :nomatch -> false
+    end
+  end
+
+  defp next_dot(text, index) do
+    :binary.match(text, ".", scope: {index + 1, byte_size(text) - index - 1})
+  end
+
+  defp scan(text, regex, pattern, opts) do
+    Pattern.scan(text, regex,
       entity: :ip_address,
       source_entity: "IP_ADDRESS",
       recognizer: :ip_address,
-      pattern: :ipv4,
+      pattern: pattern,
       score: 0.8,
-      explain: explain?,
+      explain: Keyword.get(opts, :explain, false),
       include_text: Keyword.get(opts, :include_text, true),
       allow_list: Keyword.get(opts, :allow_list),
       validate: &validate/1
-    ) ++
-      Pattern.scan(text, @ipv6,
-        entity: :ip_address,
-        source_entity: "IP_ADDRESS",
-        recognizer: :ip_address,
-        pattern: :ipv6,
-        score: 0.8,
-        explain: explain?,
-        include_text: Keyword.get(opts, :include_text, true),
-        allow_list: Keyword.get(opts, :allow_list),
-        validate: &validate/1
-      )
+    )
   end
 
   defp validate(value) do

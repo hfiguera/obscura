@@ -10,6 +10,9 @@ numbers, invalid checksums and security codes in the frozen datasets.
 See the [IBAN comparison](iban/README.md) for registry verification,
 country coverage and per-profile regressions against the previous detector.
 
+The [shared scanning comparison](shared_scanning/README.md) measures Fast and
+Efficient on four datasets with all 14 supported entities.
+
 ## Deterministic Smoke
 
 These commands need no model assets, accelerator, remote service, or network:

@@ -10,6 +10,7 @@ defmodule Obscura.Recognizer.Address do
 
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
@@ -61,26 +62,34 @@ defmodule Obscura.Recognizer.Address do
   end
 
   defp address_fields(text, opts) do
-    billing_spans(text, opts) ++
-      billing_address_with_spans(text, opts) ++
-      inline_spans(text, opts) ++
-      lives_on_street_spans(text, opts) ++
-      lives_at_address_spans(text, opts) ++
-      zip_context_spans(text, opts) ++
-      labeled_spans(text, opts) ++
-      prefixed_contact_block_spans(text, opts) ++
-      postal_block_spans(text, opts) ++
-      two_address_spans(text, opts) ++
-      capture_spans(text, @promised_address, :promised_address, opts) ++
-      capture_spans(text, @please_return, :please_return, opts) ++
-      capture_spans(text, @bus_station_on, :bus_station_on, opts) ++
-      lived_address_spans(text, opts) ++
-      capture_spans(text, @address_question, :address_question, opts) ++
-      restaurant_at_spans(text, opts) ++
-      capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) ++
-      standalone_postal_block_spans(text, opts) ++
-      capture_spans(text, @change_address_to, :change_address_to, opts) ++
-      contact_block_spans(text, opts)
+    # The /iu rules also match long s. Fold only the search copy, since
+    # its byte offsets can differ from those of the original document.
+    multiline? = String.contains?(text, "\n")
+    folded = text |> String.downcase(:ascii) |> String.replace("ſ", "s")
+
+    Cues.run(__MODULE__, folded, [
+      {"billing", fn -> billing_spans(text, opts) end},
+      {"billing", fn -> billing_address_with_spans(text, opts) end},
+      {true, fn -> inline_spans(text, opts) end},
+      {"lives", fn -> lives_on_street_spans(text, opts) end},
+      {"lives", fn -> lives_at_address_spans(text, opts) end},
+      {"zip:", fn -> zip_context_spans(text, opts) end},
+      {"address", fn -> labeled_spans(text, opts) end},
+      {multiline?, fn -> prefixed_contact_block_spans(text, opts) end},
+      {multiline?, fn -> postal_block_spans(text, opts) end},
+      {"address", fn -> two_address_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @promised_address, :promised_address, opts) end},
+      {"please return", fn -> capture_spans(text, @please_return, :please_return, opts) end},
+      {"bus station", fn -> capture_spans(text, @bus_station_on, :bus_station_on, opts) end},
+      {"lived", fn -> lived_address_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @address_question, :address_question, opts) end},
+      {"restaurant", fn -> restaurant_at_spans(text, opts) end},
+      {"restaurant",
+       fn -> capture_spans(text, @restaurant_located_at, :restaurant_located_at, opts) end},
+      {multiline?, fn -> standalone_postal_block_spans(text, opts) end},
+      {"address", fn -> capture_spans(text, @change_address_to, :change_address_to, opts) end},
+      {multiline?, fn -> contact_block_spans(text, opts) end}
+    ])
   end
 
   defp billing_spans(text, opts) do
