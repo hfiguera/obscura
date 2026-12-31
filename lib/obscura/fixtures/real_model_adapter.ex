@@ -4,6 +4,7 @@ defmodule Obscura.Fixtures.RealModelAdapter do
   """
 
   alias Obscura.Eval.Offset
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER
   alias Obscura.Recognizer.NER.Serving
 
@@ -12,7 +13,7 @@ defmodule Obscura.Fixtures.RealModelAdapter do
   """
   @spec run(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def run(fixture, opts \\ []) when is_map(fixture) and is_list(opts) do
-    with {:ok, serving} <- Serving.build(opts),
+    with {:ok, serving} <- Serving.build(AdapterOptions.take(opts, :ner_build)),
          {:ok, results} <-
            Obscura.analyze(fixture.text,
              entities: fixture.entities,

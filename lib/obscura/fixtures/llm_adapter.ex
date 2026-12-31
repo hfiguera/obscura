@@ -5,7 +5,8 @@ defmodule Obscura.Fixtures.LLMAdapter do
 
   @spec run(map()) :: {:ok, map()} | {:error, term()}
   def run(fixture) when is_map(fixture) do
-    opts = Keyword.put(fixture.opts, :vault, Keyword.get(fixture.opts, :vault_backend, :memory))
+    {backend, opts} = Keyword.pop(fixture.opts, :vault_backend, :memory)
+    opts = Keyword.put(opts, :vault, backend)
 
     with {:ok, messages, vault} <- Obscura.LLM.redact_messages(fixture.messages, opts),
          {:ok, response} <- Obscura.LLM.rehydrate_response(fixture.response, vault: vault) do

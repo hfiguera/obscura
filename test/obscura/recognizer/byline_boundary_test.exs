@@ -195,7 +195,10 @@ defmodule Obscura.Recognizer.BylineBoundaryTest do
       ]
 
       assert {:ok, [%{text: "Maya Patel", byte_end: stop}]} =
-               Obscura.analyze(text, [entities: [:person], score_threshold: 0.9] ++ opts)
+               Obscura.analyze(
+                 text,
+                 [entities: [:person], score_threshold: 0.9] ++ Keyword.delete(opts, :operators)
+               )
 
       assert stop == byte_size(prefix <> name)
 

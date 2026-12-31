@@ -19,6 +19,14 @@ defmodule Obscura do
   names, dates and addresses. For broader coverage in prose,
   [choose a profile](profiles.md) and prepare its runtime once.
 
+  Pass only the options supported by each function. Unknown and duplicate
+  keys return `{:error, %Obscura.ConfigurationError{}}`. A suggested key
+  is never applied automatically.
+
+      iex> {:error, error} = Obscura.redact(%{ref: "internal"}, field_policy: %{ref: :drop})
+      iex> {error.code, error.option, error.suggestion}
+      {:unknown_option, :field_policy, :field_policies}
+
   All five functions return `{:ok, value}` or `{:error, reason}`. On error,
   stop before sending the original to a log or external service. Even a
   successful result can contain missed values. Review the
@@ -51,7 +59,7 @@ defmodule Obscura do
   * `:include_text` defaults to `true`. Set it to `false` to omit matched
     text from built-in results. Metadata can still contain personal data.
   * `:score_threshold` filters out lower scores. The default is `0.0`.
-    A negative threshold returns `{:error, :invalid_score_threshold}`.
+    Values outside 0 through 1 return `{:error, :invalid_score_threshold}`.
 
   See the [option reference](public-api-stability.md#analyze) for advanced settings.
   """
@@ -141,11 +149,13 @@ defmodule Obscura do
   def redact(input, opts \\ [])
 
   def redact(input, opts) when is_binary(input) and is_list(opts) do
-    Anonymizer.Engine.redact(
-      input,
-      RedactionOptions.analyzer(opts),
-      RedactionOptions.anonymizer(opts)
-    )
+    with :ok <- RedactionOptions.validate(opts, :text) do
+      Anonymizer.Engine.redact(
+        input,
+        RedactionOptions.analyzer(opts),
+        RedactionOptions.anonymizer(opts)
+      )
+    end
   end
 
   def redact(input, opts) when is_list(opts) do

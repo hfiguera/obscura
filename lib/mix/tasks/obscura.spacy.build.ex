@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Obscura.Spacy.Build do
   @impl true
   def run(args) do
     {opts, rest, invalid} =
-      OptionParser.parse(args, strict: [output: :string, offline: :boolean, target_dir: :string])
+      Obscura.CLI.parse(args, strict: [output: :string, offline: :boolean, target_dir: :string])
 
     if rest != [] or invalid != [], do: Mix.raise("Invalid options.")
 

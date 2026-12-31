@@ -20,7 +20,7 @@ defmodule Obscura.Recognizer.NER.Secondary do
   @impl true
   def analyze(text, opts) do
     if gated_run?(text, opts) do
-      NER.analyze(text, opts)
+      NER.analyze(text, Keyword.delete(opts, :secondary_gate))
     else
       {:ok, []}
     end
@@ -41,7 +41,8 @@ defmodule Obscura.Recognizer.NER.Secondary do
   defp run_gated_many({selected, _skipped}, texts, opts) do
     selected_texts = Enum.map(selected, fn {text, _index} -> text end)
 
-    with {:ok, selected_results} <- NER.analyze_many(selected_texts, opts) do
+    with {:ok, selected_results} <-
+           NER.analyze_many(selected_texts, Keyword.delete(opts, :secondary_gate)) do
       selected
       |> Enum.zip(selected_results)
       |> Map.new(fn {{_text, index}, results} -> {index, results} end)

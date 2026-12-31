@@ -6,6 +6,10 @@ synthetic text. Real values on a command line can end up in shell history.
 Detection, redaction and prediction export use `:fast` unless you select
 another profile with `--profile`. The default runs locally without a model.
 
+In this checkout, Mix commands reject unknown flags and repeated single-value
+flags. Supply a single input path to `obscura.detect` or `obscura.redact`.
+Explicitly repeatable flags such as `--file` in checkpoint setup remain valid.
+
 ## Detect
 
 ```sh

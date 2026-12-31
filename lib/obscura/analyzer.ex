@@ -4,7 +4,7 @@ defmodule Obscura.Analyzer do
   """
 
   alias Obscura.Analyzer.Engine
-  alias Obscura.Input
+  alias Obscura.Internal.RedactionOptions
 
   @doc """
   Analyzes text with the configured recognizer registry.
@@ -13,7 +13,7 @@ defmodule Obscura.Analyzer do
   def analyze(text, opts \\ [])
 
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    with :ok <- Input.validate_text(text) do
+    with :ok <- RedactionOptions.validate(opts, :analyze) do
       Engine.analyze(text, opts)
     end
   end
@@ -28,7 +28,7 @@ defmodule Obscura.Analyzer do
   def analyze_many(texts, opts \\ [])
 
   def analyze_many(texts, opts) when is_list(texts) and is_list(opts) do
-    with :ok <- Input.validate_texts(texts) do
+    with :ok <- RedactionOptions.validate(opts, :analyze) do
       Engine.analyze_many(texts, opts)
     end
   end

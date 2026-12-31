@@ -8,6 +8,8 @@ defmodule Obscura.NLP.Artifacts do
   and future recognizers.
   """
 
+  alias Obscura.Internal.Options
+
   @enforce_keys [:text, :tokens, :token_offsets, :normalized_tokens, :lemmas, :keywords]
   defstruct [
     :text,
@@ -105,6 +107,7 @@ defmodule Obscura.NLP.Artifacts do
           non_neg_integer()
         ]
   def surrounding_token_indexes(%__MODULE__{} = artifacts, start, end_offset, opts \\ []) do
+    Options.validate!(opts, [:prefix_count, :suffix_count])
     prefix_count = Keyword.get(opts, :prefix_count, 5)
     suffix_count = Keyword.get(opts, :suffix_count, 5)
 

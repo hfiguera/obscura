@@ -24,7 +24,7 @@ defmodule Mix.Tasks.Obscura.Redact do
 
   defp parse_args(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [
           stdin: :boolean,
           stdout: :boolean,
@@ -37,7 +37,7 @@ defmodule Mix.Tasks.Obscura.Redact do
         ]
       )
 
-    if invalid != [], do: Mix.raise("Invalid options.")
+    if invalid != [] or match?([_, _ | _], remaining), do: Mix.raise("Invalid options.")
 
     opts = Keyword.update(parsed, :profile, Obscura.Profile.default(), &CLI.profile!/1)
 

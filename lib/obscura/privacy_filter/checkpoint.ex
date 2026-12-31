@@ -8,6 +8,7 @@ defmodule Obscura.PrivacyFilter.Checkpoint do
   `metadata_only: false` to also load tensors.
   """
 
+  alias Obscura.Internal.Options
   alias Obscura.PrivacyFilter.Checkpoint.Layout
   alias Obscura.PrivacyFilter.Config
   alias Obscura.PrivacyFilter.DTypes
@@ -17,7 +18,8 @@ defmodule Obscura.PrivacyFilter.Checkpoint do
 
   @spec validate(Path.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def validate(path, opts \\ []) when is_binary(path) and is_list(opts) do
-    with {:ok, layout} <- normalize_layout(opts),
+    with :ok <- Options.validate(opts, [:encoding, :layout, :metadata_only]),
+         {:ok, layout} <- normalize_layout(opts),
          :ok <- Layout.validate(path, layout),
          :ok <- validate_path(path),
          {:ok, config} <- Config.from_file(Path.join(path, "config.json"), opts),

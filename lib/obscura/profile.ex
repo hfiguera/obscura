@@ -11,6 +11,7 @@ defmodule Obscura.Profile do
   alias Obscura.Capabilities
   alias Obscura.Diagnostic
   alias Obscura.Eval.EntityMapping
+  alias Obscura.Profile.Options
   alias Obscura.Profile.Preflight
   alias Obscura.Profile.Preparation
   alias Obscura.Profile.Runtime
@@ -234,8 +235,9 @@ defmodule Obscura.Profile do
   Validates dependencies and reusable runtime assets without running inference.
   """
   @spec validate_runtime(name() | String.t(), keyword()) :: :ok | {:error, Diagnostic.t()}
-  def validate_runtime(profile, opts \\ []) when is_list(opts) do
-    with {:ok, descriptor} <- fetch(profile),
+  def validate_runtime(profile, opts \\ []) do
+    with :ok <- Options.validate(opts, :runtime),
+         {:ok, descriptor} <- fetch(profile),
          :ok <- validate_dependencies(descriptor, opts) do
       validate_assets(descriptor, opts)
     end

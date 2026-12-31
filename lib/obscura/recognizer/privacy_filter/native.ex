@@ -9,6 +9,7 @@ defmodule Obscura.Recognizer.PrivacyFilter.Native do
 
   @behaviour Obscura.Recognizer
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.PrivacyFilter.LabelMap
   alias Obscura.PrivacyFilter.Serving
 
@@ -26,8 +27,9 @@ defmodule Obscura.Recognizer.PrivacyFilter.Native do
 
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
-    with {:ok, serving} <- serving(opts) do
-      case Serving.run_with_timings(serving, text, opts) do
+    with :ok <- AdapterOptions.validate(opts, :filter_recognizer),
+         {:ok, serving} <- serving(opts) do
+      case Serving.run_with_timings(serving, text, AdapterOptions.take(opts, :filter)) do
         {:ok, results, timings} ->
           emit_timings(opts, timings)
           {:ok, results}
@@ -41,8 +43,9 @@ defmodule Obscura.Recognizer.PrivacyFilter.Native do
 
   @impl true
   def analyze_many(texts, opts) when is_list(texts) and is_list(opts) do
-    with {:ok, serving} <- serving(opts) do
-      analyze_texts(texts, serving, opts)
+    with :ok <- AdapterOptions.validate(opts, :filter_recognizer),
+         {:ok, serving} <- serving(opts) do
+      analyze_texts(texts, serving, AdapterOptions.take(opts, :filter))
     end
   end
 
@@ -63,7 +66,7 @@ defmodule Obscura.Recognizer.PrivacyFilter.Native do
   defp serving(opts) do
     case Keyword.get(opts, :serving) do
       %Serving{} = serving -> {:ok, serving}
-      nil -> Serving.build(opts)
+      nil -> Serving.build(AdapterOptions.take(opts, :filter_build))
       _other -> {:error, :unsupported_privacy_filter_serving}
     end
   end

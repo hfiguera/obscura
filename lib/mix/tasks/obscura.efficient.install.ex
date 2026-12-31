@@ -31,7 +31,7 @@ defmodule Mix.Tasks.Obscura.Efficient.Install do
 
   @impl true
   def run(args) do
-    {opts, rest, invalid} = OptionParser.parse(args, strict: @switches)
+    {opts, rest, invalid} = Obscura.CLI.parse(args, strict: @switches)
     if rest != [] or invalid != [], do: Mix.raise("Invalid installer options.")
 
     if opts[:from_source] && opts[:native_binary],

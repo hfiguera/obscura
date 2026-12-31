@@ -4,6 +4,7 @@ defmodule Obscura.Rehydrator do
   """
 
   alias Obscura.Input
+  alias Obscura.Internal.RedactionOptions
   alias Obscura.Telemetry
   alias Obscura.Vault
   alias Obscura.Vault.Token
@@ -15,6 +16,21 @@ defmodule Obscura.Rehydrator do
   def rehydrate(text, opts \\ [])
 
   def rehydrate(text, opts) when is_binary(text) and is_list(opts) do
+    with :ok <- validate_options(opts), do: run(text, opts)
+  end
+
+  def rehydrate(_text, _opts), do: {:error, :invalid_rehydrate_arguments}
+
+  @doc false
+  @spec validate_options(keyword()) :: :ok | {:error, term()}
+  def validate_options(opts) do
+    with :ok <- RedactionOptions.validate(opts, :rehydrate),
+         :ok <- validate_unknown(Keyword.get(opts, :unknown, :keep)) do
+      Token.validate_options(token_options(opts))
+    end
+  end
+
+  defp run(text, opts) do
     start = System.monotonic_time()
     vault = Keyword.get(opts, :vault)
     unknown = Keyword.get(opts, :unknown, :keep)
@@ -31,15 +47,11 @@ defmodule Obscura.Rehydrator do
     result
   end
 
-  def rehydrate(_text, _opts), do: {:error, :invalid_rehydrate_arguments}
-
   defp validate_and_rehydrate(text, vault, unknown, opts) do
     token_opts = token_options(opts)
 
     with :ok <- Input.validate_text(text),
-         :ok <- validate_vault(vault),
-         :ok <- validate_unknown(unknown),
-         :ok <- Token.validate_options(token_opts) do
+         :ok <- validate_vault(vault) do
       do_rehydrate(text, vault, unknown, token_opts)
     end
   end

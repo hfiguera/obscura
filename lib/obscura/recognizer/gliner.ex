@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.GLiNER do
 
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.GLiNER.LabelMap
   alias Obscura.Recognizer.GLiNER.Native
   alias Obscura.Recognizer.GLiNER.Ortex
@@ -26,8 +27,9 @@ defmodule Obscura.Recognizer.GLiNER do
   """
   @spec analyze(String.t(), keyword()) :: {:ok, [Result.t()]} | {:error, term()}
   def analyze(text, opts \\ []) when is_binary(text) do
-    with {:ok, serving} <- serving(opts),
-         {:ok, spans} <- run_serving(serving, text, opts) do
+    with :ok <- AdapterOptions.validate(opts, :gliner_recognizer),
+         {:ok, serving} <- serving(opts),
+         {:ok, spans} <- run_serving(serving, text, AdapterOptions.take(opts, :gliner)) do
       {:ok, Enum.map(spans, &to_result/1)}
     end
   end
@@ -37,8 +39,9 @@ defmodule Obscura.Recognizer.GLiNER do
   """
   @spec analyze_many([String.t()], keyword()) :: {:ok, [[Result.t()]]} | {:error, term()}
   def analyze_many(texts, opts \\ []) when is_list(texts) do
-    with {:ok, serving} <- serving(opts),
-         {:ok, rows} <- run_many_serving(serving, texts, opts) do
+    with :ok <- AdapterOptions.validate(opts, :gliner_recognizer),
+         {:ok, serving} <- serving(opts),
+         {:ok, rows} <- run_many_serving(serving, texts, AdapterOptions.take(opts, :gliner)) do
       {:ok, Enum.map(rows, fn spans -> Enum.map(spans, &to_result/1) end)}
     end
   end
@@ -52,8 +55,8 @@ defmodule Obscura.Recognizer.GLiNER do
 
   defp build_serving(opts) do
     case Keyword.get(opts, :adapter, :ortex) do
-      :ortex -> Ortex.build(opts)
-      :native -> Native.build(opts)
+      :ortex -> Ortex.build(AdapterOptions.take(opts, :ortex))
+      :native -> Native.build(AdapterOptions.take(opts, :native))
       adapter -> {:error, {:unsupported_gliner_adapter, adapter}}
     end
   end

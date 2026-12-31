@@ -28,7 +28,7 @@ defmodule Mix.Tasks.Obscura.Operational.Soak do
 
   defp parse(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [
           profile: :string,
           concurrency: :integer,

@@ -11,7 +11,7 @@ defmodule Mix.Tasks.Obscura.Operational.Soak.Verify do
 
   @impl true
   def run(args) do
-    {parsed, remaining, invalid} = OptionParser.parse(args, strict: [manifest: :string])
+    {parsed, remaining, invalid} = Obscura.CLI.parse(args, strict: [manifest: :string])
     if remaining != [] or invalid != [], do: Mix.raise("Invalid soak verification options.")
     path = Keyword.get(parsed, :manifest, Manifest.path())
 

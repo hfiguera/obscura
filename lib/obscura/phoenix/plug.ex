@@ -14,9 +14,10 @@ defmodule Obscura.Phoenix.Plug do
 
   import Plug.Conn
 
-  alias Obscura.Analyzer.Options
-  alias Obscura.Anonymizer
   alias Obscura.Internal.LogSafety
+  alias Obscura.Internal.Options
+  alias Obscura.Internal.RedactionOptions
+  alias Obscura.Structured.Engine, as: StructuredEngine
   alias Obscura.Telemetry
 
   @initialized_option :__obscura_phoenix_plug_initialized__
@@ -39,7 +40,15 @@ defmodule Obscura.Phoenix.Plug do
 
   @doc false
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
-  def call(conn, [{@initialized_option, true} | _rest] = opts), do: do_call(conn, opts)
+  def call(conn, [{@initialized_option, true} | _rest] = opts) do
+    Options.validate!(
+      opts,
+      [@initialized_option | @integration_options] ++ RedactionOptions.keys(:structured)
+    )
+
+    do_call(conn, opts)
+  end
+
   def call(conn, opts), do: call(conn, init(opts))
 
   defp do_call(conn, opts) do
@@ -79,14 +88,14 @@ defmodule Obscura.Phoenix.Plug do
   end
 
   defp redact_field(conn, :params, opts) do
-    {:ok, result} = Obscura.Structured.redact(conn.params, opts)
+    {:ok, result} = StructuredEngine.redact(conn.params, opts)
 
     {:params, result.data}
   end
 
   defp redact_field(conn, :req_headers, opts) do
     headers = Map.new(conn.req_headers)
-    {:ok, result} = Obscura.Structured.redact(headers, opts)
+    {:ok, result} = StructuredEngine.redact(headers, opts)
     {:req_headers, result.data}
   end
 
@@ -109,6 +118,7 @@ defmodule Obscura.Phoenix.Plug do
 
   defp normalize_options(opts) when is_list(opts) do
     if Keyword.keyword?(opts) do
+      Options.validate!(opts, @integration_options ++ RedactionOptions.keys(:structured))
       mode = Keyword.get(opts, :mode, :assign_redacted)
       fields = Keyword.get(opts, :fields, [:params])
       assign = Keyword.get(opts, :assign, :obscura_redacted)
@@ -172,12 +182,8 @@ defmodule Obscura.Phoenix.Plug do
     ensure_redaction!(opts)
     redaction_opts = opts |> Keyword.drop(@integration_options) |> LogSafety.redaction_options()
 
-    with {:ok, _options} <- Options.new(redaction_opts),
-         {:ok, _operators} <- Anonymizer.validate_options(redaction_opts),
-         {:ok, _probe} <-
-           Obscura.Structured.redact(%{}, Keyword.put(redaction_opts, :telemetry, false)) do
-      :ok
-    else
+    case StructuredEngine.redact(%{}, Keyword.put(redaction_opts, :telemetry, false)) do
+      {:ok, _probe} -> :ok
       _error -> {:error, {:redaction, "contains invalid redaction options"}}
     end
   end

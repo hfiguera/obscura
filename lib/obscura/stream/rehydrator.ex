@@ -33,7 +33,8 @@ defmodule Obscura.Stream.Rehydrator do
   """
   @spec new(keyword()) :: {:ok, t()} | {:error, term()}
   def new(opts) when is_list(opts) do
-    with {:ok, vault} <- fetch_vault(opts),
+    with :ok <- validate_known_options(opts),
+         {:ok, vault} <- fetch_vault(opts),
          :ok <- validate_options(opts) do
       {:ok,
        %__MODULE__{
@@ -62,8 +63,7 @@ defmodule Obscura.Stream.Rehydrator do
       token_suffix: Keyword.get(opts, :token_suffix, ">>")
     ]
 
-    with :ok <- validate_known_options(opts),
-         :ok <- validate_token_delimiters(token_opts),
+    with :ok <- validate_token_delimiters(token_opts),
          :ok <- validate_positive_integer(Keyword.get(opts, :max_token_length, 128)),
          :ok <- validate_unknown(Keyword.get(opts, :unknown, :keep)),
          true <- is_boolean(Keyword.get(opts, :telemetry, true)) || {:error, :invalid_telemetry} do
@@ -73,7 +73,10 @@ defmodule Obscura.Stream.Rehydrator do
 
   defp validate_known_options(opts) do
     allowed = [:vault, :token_prefix, :token_suffix, :max_token_length, :unknown, :telemetry]
-    if Keyword.keys(opts) -- allowed == [], do: :ok, else: {:error, :unknown_stream_option}
+
+    if Keyword.keyword?(opts) and Keyword.keys(opts) -- allowed == [],
+      do: :ok,
+      else: {:error, :unknown_stream_option}
   end
 
   defp validate_token_delimiters(opts) do

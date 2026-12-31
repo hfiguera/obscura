@@ -60,7 +60,10 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
     opts = Keyword.put(opts, :progress, progress)
 
     with_bumblebee_progress_disabled(fn ->
-      case Profile.prepare(profile, opts) do
+      case Profile.prepare(
+             profile,
+             Keyword.drop(opts, [:profile, :json, :compile_batch_size, :compile_sequence_length])
+           ) do
         {:ok, runtime} ->
           render_result(:ok, profile, runtime.backend_metadata, nil, json?)
 
@@ -75,7 +78,7 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
   end
 
   defp parse_args(args) do
-    {parsed, remaining, invalid} = OptionParser.parse(args, strict: @switches)
+    {parsed, remaining, invalid} = Obscura.CLI.parse(args, strict: @switches)
 
     if invalid != [] or remaining != [], do: Mix.raise("Invalid options.")
     if is_nil(parsed[:profile]), do: Mix.raise("Expected --profile")

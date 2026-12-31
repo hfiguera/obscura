@@ -48,7 +48,7 @@ defmodule Mix.Tasks.Obscura.PrivacyFilter.Setup do
 
   defp parse_args(args) do
     {parsed, remaining, invalid} =
-      OptionParser.parse(args,
+      Obscura.CLI.parse(args,
         strict: [
           repo: :string,
           revision: :string,

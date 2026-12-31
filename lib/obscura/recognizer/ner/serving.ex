@@ -7,6 +7,7 @@ defmodule Obscura.Recognizer.NER.Serving do
   setup path.
   """
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER.Backend
   alias Obscura.Recognizer.NER.ModelRegistry
   alias Obscura.Recognizer.NER.ModelSpec
@@ -39,6 +40,10 @@ defmodule Obscura.Recognizer.NER.Serving do
   """
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts \\ []) do
+    with :ok <- AdapterOptions.validate(opts, :ner_build), do: do_build(opts)
+  end
+
+  defp do_build(opts) do
     start = System.monotonic_time()
     opts = Keyword.put_new(opts, :model, :dslim_bert_base_ner)
     observer = Keyword.get(opts, :stage_observer)

@@ -12,9 +12,12 @@ defmodule Obscura.Vault.Common do
     end
   end
 
+  @spec start_keys([atom()]) :: [atom()]
+  def start_keys(extra_keys), do: [:name | Keyword.keys(Token.default_options())] ++ extra_keys
+
   @spec validate_start_options(term(), [atom()]) :: :ok | {:error, atom()}
   def validate_start_options(opts, extra_keys) when is_list(opts) and is_list(extra_keys) do
-    allowed = [:name | Keyword.keys(Token.default_options())] ++ extra_keys
+    allowed = start_keys(extra_keys)
 
     cond do
       List.improper?(opts) -> {:error, :invalid_vault_options}

@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.Spacy do
   @moduledoc "Experimental pinned spaCy NER recognizer using a prepared native CPU pool."
   @behaviour Obscura.Recognizer
   alias Obscura.Analyzer.ModelOutput
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Spacy.Boundaries
   alias Obscura.Spacy.Serving
 
@@ -12,7 +13,8 @@ defmodule Obscura.Recognizer.Spacy do
 
   @impl true
   def analyze(text, opts) do
-    with {:ok, predictions} <- Serving.predict(Keyword.get(opts, :serving), text) do
+    with :ok <- AdapterOptions.validate(opts, :spacy_recognizer),
+         {:ok, predictions} <- Serving.predict(Keyword.get(opts, :serving), text) do
       predictions =
         if Keyword.get(opts, :boundary_policy) == :efficient_v1,
           do: Boundaries.normalize(text, predictions),

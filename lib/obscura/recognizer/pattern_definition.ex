@@ -6,6 +6,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
   alias Obscura.Eval.Offset
+  alias Obscura.Internal.Options
   alias Obscura.Internal.ResultText
 
   @enforce_keys [:name, :entity, :patterns]
@@ -30,7 +31,21 @@ defmodule Obscura.Recognizer.PatternDefinition do
   Builds a pattern definition or raises for invalid input.
   """
   @spec new!(keyword()) :: t()
-  def new!(opts) when is_list(opts) do
+  def new!(opts) do
+    Options.validate!(opts, [
+      :name,
+      :entity,
+      :patterns,
+      :validate,
+      :invalidate,
+      :context,
+      :metadata
+    ])
+
+    for key <- @enforce_keys, not Keyword.has_key?(opts, key) do
+      raise ArgumentError, "missing pattern option #{inspect(key)}"
+    end
+
     definition = %__MODULE__{
       name: Keyword.fetch!(opts, :name),
       entity: Keyword.fetch!(opts, :entity),

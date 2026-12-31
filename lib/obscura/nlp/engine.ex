@@ -7,6 +7,7 @@ defmodule Obscura.NLP.Engine do
   can attach model outputs for recognizers such as `Obscura.Recognizer.NER`.
   """
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.NLP.Artifacts
 
   @callback build_artifacts(String.t(), keyword()) :: {:ok, Artifacts.t()} | {:error, term()}
@@ -20,6 +21,10 @@ defmodule Obscura.NLP.Engine do
   """
   @spec build_artifacts(String.t(), keyword()) :: {:ok, Artifacts.t()} | {:error, term()}
   def build_artifacts(text, opts) when is_binary(text) and is_list(opts) do
+    with :ok <- AdapterOptions.validate(opts, :context), do: do_build_artifacts(text, opts)
+  end
+
+  defp do_build_artifacts(text, opts) do
     case Keyword.get(opts, :nlp_artifacts) do
       nil -> dispatch_one(text, opts)
       %Artifacts{} = artifacts -> {:ok, artifacts}
@@ -32,6 +37,10 @@ defmodule Obscura.NLP.Engine do
   """
   @spec build_many([String.t()], keyword()) :: {:ok, [Artifacts.t()]} | {:error, term()}
   def build_many(texts, opts) when is_list(texts) and is_list(opts) do
+    with :ok <- AdapterOptions.validate(opts, :context), do: do_build_many(texts, opts)
+  end
+
+  defp do_build_many(texts, opts) do
     case Keyword.get(opts, :nlp_artifacts) do
       nil -> dispatch_many(texts, opts)
       artifacts when is_list(artifacts) -> validate_artifacts_many(texts, artifacts)

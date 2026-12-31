@@ -1,3 +1,38 @@
+# Unreleased
+
+## Strict option validation
+
+This checkout rejects unknown and duplicate option keys. Earlier releases
+could silently ignore a typo such as `field_policy:` and leave the intended
+field in the output. Correct it to `field_policies:`. A spelling suggestion
+never changes the request.
+
+1. Pass each function only the options it accepts. For a two-step workflow,
+   separate detection options from replacement options.
+
+   ```elixir
+   text = "Send to jane@example.org"
+   detection = [entities: [:email], include_text: false]
+   replacement = [operators: %{email: %{type: :replace, value: "[PRIVATE]"}}]
+
+   with {:ok, matches} <- Obscura.analyze(text, detection) do
+     Obscura.anonymize(text, matches, replacement)
+   end
+   ```
+
+2. Use `Keyword.merge(defaults, overrides)` for intentional overrides.
+   Concatenating lists with `++` can produce duplicate keys. Keep field
+   policies on structured calls and use `profile: runtime` for a prepared
+   profile. Set `score_threshold` between 0 and 1 inclusive.
+3. Handle `{:error, %Obscura.ConfigurationError{}}` alongside existing
+   errors. Stop processing on failure and omit the original data from logs
+   and outbound requests. Profile setup keeps its diagnostic contract.
+   Validate Plug configuration at startup and remove repeated single-value
+   flags from Mix commands.
+
+See the [option reference](docs/public-api-stability.md#stable-option-schemas)
+for scope and error details.
+
 # Obscura 0.4.0
 
 Obscura 0.4.0 changes the default detector and closes gaps in structured

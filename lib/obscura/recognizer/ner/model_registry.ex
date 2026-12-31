@@ -268,7 +268,7 @@ defmodule Obscura.Recognizer.NER.ModelRegistry do
   ]
   @stanford_deidentifier_policy [
     labels_to_ignore: ["O", "ID"],
-    low_score_entity_names: ["ID"],
+    low_score_labels: ["ID"],
     low_confidence_score_multiplier: 0.4,
     per_label_thresholds: %{
       "PATIENT" => 0.72,

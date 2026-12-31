@@ -8,7 +8,7 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   silent evaluator or BinaryBackend fallback.
   """
 
-  alias Obscura.Recognizer.Batch
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.GLiNER.AdapterSupport
   alias Obscura.Recognizer.GLiNER.Config
   alias Obscura.Recognizer.GLiNER.Decoder
@@ -58,6 +58,10 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   """
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts \\ []) do
+    with :ok <- AdapterOptions.validate(opts, :native), do: do_build(opts)
+  end
+
+  defp do_build(opts) do
     model = Keyword.get(opts, :model, @model)
 
     with :ok <- require_model(model),
@@ -111,8 +115,12 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   """
   @spec run(t(), String.t(), keyword()) :: {:ok, [map()]} | {:error, term()}
   def run(%__MODULE__{} = serving, text, opts \\ []) when is_binary(text) do
-    config = AdapterSupport.merge_config(serving.config, opts)
+    with {:ok, config} <- AdapterSupport.merge_config(serving.config, opts) do
+      run_configured(serving, text, config)
+    end
+  end
 
+  defp run_configured(serving, text, config) do
     with {:ok, prepared} <- Inputs.prepare(serving.tokenizer, text, config),
          {:ok, input} <-
            Input.build(prepared, config,
@@ -130,15 +138,14 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   """
   @spec run_many(t(), [String.t()], keyword()) :: {:ok, [[map()]]} | {:error, term()}
   def run_many(%__MODULE__{} = serving, texts, opts \\ []) when is_list(texts) do
-    Batch.run_many(texts, &run(serving, &1, opts))
+    AdapterSupport.run_many(serving.config, texts, opts, &run_configured(serving, &1, &2))
   end
 
   @doc false
   @spec trace(t(), String.t(), keyword()) :: {:ok, map(), map()} | {:error, term()}
   def trace(%__MODULE__{} = serving, text, opts \\ []) do
-    config = AdapterSupport.merge_config(serving.config, opts)
-
-    with {:ok, prepared} <- Inputs.prepare(serving.tokenizer, text, config),
+    with {:ok, config} <- AdapterSupport.merge_config(serving.config, opts),
+         {:ok, prepared} <- Inputs.prepare(serving.tokenizer, text, config),
          {:ok, input} <-
            Input.build(prepared, config, shape_buckets: false, max_width: config.max_width),
          {:ok, {trace, logits}} <- execute(serving, input, serving.trace_compiled) do

@@ -27,6 +27,7 @@ defmodule Obscura.Phoenix.SocketLogger do
 
   use GenServer
 
+  alias Obscura.Internal.Options
   alias Obscura.Internal.PhoenixLog
 
   @events [[:phoenix, :socket_connected], [:phoenix, :socket_drain]]
@@ -35,8 +36,13 @@ defmodule Obscura.Phoenix.SocketLogger do
   @doc "Starts the Phoenix socket telemetry handler."
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts \\ []) do
-    name = Keyword.get(opts, :name, __MODULE__)
-    GenServer.start_link(__MODULE__, opts, name: name)
+    PhoenixLog.start_link(__MODULE__, opts, @allowed_options)
+  end
+
+  @doc false
+  def child_spec(opts) do
+    Options.validate!(opts, @allowed_options)
+    super(opts)
   end
 
   @impl true

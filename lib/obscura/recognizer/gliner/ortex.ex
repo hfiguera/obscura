@@ -3,7 +3,7 @@ defmodule Obscura.Recognizer.GLiNER.Ortex do
   Optional Ortex-backed serving for GLiNER span models.
   """
 
-  alias Obscura.Recognizer.Batch
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.GLiNER.AdapterSupport
   alias Obscura.Recognizer.GLiNER.Config
   alias Obscura.Recognizer.GLiNER.Decoder
@@ -30,6 +30,10 @@ defmodule Obscura.Recognizer.GLiNER.Ortex do
   """
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts \\ []) do
+    with :ok <- AdapterOptions.validate(opts, :ortex), do: do_build(opts)
+  end
+
+  defp do_build(opts) do
     deps = Keyword.get(opts, :dependency_checker, &Code.ensure_loaded?/1)
 
     with :ok <- ensure_dependency(deps, Module.concat([Ortex]), :ortex),
@@ -62,8 +66,12 @@ defmodule Obscura.Recognizer.GLiNER.Ortex do
   """
   @spec run(t(), String.t(), keyword()) :: {:ok, [map()]} | {:error, term()}
   def run(%__MODULE__{} = serving, text, opts \\ []) when is_binary(text) do
-    config = AdapterSupport.merge_config(serving.config, opts)
+    with {:ok, config} <- AdapterSupport.merge_config(serving.config, opts) do
+      run_configured(serving, text, config)
+    end
+  end
 
+  defp run_configured(serving, text, config) do
     with {:ok, prepared} <- Inputs.prepare(serving.tokenizer, text, config),
          {:ok, output} <-
            run_model(serving.runtime_module, serving.model, prepared.tensors),
@@ -77,7 +85,7 @@ defmodule Obscura.Recognizer.GLiNER.Ortex do
   """
   @spec run_many(t(), [String.t()], keyword()) :: {:ok, [[map()]]} | {:error, term()}
   def run_many(%__MODULE__{} = serving, texts, opts \\ []) when is_list(texts) do
-    Batch.run_many(texts, &run(serving, &1, opts))
+    AdapterSupport.run_many(serving.config, texts, opts, &run_configured(serving, &1, &2))
   end
 
   @doc """

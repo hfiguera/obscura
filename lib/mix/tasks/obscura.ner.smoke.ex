@@ -27,8 +27,8 @@ defmodule Mix.Tasks.Obscura.Ner.Smoke do
   end
 
   defp parse_args(args) do
-    {parsed, _remaining, _invalid} =
-      OptionParser.parse(args,
+    {parsed, remaining, invalid} =
+      Obscura.CLI.parse(args,
         strict: [
           model: :string,
           text: :string,
@@ -40,6 +40,8 @@ defmodule Mix.Tasks.Obscura.Ner.Smoke do
           backend: :string
         ]
       )
+
+    if invalid != [] or remaining != [], do: Mix.raise("Invalid options.")
 
     parsed
     |> Keyword.put_new(:model, "dslim_bert_base_ner")

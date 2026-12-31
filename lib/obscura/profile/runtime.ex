@@ -8,6 +8,7 @@ defmodule Obscura.Profile.Runtime do
   """
 
   alias Obscura.Diagnostic
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.PrivacyFilter.OpenMedPolicy
   alias Obscura.PrivacyFilter.Serving, as: PrivacyFilterServing
   alias Obscura.Profile
@@ -96,7 +97,7 @@ defmodule Obscura.Profile.Runtime do
 
   defp do_prepare(%Profile{name: name} = descriptor, opts)
        when name in [:efficient, :spacy_cpu] do
-    case SpacyServing.build(opts) do
+    case SpacyServing.build(AdapterOptions.take(opts, :spacy)) do
       {:ok, serving} ->
         {:ok,
          runtime(
@@ -466,7 +467,10 @@ defmodule Obscura.Profile.Runtime do
   defp privacy_filter_optimization_metadata(_custom_serving), do: OpenMedPolicy.default_metadata()
 
   defp build_ner_serving(opts) do
-    builder = Keyword.get(opts, :ner_serving_builder, &NERServing.build/1)
+    builder =
+      Keyword.get(opts, :ner_serving_builder, fn opts ->
+        NERServing.build(AdapterOptions.take(opts, :ner_build))
+      end)
 
     contextual_observer =
       case Keyword.get(opts, :stage_observer) do
@@ -496,7 +500,11 @@ defmodule Obscura.Profile.Runtime do
   end
 
   defp build_gliner_serving(serving_opts, opts) do
-    builder = Keyword.get(opts, :gliner_serving_builder, &GLiNEROrtex.build/1)
+    builder =
+      Keyword.get(opts, :gliner_serving_builder, fn opts ->
+        GLiNEROrtex.build(AdapterOptions.take(opts, :ortex))
+      end)
+
     builder.(serving_opts)
   end
 

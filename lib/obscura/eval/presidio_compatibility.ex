@@ -14,6 +14,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
   alias Obscura.Eval.Profile
   alias Obscura.Eval.Report
   alias Obscura.Fixtures.ObscuraAnalyzerAdapter
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.NLP.Engine.Bumblebee, as: BumblebeeEngine
   alias Obscura.PrivacyFilter.LabelMap, as: PrivacyFilterLabelMap
   alias Obscura.PrivacyFilter.OpenMedPolicy
@@ -1670,11 +1671,13 @@ defmodule Obscura.Eval.PresidioCompatibility do
            opts
            |> Keyword.put(:model, :tner_roberta_large_ontonotes5)
            |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
+           |> AdapterOptions.take(:ner_build)
            |> Serving.build(),
          {:ok, organization} <-
            opts
            |> Keyword.put(:model, :facebook_xlm_roberta_large_conll03_english)
            |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
+           |> AdapterOptions.take(:ner_build)
            |> Serving.build() do
       {:ok, %{primary: primary, organization: organization}}
     end
@@ -1700,18 +1703,21 @@ defmodule Obscura.Eval.PresidioCompatibility do
   defp serving(profile, opts) when profile in @real_model_profiles do
     opts
     |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
+    |> AdapterOptions.take(:ner_build)
     |> Serving.build()
   end
 
   defp serving(profile, opts) when profile in @gliner_ortex_profiles do
     opts
     |> gliner_serving_opts(profile)
+    |> AdapterOptions.take(:ortex)
     |> GLiNEROrtex.build()
   end
 
   defp serving(profile, opts) when profile in @gliner_native_profiles do
     opts
     |> gliner_serving_opts(profile)
+    |> AdapterOptions.take(:native)
     |> GLiNERNative.build()
   end
 
@@ -1729,6 +1735,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
     opts
     |> Keyword.put(:model, :tner_roberta_large_ontonotes5)
     |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
+    |> AdapterOptions.take(:ner_build)
     |> Serving.build()
   end
 
@@ -1744,6 +1751,7 @@ defmodule Obscura.Eval.PresidioCompatibility do
     opts
     |> Keyword.put(:model, :jean_baptiste_roberta_large_ner_english)
     |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
+    |> AdapterOptions.take(:ner_build)
     |> Serving.build()
   end
 

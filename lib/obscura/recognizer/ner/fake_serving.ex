@@ -6,6 +6,8 @@ defmodule Obscura.Recognizer.NER.FakeServing do
   source texts or model outputs are not printed accidentally.
   """
 
+  alias Obscura.Internal.AdapterOptions
+
   @enforce_keys [:outputs]
   defstruct [:outputs]
 
@@ -21,7 +23,12 @@ defmodule Obscura.Recognizer.NER.FakeServing do
   Returns fake model outputs for one text.
   """
   @spec predict(t(), String.t(), keyword()) :: {:ok, [map()]} | {:error, term()}
-  def predict(%__MODULE__{outputs: outputs}, text, _opts \\ []) when is_binary(text) do
+  def predict(%__MODULE__{outputs: outputs}, text, opts \\ []) when is_binary(text) do
+    with :ok <- AdapterOptions.validate(opts, :ner),
+         do: predict_one(outputs, text)
+  end
+
+  defp predict_one(outputs, text) do
     case outputs do
       outputs when is_list(outputs) -> {:ok, outputs}
       outputs when is_map(outputs) -> {:ok, Map.get(outputs, text, [])}
@@ -32,8 +39,10 @@ defmodule Obscura.Recognizer.NER.FakeServing do
   Returns fake model outputs for many texts.
   """
   @spec predict_many(t(), [String.t()], keyword()) :: {:ok, [[map()]]} | {:error, term()}
-  def predict_many(%__MODULE__{} = serving, texts, opts \\ []) when is_list(texts) do
-    {:ok, Enum.map(texts, fn text -> serving |> predict(text, opts) |> elem(1) end)}
+  def predict_many(%__MODULE__{outputs: outputs}, texts, opts \\ []) when is_list(texts) do
+    with :ok <- AdapterOptions.validate(opts, :ner) do
+      {:ok, Enum.map(texts, fn text -> outputs |> predict_one(text) |> elem(1) end)}
+    end
   end
 end
 

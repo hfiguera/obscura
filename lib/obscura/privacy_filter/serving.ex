@@ -7,6 +7,7 @@ defmodule Obscura.PrivacyFilter.Serving do
   converts privacy-filter BIOES logits into normal Obscura analyzer results.
   """
 
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.Internal.StageDiagnostics
   alias Obscura.PrivacyFilter.Checkpoint.Layout
   alias Obscura.PrivacyFilter.Config
@@ -59,6 +60,10 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts) when is_list(opts) do
+    with :ok <- AdapterOptions.validate(opts, :filter_build), do: do_build(opts)
+  end
+
+  defp do_build(opts) do
     cond do
       Keyword.has_key?(opts, :config) ->
         build_from_config(opts)
@@ -82,6 +87,13 @@ defmodule Obscura.PrivacyFilter.Serving do
   @spec run_with_timings(t(), String.t(), keyword()) ::
           {:ok, [Obscura.Analyzer.Result.t()], map()} | {:error, term(), map()}
   def run_with_timings(%__MODULE__{} = serving, text, opts \\ []) when is_binary(text) do
+    case AdapterOptions.validate(opts, :filter) do
+      :ok -> do_run_with_timings(serving, text, opts)
+      {:error, error} -> {:error, error, %{}}
+    end
+  end
+
+  defp do_run_with_timings(serving, text, opts) do
     total_start = System.monotonic_time()
 
     case timed(fn -> tokenize_with_diagnostics(serving, text) end) do
@@ -97,7 +109,8 @@ defmodule Obscura.PrivacyFilter.Serving do
   @spec postprocess(t(), map(), Nx.Tensor.t(), keyword()) ::
           {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
   def postprocess(%__MODULE__{} = serving, tokenization, logits, opts \\ []) do
-    with {:ok, logprob_rows} <- logits_to_logprobs(logits) do
+    with :ok <- AdapterOptions.validate(opts, :filter),
+         {:ok, logprob_rows} <- logits_to_logprobs(logits) do
       postprocess_logprobs(serving, tokenization, logprob_rows, opts)
     end
   end
@@ -105,7 +118,8 @@ defmodule Obscura.PrivacyFilter.Serving do
   @spec postprocess_logprobs(t(), map(), [list(float())], keyword()) ::
           {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
   def postprocess_logprobs(%__MODULE__{} = serving, tokenization, logprob_rows, opts \\ []) do
-    with :ok <- validate_logprob_rows(serving, logprob_rows),
+    with :ok <- AdapterOptions.validate(opts, :filter),
+         :ok <- validate_logprob_rows(serving, logprob_rows),
          {:ok, labels_by_index} <-
            StageDiagnostics.measure(:viterbi_logprob_decode, fn ->
              decode_label_rows(serving, logprob_rows)

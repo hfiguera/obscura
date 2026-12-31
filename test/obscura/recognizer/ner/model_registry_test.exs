@@ -59,7 +59,7 @@ defmodule Obscura.Recognizer.NER.ModelRegistryTest do
     assert stanford.required? == false
     assert stanford.status == :experimental
     assert stanford.policy[:labels_to_ignore] == ["O", "ID"]
-    assert stanford.policy[:low_score_entity_names] == ["ID"]
+    assert stanford.policy[:low_score_labels] == ["ID"]
     assert stanford.policy[:low_confidence_score_multiplier] == 0.4
     assert stanford.policy[:per_label_thresholds]["PATIENT"] == 0.72
     assert stanford.policy[:per_label_thresholds]["HOSPITAL"] == 0.9

@@ -3,6 +3,7 @@ defmodule Obscura.Structured.Engine do
   Recursive structured redaction engine.
   """
 
+  alias Obscura.Analyzer.Options, as: AnalyzerOptions
   alias Obscura.Anonymizer
   alias Obscura.Anonymizer.Error
   alias Obscura.Input
@@ -73,7 +74,8 @@ defmodule Obscura.Structured.Engine do
   end
 
   defp normalize_opts(opts) do
-    with {:ok, _} <- Anonymizer.validate_options(RedactionOptions.anonymizer(opts)),
+    with {:ok, _} <- AnalyzerOptions.prepare(RedactionOptions.analyzer(opts)),
+         {:ok, _} <- Anonymizer.validate_options(RedactionOptions.anonymizer(opts)),
          {:ok, fields} <- FieldPolicies.new(Keyword.get(opts, :field_policies, %{}), opts),
          :ok <- validate_boolean_option(opts, :traverse_structs, false),
          :ok <- validate_boolean_option(opts, :preserve_structs, true),

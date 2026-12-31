@@ -266,8 +266,8 @@ defmodule Obscura.PublicAPIContractTest do
     assert [%StructuredItem{}] = structured.items
   end
 
-  test "unknown options follow the documented strict and tolerant boundaries" do
-    assert {:ok, %AnalyzerOptions{}} =
+  test "unknown analyzer and operator options are rejected" do
+    assert {:error, %Obscura.ConfigurationError{code: :unknown_option}} =
              AnalyzerOptions.new(unknown_future_option: true)
 
     assert {:error, %Error{code: :unknown_operator_option}} =

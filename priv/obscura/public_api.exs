@@ -75,6 +75,10 @@
         path: 1
       ]
     },
+    Obscura.ConfigurationError => %{
+      functions: [message: 1],
+      fields: [:code, :option, :suggestion]
+    },
     Obscura.Diagnostic => %{
       functions: [
         codes: 0,
