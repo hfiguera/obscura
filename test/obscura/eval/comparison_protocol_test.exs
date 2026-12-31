@@ -38,6 +38,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     assert report["metrics"]["false_negatives"] > 0
     assert report["metrics"]["strict"]["false_negatives"] == report["metrics"]["false_negatives"]
     assert report["metrics"]["strict"]["f1"] == 0.0
+    refute Map.has_key?(report["metrics"], "redaction_coverage")
     assert File.read!(markdown) =~ "| Strict precision | n/a |"
     assert File.read!(markdown) =~ "| Strict F1 | 0.0000 |"
     assert report["metrics"]["span_iou"]["iou_threshold"] == 0.9

@@ -9,12 +9,15 @@ defmodule Obscura.Eval.RedactionCoverage do
 
   alias Obscura.Anonymizer.Result
   alias Obscura.Eval.Metrics
+  alias Obscura.Eval.Metrics.Coverage
   alias Obscura.Profile.Runtime
 
   @counts %{total: 0, fully_covered: 0, partially_covered: 0, exposed: 0}
   @empty %{
     documents: 0,
     documents_with_uncovered_pii: 0,
+    annotated_bytes: 0,
+    uncovered_bytes: 0,
     replaced_bytes: 0,
     replaced_bytes_outside_annotations: 0,
     total: @counts,
@@ -36,6 +39,43 @@ defmodule Obscura.Eval.RedactionCoverage do
           {:halt, {:error, :redaction_failed}}
       end
     end)
+    |> case do
+      {:ok, counts} -> {:ok, Coverage.summarize(counts)}
+      error -> error
+    end
+  end
+
+  @doc """
+  Applies default replacements to the complete analyzer results after timing
+  detection. Simplified predictions lack the additional coverage ranges.
+  Only aggregate counts are retained. The gold-derived NLP adapter is excluded.
+  """
+  def run_samples(samples, profile, analyze) do
+    samples
+    |> Enum.reduce_while({:ok, []}, fn sample, {:ok, acc} ->
+      with {:ok, row, results} <- analyze.(sample),
+           {:ok, measured} <- measure(row, results, sample.text, profile) do
+        {:cont, {:ok, [measured | acc]}}
+      else
+        {:error, _} = error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, rows} -> {:ok, Enum.reverse(rows)}
+      error -> error
+    end
+  end
+
+  defp measure(row, _results, _text, :nlp), do: {:ok, row}
+
+  defp measure(row, results, text, _profile) do
+    case Obscura.anonymize(text, results, telemetry: false) do
+      {:ok, %Result{status: :ran, items: items}} ->
+        {:ok, Map.put(row, :redaction_coverage, score(row.expected, items))}
+
+      {:error, _reason} ->
+        {:error, :redaction_failed}
+    end
   end
 
   @doc """
@@ -140,6 +180,8 @@ defmodule Obscura.Eval.RedactionCoverage do
     %{
       documents: acc.documents + 1,
       documents_with_uncovered_pii: acc.documents_with_uncovered_pii + if(missed, do: 1, else: 0),
+      annotated_bytes: acc.annotated_bytes + bytes.annotated_bytes,
+      uncovered_bytes: acc.uncovered_bytes + bytes.uncovered_bytes,
       replaced_bytes: acc.replaced_bytes + bytes.replaced_bytes,
       replaced_bytes_outside_annotations:
         acc.replaced_bytes_outside_annotations + bytes.replaced_bytes_outside_annotations,

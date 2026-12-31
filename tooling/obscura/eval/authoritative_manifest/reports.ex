@@ -2,7 +2,7 @@ defmodule Obscura.Eval.AuthoritativeManifest.Reports do
   @moduledoc false
 
   @authoritative_report_fields ~w(adapter comparison_protocol dataset dependencies entity_mapping examples external_baseline git_sha gold_derived latency limitations model offset_mode phase profile recognizer_execution requested_profile resolved_profile run_id runtime_backend skip_reason source stage_latency status threshold_sweep timestamp)
-  @authoritative_metric_fields ~w(precision recall f1 f2 strict true_positives false_positives false_negatives wrong_entity_type offset_mismatches unsupported_expected_spans output_fingerprint_sha256 span_iou)
+  @authoritative_metric_fields ~w(precision recall f1 f2 strict redaction_coverage true_positives false_positives false_negatives wrong_entity_type offset_mismatches unsupported_expected_spans output_fingerprint_sha256 span_iou)
   def load_report_pair(report_path) do
     markdown_path = Path.rootname(report_path) <> ".md"
 

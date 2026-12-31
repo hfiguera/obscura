@@ -7,6 +7,7 @@ defmodule Obscura.Eval.Smoke do
   alias Obscura.Eval.ModelOutputs
   alias Obscura.Eval.PresidioResearchLoader
   alias Obscura.Eval.Profile
+  alias Obscura.Eval.RedactionCoverage
   alias Obscura.Eval.Report
   alias Obscura.Fixtures.ObscuraAnalyzerAdapter
   alias Obscura.Recognizer.NER
@@ -22,7 +23,7 @@ defmodule Obscura.Eval.Smoke do
 
     with {:ok, dataset} <- PresidioResearchLoader.load(profile: profile),
          samples <- PresidioResearchLoader.smoke_subset(dataset.samples, profile, limit),
-         results <- run_samples(samples, profile),
+         {:ok, results} <- run_samples(samples, profile),
          metrics <- metrics(results, profile),
          report <- build_report(dataset, samples, metrics, profile) do
       {:ok, report}
@@ -55,20 +56,23 @@ defmodule Obscura.Eval.Smoke do
   end
 
   defp run_samples(samples, profile) do
-    Enum.map(samples, fn sample ->
+    RedactionCoverage.run_samples(samples, profile, fn sample ->
       start = System.monotonic_time()
 
-      {:ok, predictions} =
-        ObscuraAnalyzerAdapter.analyze(sample.text, analyzer_opts(sample, profile))
+      with {:ok, predictions, results} <-
+             ObscuraAnalyzerAdapter.analyze_with_results(
+               sample.text,
+               analyzer_opts(sample, profile)
+             ) do
+        row = %{
+          sample: sample,
+          expected: sample.spans,
+          predicted: predictions,
+          latency_ms: elapsed_ms(start)
+        }
 
-      elapsed = elapsed_ms(start)
-
-      %{
-        sample: sample,
-        expected: sample.spans,
-        predicted: predictions,
-        latency_ms: elapsed
-      }
+        {:ok, row, results}
+      end
     end)
   end
 

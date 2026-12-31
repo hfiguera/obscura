@@ -3,6 +3,51 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
 
   alias Obscura.Eval.PresidioCompatibility
   alias Obscura.Eval.PresidioResearchLoader
+  alias Obscura.Eval.RedactionCoverage
+  alias Obscura.Eval.Report
+  alias Obscura.Eval.Smoke
+
+  @tag :tmp_dir
+  test "JSON and Markdown coverage agree with direct default redaction", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+    assert {:ok, runtime} = Obscura.Profile.prepare(:fast)
+
+    assert {:ok, loaded} =
+             PresidioResearchLoader.load(
+               dataset: :generated_small,
+               profile: runtime.profile,
+               invalid_span: :drop_sample
+             )
+
+    assert {:ok, expected} = RedactionCoverage.run(loaded.samples, runtime)
+
+    assert {:ok, report} =
+             PresidioCompatibility.run(dataset: :generated_small, profile: :fast, full: true)
+
+    assert report.metrics.redaction_coverage == expected
+    assert expected.documents == report.dataset.sample_count
+    assert expected.total.total == report.metrics.total_expected_spans
+
+    json = Path.join(dir, "coverage.json")
+    markdown = Path.join(dir, "coverage.md")
+    assert :ok = Report.write_pair(report, json, markdown)
+    decoded = File.read!(json) |> Jason.decode!()
+    assert decoded["metrics"]["redaction_coverage"] == Jason.decode!(Jason.encode!(expected))
+    summary = File.read!(markdown)
+    assert summary =~ "### Redaction Coverage"
+    assert summary =~ "| Fully covered spans | #{expected.total.fully_covered} |"
+
+    assert summary =~
+             "| Replaced bytes outside annotations | #{expected.replaced_bytes_outside_annotations} / #{expected.replaced_bytes} |"
+  end
+
+  test "smoke runs measure real replacements and omit gold-derived predictions" do
+    assert {:ok, report} = Smoke.run(profile: :fast, limit: 3)
+    assert report.metrics.redaction_coverage.documents == 3
+    assert {:ok, fake} = Smoke.run(profile: :nlp, limit: 3)
+    refute Map.has_key?(fake.metrics, :redaction_coverage)
+    refute Report.markdown(fake) =~ "### Redaction Coverage"
+  end
 
   test "accuracy output fingerprints are canonical across prediction order" do
     first = %{
@@ -76,6 +121,10 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
 
     assert report.dataset.requested_entities == [:email]
     assert Map.keys(report.per_entity) == ["email"]
+    coverage = report.metrics.redaction_coverage
+    assert coverage.total.total == report.metrics.total_expected_spans
+    assert coverage.total.total > report.metrics.total_supported_expected_spans
+    assert coverage.per_entity.person.exposed > 0
   end
 
   test "writes a skipped real-model report without model opt-in" do
@@ -91,6 +140,7 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
                )
 
       assert report.dataset.status == "skipped"
+      refute Map.has_key?(report.metrics, :redaction_coverage)
       assert report.run_id == "presidio_compatibility_generated_small_real_ner_skipped"
       assert report.model.model_alias == :dslim_bert_base_ner
     after

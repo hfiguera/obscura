@@ -122,6 +122,7 @@ defmodule Obscura.Eval.Metrics do
 
         %{
           template_id: Map.get(sample, :template_id, :unknown),
+          redaction_coverage: Map.get(result, :redaction_coverage),
           latency_ms: result.latency_ms,
           stage_latency_ms: Map.get(result, :stage_latency_ms),
           metrics: metrics
