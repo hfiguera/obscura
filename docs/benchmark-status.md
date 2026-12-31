@@ -108,9 +108,10 @@ repetition, environment, and artifact evidence is in
 
 ## Release evaluation
 
-The [0.4.0 release comparison](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
-pairs all four profiles with v0.3.0 on the same 2,648 development documents.
-It reports the effect of omitting the profile separately. The full-label
+The [0.5.0 release comparison](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
+pairs all four profiles with v0.4.0 on the same 2,648 development documents.
+Predictions and replacement ranges were identical for each profile and
+for calls that omitted the profile. The full-label
 metrics include unsupported annotations, so compare them only within this
 replay. The authoritative benchmark matrix above remains unchanged.
 

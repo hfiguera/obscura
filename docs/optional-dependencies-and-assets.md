@@ -5,7 +5,7 @@ or manage cached files. For the first run, follow the setup guide for
 [Efficient](efficient.md) or [Balanced and Accurate](hybrid-setup.md).
 The default `:fast` profile needs no additional installation.
 
-The dependency examples below describe **Obscura 0.4.0**. For Hex 0.2.0,
+The dependency examples below describe **Obscura 0.5.0**. For Hex 0.2.0,
 use the [release dependency versions](hybrid-setup.md#choose-dependencies).
 Add only the libraries you use to your existing `deps/0`.
 
