@@ -3,8 +3,8 @@ defmodule Obscura.Analyzer.Options do
   Internal normalized analyzer options.
   """
 
-  alias Obscura.Eval.EntityMapping
   alias Obscura.Internal.AdapterOptions
+  alias Obscura.Internal.Entities
   alias Obscura.Internal.RedactionOptions
   alias Obscura.Profile
 
@@ -155,7 +155,7 @@ defmodule Obscura.Analyzer.Options do
 
   defp build(opts, requested_profile, profile) do
     options = %__MODULE__{
-      entities: Keyword.get(opts, :entities, default_entities(profile)),
+      entities: Keyword.get(opts, :entities, Entities.analyzer_defaults(profile)),
       requested_profile: requested_profile,
       profile: profile,
       language: Keyword.get(opts, :language, :en),
@@ -262,66 +262,6 @@ defmodule Obscura.Analyzer.Options do
       nlp_engine_opts: options.nlp_engine_opts
     ]
   end
-
-  defp default_entities(:nlp), do: EntityMapping.nlp_supported_entities()
-  defp default_entities(:hybrid_ner), do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_balanced), do: EntityMapping.hybrid_ner_supported_entities()
-  defp default_entities(:hybrid_ner_org), do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_org_high_recall),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_dbmdz_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_conservative),
-    do: EntityMapping.hybrid_ner_plus_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_high_recall),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_facebookai_org),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_jean_location),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_jean_location_gated),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_tner_jean_location_cascade),
-    do: EntityMapping.hybrid_ner_plus_supported_entities()
-
-  defp default_entities(:hybrid_ner_bigmed_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  defp default_entities(:hybrid_ner_ortex_openmed_superclinical_small),
-    do: EntityMapping.hybrid_ner_ortex_openmed_superclinical_supported_entities()
-
-  defp default_entities(:ner_ortex_piiranha_v1),
-    do: EntityMapping.ner_ortex_piiranha_supported_entities()
-
-  defp default_entities(:hybrid_ner_ortex_piiranha_v1),
-    do: EntityMapping.hybrid_ner_ortex_piiranha_supported_entities()
-
-  defp default_entities(:hybrid_gliner_ortex),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  defp default_entities(:hybrid_gliner_urchade),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  defp default_entities(:hybrid_gliner_urchade_native),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  defp default_entities(:deterministic_plus),
-    do: EntityMapping.deterministic_plus_supported_entities()
-
-  defp default_entities(:phi), do: EntityMapping.phi_supported_entities()
-  defp default_entities(_profile), do: EntityMapping.phase_0_supported_entities()
 
   defp context(opts) do
     opts

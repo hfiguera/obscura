@@ -3,110 +3,13 @@ defmodule Obscura.Eval.Profile do
   Profile support and unsupported-entity reporting for evaluation runs.
   """
 
-  alias Obscura.Eval.EntityMapping
-  alias Obscura.Profile, as: ProductProfile
-  alias Obscura.Recognizer.PrivacyFilter.Native, as: PrivacyFilterNative
+  alias Obscura.Internal.Entities
 
   @doc """
   Returns the supported entities for an evaluation profile.
   """
   @spec supported_entities(atom()) :: [atom()]
-  def supported_entities(profile)
-      when profile in [:fast, :efficient, :balanced, :accurate, :openmed_pii, :spacy_cpu] do
-    {:ok, descriptor} = ProductProfile.fetch(profile)
-    descriptor.supported_entities
-  end
-
-  def supported_entities(:context), do: EntityMapping.phase_0_supported_entities()
-  def supported_entities(:llm_safe), do: EntityMapping.phase_0_supported_entities()
-
-  def supported_entities(:deterministic_plus),
-    do: EntityMapping.deterministic_plus_supported_entities()
-
-  def supported_entities(:nlp), do: EntityMapping.nlp_supported_entities()
-  def supported_entities(:hybrid_ner), do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_balanced), do: EntityMapping.hybrid_ner_supported_entities()
-  def supported_entities(:hybrid_ner_org), do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_org_high_recall),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_dbmdz_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_conservative),
-    do: EntityMapping.hybrid_ner_plus_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_high_recall),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_facebookai_org),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_jean_location),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_jean_location_gated),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_ner_tner_jean_location_cascade),
-    do: EntityMapping.hybrid_ner_plus_supported_entities()
-
-  def supported_entities(:hybrid_ner_bigmed_conservative),
-    do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:ner_ortex_openmed_superclinical_small),
-    do: [
-      :credit_card,
-      :date_time,
-      :email,
-      :ip_address,
-      :location,
-      :organization,
-      :patient_id,
-      :person,
-      :phone,
-      :url,
-      :us_ssn
-    ]
-
-  def supported_entities(:hybrid_ner_ortex_openmed_superclinical_small),
-    do: EntityMapping.hybrid_ner_ortex_openmed_superclinical_supported_entities()
-
-  def supported_entities(:ner_ortex_piiranha_v1),
-    do: EntityMapping.ner_ortex_piiranha_supported_entities()
-
-  def supported_entities(:hybrid_ner_ortex_piiranha_v1),
-    do: EntityMapping.hybrid_ner_ortex_piiranha_supported_entities()
-
-  def supported_entities(:gliner_ortex), do: EntityMapping.hybrid_ner_supported_entities()
-
-  def supported_entities(:hybrid_gliner_ortex),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  def supported_entities(:hybrid_gliner_urchade),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  def supported_entities(:hybrid_gliner_urchade_native),
-    do: EntityMapping.hybrid_gliner_supported_entities()
-
-  def supported_entities(:privacy_filter_native), do: PrivacyFilterNative.supported_entities()
-
-  def supported_entities(:hybrid_privacy_filter_native),
-    do:
-      EntityMapping.deterministic_plus_supported_entities()
-      |> Kernel.++(PrivacyFilterNative.supported_entities())
-      |> Enum.uniq()
-      |> Enum.sort()
-
-  def supported_entities(:phi), do: EntityMapping.phi_supported_entities()
-  def supported_entities(:real_ner), do: [:person, :organization, :location]
-  def supported_entities(:real_pii), do: EntityMapping.phase_0_supported_entities()
-  def supported_entities(_profile), do: []
+  defdelegate supported_entities(profile), to: Entities, as: :supported
 
   @doc """
   Parses an evaluation profile from a CLI string.

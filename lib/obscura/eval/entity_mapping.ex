@@ -3,6 +3,8 @@ defmodule Obscura.Eval.EntityMapping do
   Maps entity names between Presidio, Presidio-Research, and Obscura.
   """
 
+  alias Obscura.Internal.Entities
+
   @type source ::
           :presidio
           | :presidio_research
@@ -151,29 +153,19 @@ defmodule Obscura.Eval.EntityMapping do
   Returns the Phase 0 supported Obscura entities.
   """
   @spec phase_0_supported_entities() :: [atom()]
-  def phase_0_supported_entities do
-    Enum.map(@phase_0_supported, fn {_source, obscura} -> obscura end)
-  end
+  def phase_0_supported_entities, do: Entities.identifiers()
 
   @doc """
   Returns Phase 4 NLP supported entities.
   """
   @spec nlp_supported_entities() :: [atom()]
-  def nlp_supported_entities do
-    (phase_0_supported_entities() ++
-       Enum.map(@phase_4_supported, fn {_source, obscura} -> obscura end))
-    |> Enum.uniq()
-  end
+  def nlp_supported_entities, do: Entities.supported(:nlp)
 
   @doc """
   Returns hybrid deterministic plus real local NER entities.
   """
   @spec hybrid_ner_supported_entities() :: [atom()]
-  def hybrid_ner_supported_entities do
-    (phase_0_supported_entities() ++ [:person, :location, :organization])
-    |> Enum.uniq()
-    |> Enum.sort()
-  end
+  def hybrid_ner_supported_entities, do: Entities.supported(:hybrid_ner)
 
   @doc """
   Returns the shared extended entity set used by the hybrid NER profiles.
@@ -188,12 +180,7 @@ defmodule Obscura.Eval.EntityMapping do
   open-class person, location, and organization spans.
   """
   @spec hybrid_gliner_supported_entities() :: [atom()]
-  def hybrid_gliner_supported_entities do
-    (phase_0_supported_entities() ++
-       [:date_time, :street_address, :person, :location, :organization])
-    |> Enum.uniq()
-    |> Enum.sort()
-  end
+  def hybrid_gliner_supported_entities, do: Entities.supported(:hybrid_gliner_ortex)
 
   @doc """
   Returns hybrid deterministic plus OpenMed SuperClinical Ortex entities.
@@ -203,65 +190,37 @@ defmodule Obscura.Eval.EntityMapping do
   organization, location, date/time, and patient identifiers.
   """
   @spec hybrid_ner_ortex_openmed_superclinical_supported_entities() :: [atom()]
-  def hybrid_ner_ortex_openmed_superclinical_supported_entities do
-    (phase_0_supported_entities() ++
-       [:date_time, :location, :organization, :patient_id, :person, :street_address])
-    |> Enum.uniq()
-    |> Enum.sort()
-  end
+  def hybrid_ner_ortex_openmed_superclinical_supported_entities,
+    do: Entities.supported(:hybrid_ner_ortex_openmed_superclinical_small)
 
   @doc """
   Returns entities emitted by the experimental Piiranha Ortex profile.
   """
   @spec ner_ortex_piiranha_supported_entities() :: [atom()]
-  def ner_ortex_piiranha_supported_entities do
-    [
-      :credit_card,
-      :date_time,
-      :email,
-      :id,
-      :location,
-      :password,
-      :person,
-      :phone,
-      :street_address,
-      :us_driver_license,
-      :us_ssn,
-      :username,
-      :zip_code
-    ]
-  end
+  def ner_ortex_piiranha_supported_entities, do: Entities.supported(:ner_ortex_piiranha_v1)
 
   @doc """
   Returns deterministic-plus entities combined with Piiranha model entities.
   """
   @spec hybrid_ner_ortex_piiranha_supported_entities() :: [atom()]
-  def hybrid_ner_ortex_piiranha_supported_entities do
-    deterministic_base_supported_entities()
-  end
+  def hybrid_ner_ortex_piiranha_supported_entities,
+    do: Entities.supported(:hybrid_ner_ortex_piiranha_v1)
 
   @doc """
   Returns deterministic-plus entities used for local accuracy improvement.
   """
   @spec deterministic_plus_supported_entities() :: [atom()]
-  def deterministic_plus_supported_entities do
-    Enum.sort([:organization | deterministic_base_supported_entities()])
-  end
+  def deterministic_plus_supported_entities, do: Entities.supported(:deterministic_plus)
 
   @doc false
-  def deterministic_base_supported_entities do
-    (phase_0_supported_entities() ++ [:date_time, :location, :person, :street_address, :title])
-    |> Enum.uniq()
-    |> Enum.sort()
-  end
+  @spec deterministic_base_supported_entities() :: [atom()]
+  def deterministic_base_supported_entities, do: Entities.deterministic_base()
 
   @doc """
   Returns Phase 4 PHI profile entities.
   """
   @spec phi_supported_entities() :: [atom()]
-  def phi_supported_entities do
-    nlp_supported_entities() ++ [:medical_condition, :medication, :patient_id, :provider]
-  end
+  def phi_supported_entities, do: Entities.supported(:phi)
 
   @doc """
   Returns true when the entity is supported by the given profile.

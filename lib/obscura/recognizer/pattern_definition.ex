@@ -5,7 +5,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
-  alias Obscura.Eval.Offset
+  alias Obscura.Internal.Offset
   alias Obscura.Internal.Options
   alias Obscura.Internal.ResultText
 

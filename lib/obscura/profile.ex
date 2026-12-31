@@ -10,13 +10,12 @@ defmodule Obscura.Profile do
 
   alias Obscura.Capabilities
   alias Obscura.Diagnostic
-  alias Obscura.Eval.EntityMapping
+  alias Obscura.Internal.Entities
   alias Obscura.Profile.Options
   alias Obscura.Profile.Preflight
   alias Obscura.Profile.Preparation
   alias Obscura.Profile.Runtime
   alias Obscura.Recognizer.GLiNER.ModelRegistry, as: GLiNERModelRegistry
-  alias Obscura.Recognizer.PrivacyFilter.Native, as: PrivacyFilterNative
   alias Obscura.Spacy.Assets, as: SpacyAssets
   alias Obscura.Spacy.Serving, as: SpacyServing
 
@@ -285,7 +284,6 @@ defmodule Obscura.Profile do
        :deterministic_plus,
        category: :general_pii,
        recognizer_mode: :deterministic,
-       supported_entities: EntityMapping.deterministic_plus_supported_entities(),
        optional_dependencies: [:ex_phone_number],
        backend_policy: :none
      )}
@@ -298,7 +296,6 @@ defmodule Obscura.Profile do
        :hybrid_ner_tner_conservative,
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
-       supported_entities: EntityMapping.hybrid_ner_plus_supported_entities(),
        required_dependencies: [:nx, :bumblebee],
        optional_dependencies: [:emily, :exla],
        required_assets: [:primary_serving, :model, :tokenizer],
@@ -313,7 +310,6 @@ defmodule Obscura.Profile do
        :hybrid_ner_tner_jean_location_cascade,
        category: :general_pii,
        recognizer_mode: :deterministic_plus_multi_model,
-       supported_entities: EntityMapping.hybrid_ner_plus_supported_entities(),
        required_dependencies: [:nx, :bumblebee],
        optional_dependencies: [:emily, :exla],
        required_assets: [:primary_serving, :location_serving, :models, :tokenizers],
@@ -332,7 +328,6 @@ defmodule Obscura.Profile do
        stability: :experimental,
        category: :openmed_pii,
        recognizer_mode: :model_only,
-       supported_entities: PrivacyFilterNative.supported_entities(),
        required_dependencies: [:nx, :safetensors],
        optional_dependencies: [:emily, :exla],
        required_assets: [:privacy_filter_serving, :checkpoint],
@@ -346,11 +341,6 @@ defmodule Obscura.Profile do
        stability: if(name == :efficient, do: :stable, else: :experimental),
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
-       supported_entities:
-         if(name == :efficient,
-           do: EntityMapping.deterministic_plus_supported_entities(),
-           else: EntityMapping.deterministic_base_supported_entities()
-         ),
        optional_dependencies: [:ex_phone_number],
        required_assets: [:spacy_serving, :native_binary, :spacy_model_dir],
        default_models: [:en_core_web_lg_3_8_0],
@@ -366,7 +356,6 @@ defmodule Obscura.Profile do
        stability: :experimental,
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
-       supported_entities: EntityMapping.hybrid_gliner_supported_entities(),
        required_dependencies: [:ortex, :tokenizers],
        optional_dependencies: [:ex_phone_number],
        required_assets: [:gliner_serving, :onnx_model, :tokenizer, :model_config],
@@ -389,7 +378,7 @@ defmodule Obscura.Profile do
       implementation_profile: implementation,
       category: Keyword.fetch!(attrs, :category),
       recognizer_mode: Keyword.fetch!(attrs, :recognizer_mode),
-      supported_entities: Keyword.fetch!(attrs, :supported_entities),
+      supported_entities: Entities.supported(name),
       required_dependencies: Keyword.get(attrs, :required_dependencies, []),
       optional_dependencies: Keyword.get(attrs, :optional_dependencies, []),
       required_assets: Keyword.get(attrs, :required_assets, []),

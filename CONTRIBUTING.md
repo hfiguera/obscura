@@ -65,6 +65,28 @@ Use `mix format` for Elixir formatting. Prefer existing modules, result types,
 diagnostics, and configuration patterns over parallel abstractions. Comments
 should explain non-obvious constraints rather than narrate the code.
 
+### Runtime and evaluation dependencies
+
+The runtime and stable Mix tasks must work without `Obscura.Eval` and
+`Obscura.Fixtures`. Evaluation and fixture code may call runtime modules.
+Keep dataset label mappings, scoring and benchmark profile selection in
+the evaluation modules.
+
+- Use `Obscura.Internal.Offset` for byte ranges and Unicode code point
+  conversions. End offsets are exclusive. Existing fixtures and scripts
+  can still call `Obscura.Eval.Offset`, which delegates to the same code.
+- Define ordered entity lists in `Obscura.Internal.Entities`. The CLI
+  selects the supported entities for the requested profile. The analyzer
+  applies defaults for the resolved implementation when callers omit
+  `:entities`. Some model profiles support more entities than they enable
+  by default.
+- Use `Obscura.Profile.normalize/1` to resolve profile names. Keep the
+  requested alias when reporting CLI results.
+
+Run `mix test test/obscura/runtime_dependencies_test.exs` to check compiled
+calls across this boundary. This rule applies even while the Hex package
+still includes evaluation tooling.
+
 ### Detection And Anonymization Changes
 
 Detection changes must preserve exclusive byte offsets and should include

@@ -2,6 +2,21 @@ defmodule Obscura.Eval.EntityMappingTest do
   use ExUnit.Case, async: true
 
   alias Obscura.Eval.EntityMapping
+  alias Obscura.Internal.Entities
+
+  test "Presidio mappings retain the runtime identifier and NLP ordering" do
+    rows = Enum.filter(EntityMapping.rows(), &(&1.source == :presidio_research))
+
+    for {statuses, profile} <- [
+          {[:phase_0_supported], :context},
+          {[:phase_0_supported, :phase_4_supported], :nlp}
+        ] do
+      mapped =
+        for row <- rows, row.status in statuses, uniq: true, do: row.obscura_entity
+
+      assert mapped == Entities.supported(profile)
+    end
+  end
 
   test "covers all Presidio-Research entity names from synth_dataset_v2" do
     expected =
