@@ -1,8 +1,36 @@
 defmodule Obscura.Eval.Metrics.Statistics do
   @moduledoc false
 
+  def exact_metrics(
+        %{total_supported_expected_spans: expected, total_predicted_spans: predicted} = counts
+      ),
+      do: exact_metrics(counts, expected, predicted)
+
+  def exact_metrics(%{support_count: expected, prediction_count: predicted} = counts),
+    do: exact_metrics(counts, expected, predicted)
+
+  defp exact_metrics(counts, expected, predicted) do
+    # Only exact matches consume a prediction and an annotation in strict scoring.
+    # Use pooled totals so that diagnostic buckets never change the denominators.
+    tp = counts.true_positives
+
+    strict = %{
+      true_positives: tp,
+      false_positives: predicted - tp,
+      false_negatives: expected - tp,
+      precision: divide(tp, predicted),
+      recall: divide(tp, expected),
+      f1: divide(2 * tp, predicted + expected),
+      f2: divide(5 * tp, predicted + 4 * expected)
+    }
+
+    counts
+    |> Map.merge(ratios(counts))
+    |> Map.put(:strict, strict)
+  end
+
   @doc """
-  Returns precision, recall, F1, and F2 for count maps.
+  Returns compatibility precision, recall, F1, and F2 for count maps.
   """
   @spec ratios(map()) :: map()
   def ratios(counts) when is_map(counts) do

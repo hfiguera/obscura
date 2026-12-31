@@ -8,7 +8,8 @@ defmodule Obscura.Eval.PresidioCompatibility.SweepsTest do
     opts = [thresholds: [0.7, 0.6, 0.9]]
 
     score = fn run ->
-      {:ok, %{f1: 0.5, recall: 0.5, precision: 0.5, chosen: run[:ner_score_threshold]}}
+      threshold = run[:ner_score_threshold]
+      {:ok, %{f1: 0.5, recall: 0.5, precision: 0.5, strict: %{f1: threshold}, chosen: threshold}}
     end
 
     assert {:ok, %{chosen: 0.7}, summary} =
@@ -17,6 +18,8 @@ defmodule Obscura.Eval.PresidioCompatibility.SweepsTest do
     assert Enum.map(summary.rows, & &1.score_threshold) == opts[:thresholds]
     assert Enum.map(summary.rows, & &1.per_entity_thresholds.organization) == [0.85, 0.85, 0.9]
     assert summary.best == hd(summary.rows)
+    assert summary.best.strict.f1 == 0.7
+    assert List.last(summary.rows).strict.f1 == 0.9
     refute Map.has_key?(summary, :mode)
     refute Enum.any?(summary.rows, &Map.has_key?(&1, :metrics))
     refute Map.has_key?(summary.best, :chosen)

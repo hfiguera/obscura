@@ -6,6 +6,7 @@ defmodule Obscura.Eval.PresidioCompatibility.PolicySelection do
   def metric_summary(metrics, mode) do
     metrics
     |> Map.take([
+      :strict,
       :precision,
       :recall,
       :f1,
@@ -40,6 +41,7 @@ defmodule Obscura.Eval.PresidioCompatibility.PolicySelection do
       |> Map.get(entity, %{})
 
     Map.take(entity_metrics, [
+      :strict,
       :precision,
       :recall,
       :f1,

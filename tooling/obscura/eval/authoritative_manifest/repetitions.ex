@@ -43,21 +43,7 @@ defmodule Obscura.Eval.AuthoritativeManifest.Repetitions do
         profile: report["profile"],
         dataset: Map.take(report["dataset"], ["name", "sha256", "sample_count"]),
         protocol: report["comparison_protocol"],
-        metrics:
-          Map.take(report["metrics"], [
-            "precision",
-            "recall",
-            "f1",
-            "f2",
-            "true_positives",
-            "false_positives",
-            "false_negatives",
-            "wrong_entity_type",
-            "offset_mismatches",
-            "unsupported_expected_spans",
-            "output_fingerprint_sha256",
-            "span_iou"
-          ])
+        metrics: Reports.metric_contract(report["metrics"])
       }
     end
 
@@ -79,21 +65,7 @@ defmodule Obscura.Eval.AuthoritativeManifest.Repetitions do
         requested_profile: report["requested_profile"],
         dataset: get_in(report, ["dataset", "name"]),
         template_split: get_in(report, ["dataset", "template_split", "name"]),
-        metrics:
-          Map.take(report["metrics"], [
-            "precision",
-            "recall",
-            "f1",
-            "f2",
-            "true_positives",
-            "false_positives",
-            "false_negatives",
-            "wrong_entity_type",
-            "offset_mismatches",
-            "unsupported_expected_spans",
-            "output_fingerprint_sha256",
-            "span_iou"
-          ]),
+        metrics: Reports.metric_contract(report["metrics"]),
         comparison_protocol: report["comparison_protocol"]
       }
     end
@@ -110,27 +82,8 @@ defmodule Obscura.Eval.AuthoritativeManifest.Repetitions do
       "source_commit" => report["git_sha"],
       "json_sha256" => Reports.sha256(report_path),
       "markdown_sha256" => Reports.sha256(markdown_path),
-      "metrics" => repetition_metrics(report["metrics"]),
+      "metrics" => Reports.authoritative_metrics(report["metrics"]),
       "latency" => report["latency"]
     }
-  end
-
-  defp repetition_metrics(metrics) do
-    metrics
-    |> Map.take([
-      "precision",
-      "recall",
-      "f1",
-      "f2",
-      "true_positives",
-      "false_positives",
-      "false_negatives",
-      "wrong_entity_type",
-      "offset_mismatches",
-      "unsupported_expected_spans",
-      "output_fingerprint_sha256",
-      "span_iou"
-    ])
-    |> Map.update("span_iou", %{}, &Map.drop(&1, ["examples"]))
   end
 end

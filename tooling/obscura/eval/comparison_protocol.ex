@@ -9,6 +9,7 @@ defmodule Obscura.Eval.ComparisonProtocol do
 
   alias Obscura.Eval.Metrics
   alias Obscura.Eval.PresidioResearchLoader
+  alias Obscura.Eval.Report
 
   @default_protocol Path.expand("eval/presidio_adapter/authoritative_protocol.json")
 
@@ -436,6 +437,7 @@ defmodule Obscura.Eval.ComparisonProtocol do
 
   defp public_metrics(metrics) do
     metric_fields = [
+      :strict,
       :precision,
       :recall,
       :f1,
@@ -487,6 +489,12 @@ defmodule Obscura.Eval.ComparisonProtocol do
     - Scoring fingerprint: `#{protocol["scoring_sha256"]}`
 
     ## Accuracy
+
+    #{Report.strict_markdown(metrics["strict"])}
+
+    ### Compatibility Metrics
+
+    Wrong labels and offset mismatches are counted separately from false positives and false negatives.
 
     | Metric | Value |
     | --- | ---: |

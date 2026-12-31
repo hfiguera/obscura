@@ -4,6 +4,36 @@ defmodule Obscura.Eval.ReportTest do
   alias Obscura.Eval.Metrics
   alias Obscura.Eval.Report
 
+  @tag :tmp_dir
+  test "generated reports distinguish strict scores from compatibility scores", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    email = %{entity: :email, byte_start: 0, byte_end: 5}
+    phone = %{entity: :phone, byte_start: 10, byte_end: 20}
+    metrics = Metrics.score([email, phone], [email, %{phone | byte_end: 18}], :fast)
+
+    report = Report.build(dataset: %{name: "strict", sample_count: 1}, metrics: metrics)
+    json = Path.join(dir, "report.json")
+    markdown = Path.join(dir, "report.md")
+    assert :ok = Report.write_pair(report, json, markdown)
+
+    decoded = Jason.decode!(File.read!(json))
+    assert decoded["metrics"]["f1"] == 1.0
+    assert decoded["metrics"]["strict"]["f1"] == 0.5
+    assert decoded["per_entity"]["phone"]["strict"]["f1"] == 0.0
+
+    summary = File.read!(markdown)
+    assert summary =~ "### Compatibility Metrics"
+    assert summary =~ "| F1 | 1.0000 |"
+
+    for metric <- ~w(precision recall F1 F2) do
+      assert summary =~ "| Strict #{metric} | 0.5000 |"
+    end
+
+    legacy = update_in(report.metrics, &Map.delete(&1, :strict))
+    refute Report.markdown(legacy) =~ "Strict F1"
+  end
+
   test "builds report with required top-level fields" do
     metrics = Metrics.score([], [], :fast)
 

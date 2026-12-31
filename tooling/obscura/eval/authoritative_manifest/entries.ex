@@ -170,23 +170,8 @@ defmodule Obscura.Eval.AuthoritativeManifest.Entries do
   end
 
   defp selected_metrics(report) do
-    metrics = report["metrics"]
-
-    Map.take(metrics, [
-      "precision",
-      "recall",
-      "f1",
-      "f2",
-      "true_positives",
-      "false_positives",
-      "false_negatives",
-      "wrong_entity_type",
-      "offset_mismatches",
-      "unsupported_expected_spans",
-      "output_fingerprint_sha256",
-      "span_iou"
-    ])
-    |> Map.update("span_iou", %{}, &Map.drop(&1, ["examples"]))
+    report["metrics"]
+    |> Reports.authoritative_metrics()
     |> Map.put("latency", report["latency"])
     |> Map.put("per_entity", report["per_entity"] || %{})
   end

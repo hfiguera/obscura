@@ -3,6 +3,68 @@ defmodule Obscura.Eval.MetricsTest do
 
   alias Obscura.Eval.Metrics
 
+  test "strict scoring penalizes wrong labels and shifted boundaries even at perfect compatibility F1" do
+    email = %{entity: :email, byte_start: 0, byte_end: 15}
+    name = %{entity: :person, byte_start: 17, byte_end: 27}
+
+    for prediction <- [%{name | byte_end: 21}, %{name | entity: :location}] do
+      metrics = Metrics.score([email, name], [email, prediction], :fast)
+
+      assert metrics.f1 == 1.0
+      assert metrics.f2 == 1.0
+      assert metrics.false_positives == 0
+      assert metrics.false_negatives == 0
+      assert metrics.wrong_entity_type + metrics.offset_mismatches == 1
+
+      assert metrics.strict == %{
+               true_positives: 1,
+               false_positives: 1,
+               false_negatives: 1,
+               precision: 0.5,
+               recall: 0.5,
+               f1: 0.5,
+               f2: 0.5
+             }
+
+      assert metrics.per_entity.email.strict.f1 == 1.0
+      assert metrics.per_entity.person.strict.false_negatives == 1
+      assert metrics.per_entity[prediction.entity].strict.false_positives == 1
+    end
+  end
+
+  test "strict scoring counts duplicate and out-of-scope predictions but only supported annotations" do
+    email = %{entity: :email, byte_start: 0, byte_end: 5}
+    phone = %{entity: :phone, byte_start: 10, byte_end: 20}
+
+    metrics =
+      Metrics.score([email, phone], [email, email, phone], :fast, supported_entities: [:email])
+
+    assert metrics.unsupported_expected_spans == 1
+    assert metrics.strict.true_positives == 1
+    assert metrics.strict.false_positives == 2
+    assert metrics.strict.false_negatives == 0
+    assert metrics.strict.precision == 1 / 3
+    assert metrics.strict.recall == 1.0
+    assert metrics.strict.f1 == 0.5
+    assert metrics.strict.f2 == 5 / 7
+  end
+
+  test "strict scores distinguish missing denominators from zero matches" do
+    span = %{entity: :email, byte_start: 0, byte_end: 5}
+
+    assert %{precision: nil, recall: nil, f1: nil, f2: nil} =
+             Metrics.score_results([], :fast).strict
+
+    missed = Metrics.score([span], [], :fast).strict
+    extra = Metrics.score([], [span], :fast).strict
+    assert is_nil(missed.precision)
+    assert missed.recall == 0.0
+    assert extra.precision == 0.0
+    assert is_nil(extra.recall)
+    assert missed.f1 == 0.0 and missed.f2 == 0.0
+    assert extra.f1 == 0.0 and extra.f2 == 0.0
+  end
+
   test "interleaved templates preserve matching, stage latency and aggregate totals" do
     span = %{entity: :email, byte_start: 0, byte_end: 5}
     hit = %{sample: %{template_id: :a}, expected: [span], predicted: [span], latency_ms: 2.0}
@@ -21,6 +83,16 @@ defmodule Obscura.Eval.MetricsTest do
     assert report.total_samples == 4
     assert report.true_positives == 2
     assert report.offset_mismatches == 1
+    assert report.strict.precision == 2 / 3
+    assert report.strict.recall == 2 / 4
+    assert report.strict.f1 == 4 / 7
+    assert report.strict.f2 == 10 / 19
+    assert report.per_entity.email.strict == report.strict
+    assert report.per_template.a.strict.f1 == 0.5
+    assert report.per_template.a.per_entity.email.strict.f1 == 0.5
+    assert report.per_template.b.strict.f1 == 0.0
+    assert report.per_template.unknown.strict.f1 == 1.0
+    refute Map.has_key?(report.span_iou, :strict)
     assert report.per_template.a.sample_count == 2
     assert report.per_template.a.span_iou.true_positives == 2
     assert report.per_template.a.latency.mean_ms == 3.0
