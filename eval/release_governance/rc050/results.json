@@ -1,0 +1,610 @@
+{
+  "baseline": "df783413c7bc8d4896ee73da5aacca0b39a7bcab",
+  "candidate": "dd48ca02327f7b9e540be110599880ec0b8f7e11",
+  "inputs": {
+    "controls": "F0D165C8D7C42807E3706F343ECC607CEC8F913FE78BA6A40B55FF766DE3D508",
+    "generated_large_template_heldout": "DA343BAE1CDF8F65CEC9EBA5E203FAE9BA1F346F672C08B750201D15E4B3F872",
+    "nemotron_pii_test_subset_all": "95B7AFB16B6815711C3F548EEDC61455F052C42935D574FC742D2F53BE44E713",
+    "synth_dataset_v2_all": "0E9CCB6848168CF420C40894F75FFDB22BD92FA3200602BE17D1CDFBFF3324A1"
+  },
+  "omitted_profile": {
+    "added_outside": 0,
+    "after": {
+      "annotated_bytes": 120482,
+      "annotations": 8933,
+      "covered_bytes": 56919,
+      "exact": 3560,
+      "exact_by_label": {
+        "credit_card": 145,
+        "date_time": 594,
+        "domain": 7,
+        "email": 221,
+        "iban": 21,
+        "ip_address": 42,
+        "location": 380,
+        "organization": 13,
+        "person": 612,
+        "phone": 340,
+        "street_address": 890,
+        "title": 59,
+        "url": 164,
+        "us_ssn": 72
+      },
+      "f1": 0.5440097799511002,
+      "full": 3797,
+      "outside_bytes": 520,
+      "precision": 0.8567990373044525,
+      "predictions": 4155,
+      "recall": 0.39852233292287026
+    },
+    "before": {
+      "annotated_bytes": 120482,
+      "annotations": 8933,
+      "covered_bytes": 56919,
+      "exact": 3560,
+      "exact_by_label": {
+        "credit_card": 145,
+        "date_time": 594,
+        "domain": 7,
+        "email": 221,
+        "iban": 21,
+        "ip_address": 42,
+        "location": 380,
+        "organization": 13,
+        "person": 612,
+        "phone": 340,
+        "street_address": 890,
+        "title": 59,
+        "url": 164,
+        "us_ssn": 72
+      },
+      "f1": 0.5440097799511002,
+      "full": 3797,
+      "outside_bytes": 520,
+      "precision": 0.8567990373044525,
+      "predictions": 4155,
+      "recall": 0.39852233292287026
+    },
+    "changed_documents": 0,
+    "documents": 2648,
+    "gained_bytes": 0,
+    "lost_bytes": 0,
+    "lost_exact": 0,
+    "removed_outside": 0
+  },
+  "profiles": {
+    "accurate": {
+      "added_outside": 0,
+      "after": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 80038,
+        "exact": 5188,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 868,
+          "organization": 337,
+          "person": 1428,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6697650400206558,
+        "full": 5843,
+        "outside_bytes": 2512,
+        "precision": 0.7909742338771154,
+        "predictions": 6559,
+        "recall": 0.5807679391022053
+      },
+      "before": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 80038,
+        "exact": 5188,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 868,
+          "organization": 337,
+          "person": 1428,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6697650400206558,
+        "full": 5843,
+        "outside_bytes": 2512,
+        "precision": 0.7909742338771154,
+        "predictions": 6559,
+        "recall": 0.5807679391022053
+      },
+      "changed_documents": 0,
+      "controls": {
+        "added_outside": 0,
+        "after": {
+          "exact": 256,
+          "f1": 0.97897,
+          "false_positive": 11,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 0.9588,
+          "recall": 1.0
+        },
+        "before": {
+          "exact": 256,
+          "f1": 0.97897,
+          "false_positive": 11,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 0.9588,
+          "recall": 1.0
+        },
+        "changed_documents": 0,
+        "documents": 320,
+        "gained_bytes": 0,
+        "lost_bytes": 0,
+        "lost_exact": 0,
+        "negative_hits": [
+          24,
+          24
+        ],
+        "new_negative_hits": 0,
+        "removed_outside": 0
+      },
+      "documents": 2648,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "lost_exact": 0,
+      "removed_outside": 0,
+      "timing": {
+        "after": {
+          "median_reductions": 171018,
+          "p50": [
+            33927.0,
+            33838.0
+          ],
+          "p95": [
+            37562.0,
+            37415.0
+          ]
+        },
+        "backend": {
+          "location": {
+            "backend": "emily",
+            "device": "gpu",
+            "model": "Jean-Baptiste/roberta-large-ner-english",
+            "revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548"
+          },
+          "primary": {
+            "backend": "emily",
+            "device": "gpu",
+            "model": "tner/roberta-large-ontonotes5",
+            "revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+          }
+        },
+        "before": {
+          "median_reductions": 171096,
+          "p50": [
+            33793.0,
+            33839.0
+          ],
+          "p95": [
+            37422.0,
+            37323.0
+          ]
+        },
+        "corpus": "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+        "elixir": "1.20.5",
+        "otp": "29",
+        "p95_change_percent": 0.31,
+        "schedulers": 6
+      }
+    },
+    "balanced": {
+      "added_outside": 0,
+      "after": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 79825,
+        "exact": 5169,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 849,
+          "organization": 337,
+          "person": 1428,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6687799197826368,
+        "full": 5824,
+        "outside_bytes": 2512,
+        "precision": 0.792183908045977,
+        "predictions": 6525,
+        "recall": 0.5786409940669428
+      },
+      "before": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 79825,
+        "exact": 5169,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 849,
+          "organization": 337,
+          "person": 1428,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6687799197826368,
+        "full": 5824,
+        "outside_bytes": 2512,
+        "precision": 0.792183908045977,
+        "predictions": 6525,
+        "recall": 0.5786409940669428
+      },
+      "changed_documents": 0,
+      "controls": {
+        "added_outside": 0,
+        "after": {
+          "exact": 256,
+          "f1": 0.97897,
+          "false_positive": 11,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 0.9588,
+          "recall": 1.0
+        },
+        "before": {
+          "exact": 256,
+          "f1": 0.97897,
+          "false_positive": 11,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 0.9588,
+          "recall": 1.0
+        },
+        "changed_documents": 0,
+        "documents": 320,
+        "gained_bytes": 0,
+        "lost_bytes": 0,
+        "lost_exact": 0,
+        "negative_hits": [
+          24,
+          24
+        ],
+        "new_negative_hits": 0,
+        "removed_outside": 0
+      },
+      "documents": 2648,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "lost_exact": 0,
+      "removed_outside": 0,
+      "timing": {
+        "after": {
+          "median_reductions": 112604,
+          "p50": [
+            17001.0,
+            17065.0
+          ],
+          "p95": [
+            18631.0,
+            18578.0
+          ]
+        },
+        "backend": {
+          "primary": {
+            "backend": "emily",
+            "device": "gpu",
+            "model": "tner/roberta-large-ontonotes5",
+            "revision": "0bce50f7884d5bb040469c907c897d4b061ccbb4"
+          }
+        },
+        "before": {
+          "median_reductions": 112465,
+          "p50": [
+            17091.0,
+            17053.0
+          ],
+          "p95": [
+            18667.0,
+            18821.0
+          ]
+        },
+        "corpus": "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+        "elixir": "1.20.5",
+        "otp": "29",
+        "p95_change_percent": -0.74,
+        "schedulers": 6
+      }
+    },
+    "efficient": {
+      "added_outside": 0,
+      "after": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 75596,
+        "exact": 4646,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 837,
+          "organization": 13,
+          "person": 1241,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6047117011584017,
+        "full": 5595,
+        "outside_bytes": 2109,
+        "precision": 0.7222135861961759,
+        "predictions": 6433,
+        "recall": 0.5200940333594537
+      },
+      "before": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 75596,
+        "exact": 4646,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 837,
+          "organization": 13,
+          "person": 1241,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.6047117011584017,
+        "full": 5595,
+        "outside_bytes": 2109,
+        "precision": 0.7222135861961759,
+        "predictions": 6433,
+        "recall": 0.5200940333594537
+      },
+      "changed_documents": 0,
+      "controls": {
+        "added_outside": 0,
+        "after": {
+          "exact": 256,
+          "f1": 1.0,
+          "false_positive": 0,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "before": {
+          "exact": 256,
+          "f1": 1.0,
+          "false_positive": 0,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "changed_documents": 0,
+        "documents": 320,
+        "gained_bytes": 0,
+        "lost_bytes": 0,
+        "lost_exact": 0,
+        "negative_hits": [
+          6,
+          6
+        ],
+        "new_negative_hits": 0,
+        "removed_outside": 0
+      },
+      "documents": 2648,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "lost_exact": 0,
+      "removed_outside": 0,
+      "timing": {
+        "after": {
+          "median_reductions": 19785,
+          "p50": [
+            400.0,
+            390.0
+          ],
+          "p95": [
+            2076.0,
+            2069.0
+          ]
+        },
+        "backend": {
+          "backend": "accelerate_cpu",
+          "model": "en_core_web_lg_3_8_0",
+          "model_sha256": "216f7db87f64c157181c19eaa7840fc0820198e163c81d47a10cfb0cc6533750",
+          "workers": 1
+        },
+        "before": {
+          "median_reductions": 19807,
+          "p50": [
+            445.0,
+            388.0
+          ],
+          "p95": [
+            2259.0,
+            2057.0
+          ]
+        },
+        "corpus": "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+        "elixir": "1.20.5",
+        "otp": "29",
+        "p95_change_percent": -3.96,
+        "schedulers": 6
+      }
+    },
+    "fast": {
+      "added_outside": 0,
+      "after": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 56919,
+        "exact": 3560,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 380,
+          "organization": 13,
+          "person": 612,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.5440097799511002,
+        "full": 3797,
+        "outside_bytes": 520,
+        "precision": 0.8567990373044525,
+        "predictions": 4155,
+        "recall": 0.39852233292287026
+      },
+      "before": {
+        "annotated_bytes": 120482,
+        "annotations": 8933,
+        "covered_bytes": 56919,
+        "exact": 3560,
+        "exact_by_label": {
+          "credit_card": 145,
+          "date_time": 594,
+          "domain": 7,
+          "email": 221,
+          "iban": 21,
+          "ip_address": 42,
+          "location": 380,
+          "organization": 13,
+          "person": 612,
+          "phone": 340,
+          "street_address": 890,
+          "title": 59,
+          "url": 164,
+          "us_ssn": 72
+        },
+        "f1": 0.5440097799511002,
+        "full": 3797,
+        "outside_bytes": 520,
+        "precision": 0.8567990373044525,
+        "predictions": 4155,
+        "recall": 0.39852233292287026
+      },
+      "changed_documents": 0,
+      "controls": {
+        "added_outside": 0,
+        "after": {
+          "exact": 256,
+          "f1": 1.0,
+          "false_positive": 0,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "before": {
+          "exact": 256,
+          "f1": 1.0,
+          "false_positive": 0,
+          "fully_covered": 256,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "changed_documents": 0,
+        "documents": 320,
+        "gained_bytes": 0,
+        "lost_bytes": 0,
+        "lost_exact": 0,
+        "negative_hits": [
+          0,
+          0
+        ],
+        "new_negative_hits": 0,
+        "removed_outside": 0
+      },
+      "documents": 2648,
+      "gained_bytes": 0,
+      "lost_bytes": 0,
+      "lost_exact": 0,
+      "removed_outside": 0,
+      "timing": {
+        "after": {
+          "median_reductions": 11495,
+          "p50": [
+            108.0,
+            104.0
+          ],
+          "p95": [
+            627.0,
+            625.0
+          ]
+        },
+        "backend": "beam",
+        "before": {
+          "median_reductions": 11838,
+          "p50": [
+            110.0,
+            107.0
+          ],
+          "p95": [
+            643.0,
+            619.0
+          ]
+        },
+        "corpus": "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+        "elixir": "1.20.5",
+        "otp": "29",
+        "p95_change_percent": -0.79,
+        "schedulers": 6
+      }
+    }
+  }
+}

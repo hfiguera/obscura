@@ -12,7 +12,8 @@ HERE = Path(__file__).resolve().parent
 AUDIT = HERE.parent / "generalization"
 RECORD = HERE / "v0.3.0.json"
 PREVIOUS = HERE / "v0.3.0-candidate.json"
-CURRENT = HERE / "v0.4.0.json"
+PREVIOUS_PAIRED = HERE / "v0.4.0.json"
+CURRENT = HERE / "v0.5.0.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
@@ -187,19 +188,84 @@ def followup(record, folder, package=None):
     return report
 
 
+def latency_alert(timing):
+    before, after = (timing[side]["p95"] for side in ("before", "after"))
+    require(len(before) == len(after) == 2 and min(before + after) > 0 and
+            timing["corpus"] == "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
+            "Invalid timing evidence")
+    baseline, candidate = median(before), median(after)
+    change = 100 * (candidate / baseline - 1)
+    require(round(change, 2) == timing["p95_change_percent"], "Latency mismatch")
+    # Compare the measured medians directly. The displayed percentage is rounded.
+    return 10 * candidate > 11 * baseline
+
+
+def check_050(results, checks, blockers, signals):
+    """Valid calls must preserve the 0.4.0 outputs on this frozen replay."""
+    prior = json.loads((HERE / "rc040/results.json").read_bytes())
+    require(results["inputs"] == prior["inputs"], "Comparison inputs changed")
+    for name, row in results["profiles"].items():
+        reference = prior["profiles"][name]
+        require(row["before"] == reference["after"], "Baseline output mismatch")
+        flagged = f"{name}/latency" in signals
+        require(("repeat" in row) == flagged, "Missing or unexpected latency repeat")
+        timings = [row["timing"]]
+        if flagged:
+            latency_alert(row["repeat"])
+            timings.append(row["repeat"])
+        for timing in timings:
+            require(all(timing[key] == reference["timing"][key] for key in
+                        ("backend", "elixir", "otp", "schedulers")), "Timing environment changed")
+        if changed(row) or changed(row["controls"]):
+            blockers.add(f"{name}/output")
+    if changed(results["omitted_profile"]):
+        blockers.add("default/output")
+    if checks["holdout_seed"] != 80391 or checks["holdout_corpus"] != (
+            "AA04AC8A7290BA9F7C59CF67BDB990E675FF166D210929799D7F60EC6FC40890"):
+        blockers.add("privacy_controls")
+    if checks["migration"] != {"0.4.0": ["accepted", "accepted"],
+                               "0.5.0": ["unknown_option", "duplicate_option"],
+                               "valid_policy": "dropped", "matching_outputs": 8}:
+        blockers.add("migration_guidance")
+    if checks["unpacked_minimum"] is not True or any(
+            c["tests"] != 2 or c["doctests"] != 7 for c in checks["consumers"].values()):
+        blockers.add("clean_consumer")
+    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": 1301,
+                              "excluded": 23, "spacy_passed": 6} or
+            checks["compatibility"] != ["1.17.3/27.3.4.15", "1.18.4/27.3.4.15", "1.19.5/28.5"] or
+            checks["optional_checks"] != ["1.17.3", "1.18.4", "1.19.5", "1.20.5"]):
+        blockers.add("test_suite")
+
+
+def changed(row):
+    return row["before"] != row["after"] or any(row[k] for k in (
+        "changed_documents", "lost_exact", "lost_bytes", "gained_bytes", "added_outside", "removed_outside"))
+
+
 def paired_release(record, package):
-    """Check the paired 0.4.0 comparison independently of the historical audit."""
+    """Verify paired comparisons without changing the previous release rules."""
+    current = record["policy"] == 4
+    if current:
+        version, baseline = "v0.5.0", "df783413c7bc8d4896ee73da5aacca0b39a7bcab"
+        folder = HERE / "rc050"
+        scripts = {"consumer.sh", "migration.exs", "../rc040/default.exs", "../rc040/score.py",
+                   "../rc040/results.json", "../../person_names/compare.py"}
+    else:
+        version, baseline = "v0.4.0", "8e7c8631410cd1401cf1af2da69f37b35a1b204f"
+        folder = HERE / "rc040"
+        scripts = {"default.exs"}
     pins = record["evidence"]
-    require(set(pins) == {"PROTOCOL.md", "score.py", "default.exs", "results.json", "verification.json"},
+    require(set(pins) == scripts | {"PROTOCOL.md", "score.py", "results.json", "verification.json"},
             "Incomplete release evidence")
-    folder = HERE / "rc040"
     for name, digest in pins.items():
         verify_file(folder / name, digest)
     results = json.loads((folder / "results.json").read_bytes())
     checks = json.loads((folder / "verification.json").read_bytes())
-    require(record["release"] == "v0.4.0" and
-            results["baseline"] == record["baseline"] == "8e7c8631410cd1401cf1af2da69f37b35a1b204f" and
-            record["candidate"] == results["candidate"] == checks["candidate"] and
+    source = checks["comparison_source"] if current else checks["candidate"]
+    require(record["release"] == version and
+            results["baseline"] == record["baseline"] == baseline and
+            record["candidate"] == checks["candidate"] and
+            results["candidate"] == source and re.fullmatch(r"[0-9a-f]{40}", source) and
             re.fullmatch(r"[0-9a-f]{40}", record["candidate"]), "Revision mismatch")
     digest = record["package_sha256"]
     require(digest == checks["package_sha256"] and re.fullmatch(r"[0-9a-f]{64}", digest),
@@ -239,16 +305,11 @@ def paired_release(record, package):
             signals.add(f"{profile}/negative")
         if row["after"]["f1"] < row["before"]["f1"]:
             signals.add(f"{profile}/f1")
-        timing = row["timing"]
-        before, after = (timing[side]["p95"] for side in ("before", "after"))
-        require(len(before) == len(after) == 2 and min(before + after) > 0 and
-                timing["corpus"] == "de77de67dcf7ad50923f3ef68f1b6f7c0ea0305197b1125c444701abf1081b9b",
-                "Invalid timing evidence")
-        change = 100 * (median(after) / median(before) - 1)
-        require(round(change, 2) == timing["p95_change_percent"], "Latency mismatch")
-        if change > 10:
+        if latency_alert(row["timing"]):
             signals.add(f"{profile}/latency")
 
+    if current:
+        check_050(results, checks, blockers, signals)
     report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
                       REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
     report.update(package_verified=package is not None, baseline=record["baseline"])
@@ -257,7 +318,7 @@ def paired_release(record, package):
 
 def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
-    if type(record["policy"]) is int and record["policy"] == 3:
+    if type(record["policy"]) is int and record["policy"] in (3, 4):
         return paired_release(record, package)
     if type(record["policy"]) is int and record["policy"] == 2:
         return followup(record, folder, package)

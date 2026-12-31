@@ -22,7 +22,7 @@ result.data
 #=> %{user: %{email: "[EMAIL]"}, phones: ["[PHONE]"]}
 ```
 
-In this checkout, misspelling `field_policies:` as `field_policy:` returns
+In 0.5.0, misspelling `field_policies:` as `field_policy:` returns
 `{:error, %Obscura.ConfigurationError{code: :unknown_option}}`. Check the
 suggested option and fix the caller. Field names themselves belong to your
 data schema. Test that each policy matches the expected key and key type.

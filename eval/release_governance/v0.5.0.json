@@ -1,0 +1,29 @@
+{
+  "policy": 4,
+  "release": "v0.5.0",
+  "candidate": "8c45d61a4152265632c0f6729c5e8e21bd4a9e35",
+  "baseline": "df783413c7bc8d4896ee73da5aacca0b39a7bcab",
+  "package_sha256": "55042e1386c3d2e9f52300bc9bcd0667e2fb77cad2dc65fd0c974d2a1dae481c",
+  "evidence": {
+    "PROTOCOL.md": "83ee04c413667e7deedbf4a3d1c98ac929a2e22f255965b36ea84dd4d3ad40dd",
+    "score.py": "8691e4493013888fc03374e58a1106a2d51e247ff362fe2fd1e8931d0602fd80",
+    "consumer.sh": "3833275be86c2bb77660fe66b9b0047975e0ac3bf8641b90c1e9fa3230860b9d",
+    "migration.exs": "349e127f17c41168a04432885991a76403b647eb36ab8cb404befb9dbebad3ce",
+    "results.json": "96f7f42d2432c65a693fb183c5f2745c777284c7d6d9e380be02848fa404ce73",
+    "verification.json": "575be9a2aa0ea661e427cbd109998eb7868b9929210a77c0c90593fd9a5e4969",
+    "../rc040/default.exs": "457edd6d594a6a1a30cbbf83301e5edee7e90c7778508663c0653db3876295bf",
+    "../rc040/score.py": "890bb77668974565550683683c1dcd320864c83cdf3d83d9d05ce40befd3da00",
+    "../rc040/results.json": "85b1c58114e54289561db0177565283a9d73a11d8ab832e063bf7852f3b958a9",
+    "../../person_names/compare.py": "d1139c49bb5f71483bca597b885a0dae16c307b9c70deb31a55d91b78d4a5072"
+  },
+  "required_checks": {
+    "test_suite": "pass",
+    "stable_api": "pass",
+    "deterministic_fixtures": "pass",
+    "operator_isolation": "pass",
+    "privacy_controls": "pass",
+    "clean_consumer": "pass",
+    "migration_guidance": "pass"
+  },
+  "findings": []
+}

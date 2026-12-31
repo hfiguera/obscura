@@ -1,8 +1,7 @@
 # Public API Stability
 
-This document describes the Obscura `0.4.x` baseline and the unreleased
-option validation changes in this checkout. The machine-readable baseline is
-`priv/obscura/public_api.exs`. Contract tests verify that its functions,
+This document describes the Obscura `0.5.x` baseline. The machine-readable
+baseline is `priv/obscura/public_api.exs`. Contract tests verify that its functions,
 struct fields, behaviours, profiles, operators, and error codes remain
 available.
 
@@ -15,7 +14,7 @@ ExDoc filters internal modules from the published reference.
 
 | Class | Compatibility promise |
 | --- | --- |
-| Stable | Protected by the `0.4.x` compatibility policy and contract tests |
+| Stable | Protected by the `0.5.x` compatibility policy and contract tests |
 | Experimental | Documented for evaluation, but signatures, options, structs, and behavior may change |
 | Internal | Not supported for direct caller use and may change without notice |
 | Deprecated | Still supported during the documented transition period |
@@ -67,7 +66,7 @@ source checkout under `dev` or `test`.
 
 ## Experimental Module Inventory
 
-The following entry points are intentionally outside the `0.4.x` compatibility
+The following entry points are intentionally outside the `0.5.x` compatibility
 promise:
 
 - `Obscura.Tiktoken` and `Obscura.Tiktoken.Encoding`;
@@ -80,7 +79,7 @@ promise:
 ## Stable Profile Contracts
 
 The `:balanced` and `:accurate` names, requirements, behavior, and preparation
-contracts are stable under the `0.4.x` compatibility promise. Their optional
+contracts are stable under the `0.5.x` compatibility promise. Their optional
 third-party model assets are not bundled or licensed by Obscura; stable API
 classification is not a grant of checkpoint rights. In direct correspondence
 on 2026-07-22, LDC confirmed that commercial use of
@@ -164,7 +163,7 @@ individual keys are stable only when explicitly documented elsewhere.
 - `metadata`.
 
 Its stable codes are recorded in the baseline. New codes may be added.
-Existing codes will not be removed or repurposed in `0.4.x`.
+Existing codes will not be removed or repurposed in `0.5.x`.
 
 `Obscura.Diagnostic` similarly guarantees its documented fields and the codes
 returned by `Obscura.Diagnostic.codes/0`. Diagnostic `code`, component/profile
@@ -270,7 +269,7 @@ breaking. Adding an optional callback is compatible.
 
 ## Stable Option Schemas
 
-### Strict validation (unreleased)
+### Strict validation
 
 Public entry points check the supplied keyword list before splitting or
 merging options. Each key must belong to that operation and appear once.
@@ -502,8 +501,8 @@ the following evidence. There is no mandatory waiting period.
 3. Test the replacement contract and review regressions against the previous
    release. Update the machine-readable baseline when its contents change.
 
-For example, the [0.4.0 migration guide](../RELEASE_NOTES.md#upgrading-from-030)
-covers both explicit `:regex_only` callers and those that omitted `:profile`.
+For example, the [0.5.0 migration guide](../RELEASE_NOTES.md#upgrade-checklist)
+covers option validation and the move to repository-only tooling.
 
 Starting with 1.0, stable breaking changes require a major release. Announce
 deprecations at least one minor release and 90 days before removal. Provide

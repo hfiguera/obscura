@@ -2,7 +2,7 @@
 
 ## Purpose And Status
 
-This threat model defines Obscura's security boundary for the `0.4.x`
+This threat model defines Obscura's security boundary for the `0.5.x`
 early-release line. It covers raw PII lifetime, anonymization, reversible vaults,
 model execution, observability, callbacks, structured data, command output,
 and benchmark reports.

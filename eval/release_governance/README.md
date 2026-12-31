@@ -1,3 +1,89 @@
+# Obscura 0.5.0 release review
+
+**Eligible for release.** The [release gate](../../docs/release-governance.md#verification)
+verified the archive installed by both clean consumers. All required checks
+passed. No timing or privacy regression crossed a review threshold.
+
+## Upgrading from 0.4.0
+
+This minor release intentionally changes how public entry points handle
+unknown and duplicate options. The [migration replay](rc050/migration.exs)
+confirmed that 0.4.0 silently left the synthetic field intact with
+`field_policy:`. Version 0.5.0 returns `:unknown_option`. Duplicate keys
+now return `:duplicate_option`. The correct `field_policies:` call dropped
+the field on both versions. All eight valid text outputs matched.
+
+The [upgrade checklist](../../RELEASE_NOTES.md#upgrade-checklist) covers
+both option handling and moving seven experimental commands to a checkout.
+The [API contract](../../docs/public-api-stability.md) and package tests
+cover the 0.5.x runtime surface. Fast remains the default.
+
+## Paired results
+
+Each version processed 648 generated holdouts, 1,500 Synth v2 documents
+and 500 Nemotron documents. All four profiles preserved predicted spans,
+entity types and replacement ranges on every document and on 320 additional
+name controls. Omitting the profile matched Fast on all 2,648 documents.
+
+| Profile | Exact matches | Micro F1 | Fully covered spans | Covered bytes | Replaced bytes outside annotations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fast | 3,560 | 54.40% | 3,797 | 56,919 | 520 |
+| Efficient | 4,646 | 60.47% | 5,595 | 75,596 | 2,109 |
+| Balanced | 5,169 | 66.88% | 5,824 | 79,825 | 2,512 |
+| Accurate | 5,188 | 66.98% | 5,843 | 80,038 | 2,512 |
+
+These figures apply to both versions. The replay counts every prediction
+and all 8,933 annotations (120,482 unique source bytes), including labels
+outside the supported set. Its denominator differs from supported-label
+benchmark reports. Missing annotations can inflate apparent over-redaction.
+This development replay checks regressions and cannot establish accuracy
+on unseen inputs.
+
+Existing misses and false positives remain. Of 64 negative controls, Fast
+redacted text in zero, Efficient in six and Balanced and Accurate in 24 each.
+In a separate synthetic example, Efficient replaced the word `Email` before
+a bare email address on both versions. It preserved the surrounding words
+in `Please contact jane@example.com for details.` on both.
+
+## Warm latency
+
+Medians in milliseconds from two opposite-order pairs on the same 192
+documents with one caller and six schedulers. The model runs used spaCy
+CPU and Emily GPU with fallback disabled.
+
+| Profile | p50, 0.4.0 → 0.5.0 | p95, 0.4.0 → 0.5.0 | p95 change |
+| --- | ---: | ---: | ---: |
+| Fast | 0.1085 → 0.1060 | 0.6310 → 0.6260 | −0.79% |
+| Efficient | 0.4165 → 0.3950 | 2.1580 → 2.0725 | −3.96% |
+| Balanced | 17.0720 → 17.0330 | 18.7440 → 18.6045 | −0.74% |
+| Accurate | 33.8160 → 33.8825 | 37.3725 → 37.4885 | +0.31% |
+
+No p95 increase exceeded 10%. The earlier Fast advisory compared 0.4.0
+with 0.3.0. This replay establishes no further increase against 0.4.0.
+Small timing differences can vary across runs and hardware.
+
+## Checks and evidence
+
+- Elixir 1.20.5 on OTP 29.2.1 passed 1,301 base checks and six real spaCy
+  tests. The compatibility suites passed on 1.17.3, 1.18.4 and 1.19.5.
+  All four runtimes passed the optional suite.
+- The differential check found zero regressions in 24,576 cases. All
+  11,008 callback isolation checks and 108 supplied cases passed. Each
+  profile passed 779 operator and 352 privacy holdout cases.
+- The minimum-runtime unpacked package check passed. Clean consumers on
+  1.17.3 and 1.20.5 installed the same archive from a local Hex registry,
+  compiled in production mode, exercised stdin redaction, prepared Efficient
+  offline and passed seven doctests and two tests each.
+- The [protocol](rc050/PROTOCOL.md), [results](rc050/results.json),
+  [verification record](rc050/verification.json), [replay instructions](rc050/REPRODUCE.md)
+  and [decision](v0.5.0.json) pin the comparison to tag `v0.4.0` and the
+  local package snapshot `8c45d61`. The paired measurements used `dd48ca0`
+  before a documentation link fix. Library, native code, assets, tooling,
+  project and lockfile were identical. The final archive passed both
+  consumer tests. Verify its checksum again before publishing.
+
+---
+
 # Obscura 0.4.0 release review
 
 **Eligible for release.** The [release gate](../../docs/release-governance.md#verification)

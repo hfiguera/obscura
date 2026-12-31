@@ -12,14 +12,14 @@ iex> result.text
 
 ## Installation
 
-This guide targets **0.4.0**. Until it is published, use `~> 0.3.0`
-with the [0.3.0 guide](https://hexdocs.pm/obscura/0.3.0/Obscura.html).
-For 0.4.0, add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
+This guide targets **0.5.0**. Until it is published, use `~> 0.4.0`
+with the [0.4.0 guide](https://hexdocs.pm/obscura/0.4.0/Obscura.html).
+For 0.5.0, add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
 
 ```elixir
 defp deps do
   [
-    {:obscura, "~> 0.4.0"}
+    {:obscura, "~> 0.5.0"}
   ]
 end
 ```
@@ -32,8 +32,8 @@ mix deps.get
 iex -S mix
 ```
 
-Review the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before
-switching. The new default profile can change redactions and callback inputs.
+Review the [upgrade checklist](RELEASE_NOTES.md#upgrade-checklist) before
+switching. Check shared option lists and scripts that run evaluation commands.
 
 ## Redact a map
 
@@ -47,7 +47,8 @@ iex> result.data
 %{notes: ["Email [EMAIL]"]}
 ```
 
-On the development branch, unknown and duplicate options return an error.
+In 0.5.0, unknown and duplicate options return an error.
+A typo such as `field_policy:` fails before redaction starts.
 See [strict option validation](RELEASE_NOTES.md#strict-option-validation)
 before upgrading from 0.4.0.
 

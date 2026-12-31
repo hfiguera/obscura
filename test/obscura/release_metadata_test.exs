@@ -8,8 +8,8 @@ defmodule Obscura.ReleaseMetadataTest do
     project = Mix.Project.config()
     package = Keyword.fetch!(project, :package)
 
-    assert project[:version] == "0.4.0"
-    assert project[:docs][:source_ref] == System.get_env("OBSCURA_DOCS_SOURCE_REF", "v0.4.0")
+    assert project[:version] == "0.5.0"
+    assert project[:docs][:source_ref] == System.get_env("OBSCURA_DOCS_SOURCE_REF", "v0.5.0")
     assert project[:source_url] == @source_url
     assert project[:homepage_url] == @source_url
     assert package[:links]["GitHub"] == @source_url
@@ -28,6 +28,16 @@ defmodule Obscura.ReleaseMetadataTest do
     assert File.read!("CHANGELOG.md") =~ "## #{version}\n"
     assert File.read!("RELEASE_NOTES.md") =~ "# Obscura #{version}\n"
     assert "RELEASE_NOTES.md" in project[:docs][:extras]
+  end
+
+  test "the minor release documents both option and tooling migrations" do
+    notes = File.read!("RELEASE_NOTES.md") |> String.split("# Obscura 0.4.0") |> hd()
+    assert notes =~ "## Upgrade checklist"
+    assert notes =~ "upgrading from 0.4.0"
+    assert notes =~ "## Strict option validation"
+    assert notes =~ "Keyword.merge"
+    assert notes =~ "## Repository commands"
+    assert File.read!("README.md") =~ "RELEASE_NOTES.md#upgrade-checklist"
   end
 
   test "package files include legal and security notices without repository-only assets" do

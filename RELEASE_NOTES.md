@@ -1,4 +1,37 @@
-# Unreleased
+# Obscura 0.5.0
+
+Obscura now rejects misspelled and duplicate options before processing
+input. This is a **breaking change** for callers that relied on ignored
+keys or passed the same option more than once. The default profile remains
+`:fast`. The Hex package contains the runtime and application commands.
+Evaluation and benchmark commands run from a source checkout.
+
+## Upgrade checklist
+
+Use this checklist when upgrading from 0.4.0.
+
+1. Set the dependency to `{:obscura, "~> 0.5.0"}` and run
+   `mix deps.update obscura`. The minimum Elixir version remains 1.17.
+   Keep the existing optional dependencies and verified model assets.
+2. Audit option lists shared across operations and configurations built
+   with `++`. Follow [strict option validation](#strict-option-validation)
+   and test how your application handles a configuration error.
+3. Move scripts that run the [repository commands](#repository-commands)
+   to a matching source checkout. Application detection, redaction and
+   profile setup commands remain available through Hex.
+4. When comparing benchmark runs, keep using the same scoring definition.
+   Existing `metrics.f1` values retain their compatibility meaning.
+
+## Reading the new benchmark reports
+
+Use `metrics.strict` for exact entity and byte-boundary matches. Use
+`metrics.redaction_coverage` to check how much annotated text the default
+replacements removed. This includes partial and exposed spans and the
+share of replaced bytes outside annotations. Missing annotations can
+inflate the over-redaction estimate. Prediction-only reports omit coverage.
+
+See the [evaluation guide](https://github.com/hfiguera/obscura/blob/main/docs/evaluation-tooling.md)
+and [release evidence](https://github.com/hfiguera/obscura/tree/main/eval/release_governance).
 
 ## Repository commands
 
@@ -19,7 +52,7 @@ flags in `dev` or `test`. Existing model and asset requirements still apply. See
 
 ## Strict option validation
 
-This checkout rejects unknown and duplicate option keys. Earlier releases
+Obscura 0.5.0 rejects unknown and duplicate option keys. Earlier releases
 could silently ignore a typo such as `field_policy:` and leave the intended
 field in the output. Correct it to `field_policies:`. A spelling suggestion
 never changes the request.
@@ -93,7 +126,7 @@ rules and configure application-specific secrets. See the
 
 ## Release verification
 
-The [release review](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
+The [0.4.0 release review](https://github.com/hfiguera/obscura/tree/v0.4.0/eval/release_governance)
 tracks comparisons with 0.3.0 and any outstanding release blockers.
 See the [compatibility policy](docs/public-api-stability.md#deprecation-and-migration)
 for the transition requirements.

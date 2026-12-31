@@ -4,6 +4,16 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.5.0
+
+See the [upgrade checklist](RELEASE_NOTES.md#upgrade-checklist) for migration steps.
+
+- Add strict exact-match precision, recall, F1 and F2 alongside existing
+  compatibility scores. Report default replacement coverage and the share
+  of replaced bytes outside annotations on measured runs.
+- Separate runtime offsets, entity lists and CLI profile parsing from
+  evaluation code. Split benchmark execution, scoring and report promotion
+  into smaller modules.
 - Move evaluation, fixture and benchmark tooling out of the Hex package
   and production builds. See [repository commands](RELEASE_NOTES.md#repository-commands)
   for the seven experimental Mix commands that now require a source checkout.
@@ -17,7 +27,7 @@ All notable changes to Obscura are documented in this file.
 
 ## 0.4.0
 
-See the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before testing the candidate.
+See the [upgrade checklist](RELEASE_NOTES.md#upgrading-from-030) before upgrading.
 
 - Redact [credential fields](docs/logger-and-plug.md#credential-fields) in
   Logger, Phoenix request parameters, selected headers and realtime logs.

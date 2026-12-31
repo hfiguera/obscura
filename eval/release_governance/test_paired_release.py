@@ -6,15 +6,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from review import CURRENT, HERE, paired_release, review
+from review import PREVIOUS_PAIRED, HERE, paired_release, review
 
 
 class PairedReleaseTest(unittest.TestCase):
     def setUp(self):
-        self.record = json.loads(CURRENT.read_bytes())
+        self.record = json.loads(PREVIOUS_PAIRED.read_bytes())
 
     def test_documented_minor_release_keeps_the_latency_advisory(self):
-        report = review()
+        report = review(PREVIOUS_PAIRED)
         self.assertEqual(report["status"], "eligible")
         self.assertEqual(report["findings"], {"block": [], "advisory": ["fast-latency"]})
         self.assertFalse(report["package_verified"])
@@ -37,7 +37,7 @@ class PairedReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Revision mismatch"):
             paired_release({**self.record, "candidate": "f" * 40}, None)
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            paired_release(self.record, CURRENT)
+            paired_release(self.record, PREVIOUS_PAIRED)
         del self.record["evidence"]["results.json"]
         with self.assertRaisesRegex(ValueError, "Incomplete release evidence"):
             paired_release(self.record, None)
