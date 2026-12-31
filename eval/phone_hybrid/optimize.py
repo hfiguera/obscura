@@ -1,4 +1,5 @@
-"""Paired regression check for the hybrid optimizations against a separate Obscura checkout."""
+"""Paired phone regression check against a separate Obscura checkout."""
+import argparse
 import hashlib
 import json
 import os
@@ -18,18 +19,27 @@ ORDERS = [
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--shared", dest="prefix", action="store_const", const="shared",
+                      help="compare hybrid scanners")
+    mode.add_argument("--deterministic", dest="prefix", action="store_const", const="deterministic",
+                      help="compare deterministic scanners")
+    parser.set_defaults(prefix="optimization")
+    parser.add_argument("--score-only", action="store_true")
+    args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(MIX_ENV="test", ERL_FLAGS="+S 6:6")
     CACHE.mkdir(exist_ok=True)
     datasets = json.loads(mix(ROOT, "export", str(GRETEL)))
     data = json.dumps(datasets, sort_keys=True, ensure_ascii=False).encode()
     digest = hashlib.sha256(data).hexdigest()
-    prefix = "shared" if "--shared" in sys.argv else "optimization"
+    prefix = args.prefix
     runs = {key: [] for key in ORDERS[0]}
     for i, order in enumerate(ORDERS):
         for key in order:
             path = CACHE / f"{prefix}-{key}-{i}.json"
-            if "--score-only" not in sys.argv:
+            if not args.score_only:
                 tree = Path(os.environ["BASELINE"]) if key.startswith("old") else ROOT
                 mode = "base" if key.endswith("_off") else "hybrid"
                 result = json.loads(mix(tree, mode, "worker", data=data))
@@ -66,7 +76,7 @@ def main():
         for policy in ("deterministic", "hybrid"):
             spans = [set(map(tuple, s)) for k in names for s in reference[policy, k]]
             row[policy] = metrics(gold, spans)
-        if prefix == "shared" and name != "all":
+        if prefix != "optimization" and name != "all":
             row["latency_us"] = {}
             for key, repetitions in runs.items():
                 row["latency_us"][key] = {}

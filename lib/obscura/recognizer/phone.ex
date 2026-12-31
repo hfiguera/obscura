@@ -36,7 +36,8 @@ defmodule Obscura.Recognizer.Phone do
   # Preserve the original candidates for caller-supplied validators.
   @deterministic_patterns Keyword.delete(@patterns, :generated_local_7)
 
-  @shared_scan Candidates.compile(@deterministic_patterns)
+  @deterministic_scan Candidates.compile(@deterministic_patterns, :deterministic)
+  @hybrid_scan Candidates.compile(@deterministic_patterns, :hybrid)
 
   # All deterministic formats contain at least seven digits separated
   # only by phone punctuation or whitespace. Skip the scans on prose.
@@ -82,8 +83,8 @@ defmodule Obscura.Recognizer.Phone do
       not Regex.match?(@phone_run, text) ->
         []
 
-      hybrid? and Deterministic.extended_identifiers?(opts) ->
-        shared_results(text, opts)
+      Deterministic.extended_identifiers?(opts) ->
+        shared_results(text, opts, hybrid?)
 
       true ->
         matches = regular_results(text, opts, @deterministic_patterns, false)
@@ -101,8 +102,9 @@ defmodule Obscura.Recognizer.Phone do
     SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
   end
 
-  defp shared_results(text, opts) do
-    {groups, regional} = Candidates.scan(text, @shared_scan)
+  defp shared_results(text, opts, hybrid?) do
+    scan = if hybrid?, do: @hybrid_scan, else: @deterministic_scan
+    {groups, regional} = Candidates.scan(text, scan)
 
     matches =
       groups
@@ -115,7 +117,7 @@ defmodule Obscura.Recognizer.Phone do
       end)
       |> SpanHelpers.prefer_longest()
 
-    Hybrid.extend(text, matches, opts, regional)
+    if hybrid?, do: Hybrid.extend(text, matches, opts, regional), else: matches
   end
 
   defp extra_results(text, opts, true),

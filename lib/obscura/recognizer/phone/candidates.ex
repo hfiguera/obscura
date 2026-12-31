@@ -7,9 +7,16 @@ defmodule Obscura.Recognizer.Phone.Candidates do
   # Each lookahead captures independently. An alternation would hide a
   # shorter valid phone when a longer candidate fails validation. Consume
   # just the first character to keep matches starting inside another rule.
-  def compile(patterns) do
-    formats = [Hybrid.candidate(), Formats.complete(true), Formats.national(true)]
-    regional = Enum.map(formats, fn re -> "(?=((?ix:#{Regex.source(re)})))?+" end)
+  def compile(patterns, mode) do
+    formats = [complete_phone: Formats.complete(true), local_phone: Formats.national(true)]
+
+    rules =
+      case mode do
+        :deterministic -> formats
+        :hybrid -> [{:regional_phone, Hybrid.candidate()} | formats]
+      end
+
+    extended = Enum.map(rules, fn {_, re} -> "(?=((?ix:#{Regex.source(re)})))?+" end)
 
     legacy =
       Enum.map(patterns, fn {_key, re} ->
@@ -27,26 +34,20 @@ defmodule Obscura.Recognizer.Phone.Candidates do
     source =
       IO.iodata_to_binary([
         "(?=[+0-9(][0-9().\\x09-\\x0d -]{5})(?<![0-9])",
-        regional,
+        extended,
         legacy,
         "[+0-9(]"
       ])
 
-    names = [:complete_phone, :local_phone | Keyword.keys(patterns)]
-    order = Keyword.keys(patterns) ++ [:complete_phone, :local_phone]
+    names = Keyword.keys(rules) ++ Keyword.keys(patterns)
+    order = Keyword.keys(patterns) ++ Keyword.keys(formats)
     {Regex.compile!(source, "u"), names, order}
   end
 
   def scan(text, {regex, names, order}) do
     hits =
       Regex.scan(regex, text, return: :index)
-      |> Enum.reduce(%{}, fn
-        [_], acc ->
-          acc
-
-        [_, full, main | rest], acc ->
-          collect(rest, names, put(acc, :regional_phone, full, [main]))
-      end)
+      |> Enum.reduce(%{}, fn [_ | captures], acc -> collect(captures, names, acc) end)
 
     # Materialize only the groups that matched, in the original priority order.
     groups = for key <- order, indices = Map.get(hits, key), do: {key, Enum.reverse(indices)}
@@ -54,6 +55,11 @@ defmodule Obscura.Recognizer.Phone.Candidates do
   end
 
   defp collect([], _, acc), do: acc
+
+  # Only the regional rule captures both the full span and its main number.
+  defp collect([full, main | rest], [:regional_phone | keys], acc),
+    do: collect(rest, keys, put(acc, :regional_phone, full, [main]))
+
   defp collect([span | rest], [key | keys], acc), do: collect(rest, keys, put(acc, key, span, []))
 
   defp put(acc, _, {-1, _}, _), do: acc

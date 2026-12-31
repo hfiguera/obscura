@@ -4,10 +4,34 @@ defmodule Obscura.Recognizer.PhoneOptimizationTest do
 
   alias ExPhoneNumber.Metadata
   alias Obscura.Recognizer.Phone
+  alias Obscura.Recognizer.Phone.Candidates
+  alias Obscura.Recognizer.Phone.Formats
   alias Obscura.Recognizer.Phone.Hybrid
   alias Obscura.Recognizer.Phone.RegionPlans
 
   @opts [profile: :deterministic_plus, requested_profile: :fast, explain: true]
+
+  # Compare capture positions to independent scans, including two rules
+  # starting at the same byte and repeated hits of a single rule.
+  @patterns [
+    separated: ~r/(?<!\d)\d{3}[-. ]\d{3}[-. ]\d{4}(?!\d)/,
+    extension: ~r/(?<!\d)\d{3}[-. ]\d{3}[-. ]\d{4}x\d+(?!\d)/,
+    spaced: ~r/(?<!\d)\d{2}\s\d{3}\s\d{2}\s\d{2}(?!\d)/
+  ]
+  @deterministic Candidates.compile(@patterns, :deterministic)
+  @hybrid Candidates.compile(@patterns, :hybrid)
+
+  test "deterministic mode omits regional captures and preserves rule priority" do
+    for text <- [
+          "📞 212-555-0198x123, 415.555.0123, 416-555-0192",
+          "Call +44 7911 123456 or +358 50 123 4567 ext. 12",
+          "Phone: 12 345 67 89 012 34 56; 555-0132 office",
+          "٣202-555-0188; 12\t345\n67 89; 12 345 67 89",
+          "No numbers here"
+        ] do
+      assert_capture_order(text)
+    end
+  end
 
   property "shared scan preserves independent rule order, overlaps and byte offsets" do
     check all(
@@ -104,9 +128,25 @@ defmodule Obscura.Recognizer.PhoneOptimizationTest do
   end
 
   defp assert_equivalent(text) do
+    assert_capture_order(text)
     deterministic = Phone.analyze(text, @opts)
     runs = Regex.scan(Hybrid.candidate(), text, return: :index)
     expected = Hybrid.extend(text, deterministic, @opts, runs)
     assert Phone.analyze(text, [phone_parser: :hybrid] ++ @opts) == expected
+  end
+
+  defp assert_capture_order(text) do
+    rules =
+      @patterns ++ [complete_phone: Formats.complete(true), local_phone: Formats.national(true)]
+
+    expected =
+      for {key, regex} <- rules,
+          spans = Regex.scan(regex, text, return: :index),
+          spans != [],
+          do: {key, spans}
+
+    regional = Regex.scan(Hybrid.candidate(), text, return: :index)
+    assert {^expected, []} = Candidates.scan(text, @deterministic)
+    assert {^expected, ^regional} = Candidates.scan(text, @hybrid)
   end
 end

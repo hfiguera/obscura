@@ -1,7 +1,8 @@
 # Hybrid phone benchmark
 
-See [shared scanning and regional validation](SHARED.md) for the latest
-four-dataset comparison against `3065a3b`.
+See [shared deterministic scanning](DETERMINISTIC.md) for the four-dataset
+comparison against `7db7b91`. The [hybrid scanner comparison](SHARED.md)
+covers the earlier changes against `3065a3b`.
 
 For the follow-up comparison against the first hybrid implementation,
 see [optimization results and profiling](OPTIMIZATION.md). The timings
