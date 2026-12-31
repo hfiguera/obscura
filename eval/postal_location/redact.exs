@@ -2,6 +2,12 @@ defmodule PostalRedactionTiming do
   @moduledoc false
 
   def run do
+    measure_call =
+      case System.argv() do
+        [] -> &redact/2
+        ["analyze"] -> &analyze/2
+      end
+
     data = IO.read(:stdio, :eof) |> Jason.decode!()
     {:ok, %{supported_entities: entities}} = Obscura.Profile.fetch(:fast)
     {:ok, %{supported_entities: ^entities}} = Obscura.Profile.fetch(:efficient)
@@ -12,7 +18,9 @@ defmodule PostalRedactionTiming do
       jobs =
         for {name, profile} <- [fast: :fast, efficient: runtime], into: %{} do
           opts = [profile: profile, entities: entities, include_text: false, telemetry: false]
-          {name, Map.new(data, fn {dataset, rows} -> {dataset, measure(rows, opts)} end)}
+
+          {name,
+           Map.new(data, fn {dataset, rows} -> {dataset, measure(rows, opts, measure_call)} end)}
         end
 
       IO.write(Jason.encode!(%{entities: entities, jobs: jobs}))
@@ -23,12 +31,18 @@ defmodule PostalRedactionTiming do
 
   # Keep only timings on the caller heap. In particular, do not retain
   # a growing list of spans, original documents or replacement items.
-  defp measure(rows, opts) do
+  defp measure(rows, opts, measure_call) do
     Task.async(fn ->
-      for [text, _] <- Enum.take(rows, 60), do: redact(text, opts)
-      for [text, _] <- rows, do: redact(text, opts)
+      for [text, _] <- Enum.take(rows, 60), do: measure_call.(text, opts)
+      for [text, _] <- rows, do: measure_call.(text, opts)
     end)
     |> Task.await(:infinity)
+  end
+
+  defp analyze(text, opts) do
+    start = System.monotonic_time()
+    {:ok, _results} = Obscura.analyze(text, opts)
+    System.convert_time_unit(System.monotonic_time() - start, :native, :nanosecond)
   end
 
   defp redact(text, opts) do
