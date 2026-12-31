@@ -6,18 +6,21 @@ defmodule Obscura.MixProject do
   @security_url "#{@source_url}/security/advisories/new"
 
   def project do
+    tooling? = Mix.env() in [:dev, :test] and File.dir?(Path.join(__DIR__, "tooling"))
+
     [
       app: :obscura,
       version: @version,
       elixir: "~> 1.17",
       source_url: @source_url,
       homepage_url: @source_url,
+      elixirc_paths: if(tooling?, do: ["lib", "tooling"], else: ["lib"]),
       elixirc_options: [no_warn_undefined: optional_modules()],
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       consolidate_protocols: Mix.env() != :test,
       start_permanent: Mix.env() == :prod,
       deps: deps(),
-      aliases: aliases(),
+      aliases: if(tooling?, do: aliases(), else: []),
       dialyzer: [
         plt_add_apps: [:mix, :credence, :credo, :ex_dna, :ex_slop]
       ],

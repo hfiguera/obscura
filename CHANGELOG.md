@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Move evaluation, fixture and benchmark tooling out of the Hex package
+  and production builds. See [repository commands](RELEASE_NOTES.md#repository-commands)
+  for the seven experimental Mix commands that now require a source checkout.
 - **Breaking change.** Public APIs reject unknown and duplicate option keys
   by default. Check callers that share keyword lists across operations.
   See [strict option validation](RELEASE_NOTES.md#strict-option-validation)

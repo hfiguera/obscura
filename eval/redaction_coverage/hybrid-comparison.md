@@ -223,7 +223,8 @@ tests and documentation. Precision was measured again on the baseline and
 the updated code. Use the [same frozen inputs and cached assets](README.md#reproduce)
 on both revisions. The updated benchmark runner can also be used on the
 baseline by copying only `eval/redaction_coverage/run.exs` and
-`lib/obscura/eval/redaction_coverage.ex` into that checkout.
+`tooling/obscura/eval/redaction_coverage.ex` into that checkout. Put the
+latter under `lib/obscura/eval/` on the older baseline.
 
 ```sh
 MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise \

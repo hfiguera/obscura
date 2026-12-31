@@ -67,10 +67,12 @@ should explain non-obvious constraints rather than narrate the code.
 
 ### Runtime and evaluation dependencies
 
-The runtime and stable Mix tasks must work without `Obscura.Eval` and
-`Obscura.Fixtures`. Evaluation and fixture code may call runtime modules.
-Keep dataset label mappings, scoring and benchmark profile selection in
-the evaluation modules.
+Keep the runtime and packaged Mix commands in `lib/`. Put evaluation and
+fixture modules in `tooling/obscura/` and contributor commands in
+`tooling/mix/tasks/`. Mix compiles both trees in a checkout under `dev`
+and `test`. Production builds and the Hex package use only `lib/`.
+Tooling may call runtime modules. Keep dataset label mappings, scoring
+and benchmark profile selection in the evaluation modules.
 
 - Use `Obscura.Internal.Offset` for byte ranges and Unicode code point
   conversions. End offsets are exclusive. Existing fixtures and scripts
@@ -84,8 +86,8 @@ the evaluation modules.
   requested alias when reporting CLI results.
 
 Run `mix test test/obscura/runtime_dependencies_test.exs` to check compiled
-calls across this boundary. This rule applies even while the Hex package
-still includes evaluation tooling.
+calls across this boundary. After moving modules or commands, also
+[verify the unpacked Hex package](docs/ci-and-model-validation.md#hex-package-check).
 
 ### Detection And Anonymization Changes
 

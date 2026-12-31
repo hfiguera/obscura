@@ -20,8 +20,8 @@ checkout() {
   if [[ $1 == tag ]]; then
     cd "$tag"
     export OBSCURA_COMPATIBILITY_RUNTIME=1
-    extra=(-r "$root/lib/obscura/eval/metrics.ex" -r "$root/lib/obscura/eval/redaction_coverage.ex"
-           -r "$root/lib/obscura/eval/detection_error_analysis.ex")
+    extra=(-r "$root/tooling/obscura/eval/metrics.ex" -r "$root/tooling/obscura/eval/redaction_coverage.ex"
+           -r "$root/tooling/obscura/eval/detection_error_analysis.ex")
   else
     cd "$main"
   fi
@@ -31,7 +31,7 @@ manifest, key, head = sys.argv[1:]
 if json.load(open(manifest))["revisions"][key] != head:
     raise SystemExit("Checkout differs from the frozen revision")
 PY
-  git diff --quiet HEAD -- lib mix.exs mix.lock
+  git diff --quiet HEAD -- lib tooling mix.exs mix.lock
 }
 
 case "$1" in

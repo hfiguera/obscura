@@ -126,7 +126,7 @@ runtime versions and model metadata.
 
 - **Detection.** The scorer runs the default profile with conflicts disabled,
   then applies the default conflict resolver to the candidates. It reuses
-  [Metrics](../../lib/obscura/eval/metrics.ex) to match supported annotations
+  [Metrics](../../tooling/obscura/eval/metrics.ex) to match supported annotations
   one-to-one in three passes. Exact type and byte range wins, followed by
   same-type overlap (`offset_mismatch`), then other-type overlap
   (`wrong_entity`). Each pass uses the first remaining match in input order.

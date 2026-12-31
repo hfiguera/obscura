@@ -319,13 +319,6 @@
   ],
   experimental_mix_tasks: [
     Mix.Tasks.Obscura.Spacy.Build,
-    Mix.Tasks.Obscura.Ner.Smoke,
-    Mix.Tasks.Obscura.Operational.Benchmark,
-    Mix.Tasks.Obscura.Operational.Promote,
-    Mix.Tasks.Obscura.Operational.Soak,
-    Mix.Tasks.Obscura.Operational.Soak.Promote,
-    Mix.Tasks.Obscura.Operational.Soak.Verify,
-    Mix.Tasks.Obscura.Operational.Verify,
     Mix.Tasks.Obscura.PrivacyFilter.Checkpoint,
     Mix.Tasks.Obscura.PrivacyFilter.Setup
   ]

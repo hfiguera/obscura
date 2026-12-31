@@ -1,7 +1,8 @@
 [
   inputs: [
     "{mix,.formatter}.exs",
-    "{config,lib,test}/**/*.{ex,exs}",
+    "scripts/verify_hex_package.exs",
+    "{config,lib,tooling,test}/**/*.{ex,exs}",
     "fixtures/**/*.exs",
     "eval/**/*.exs"
   ]

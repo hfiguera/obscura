@@ -3,7 +3,7 @@
     %{
       name: "default",
       files: %{
-        included: ["lib/", "test/", "fixtures/"],
+        included: ["lib/", "tooling/", "test/", "fixtures/"],
         excluded: ["_build/", "deps/"]
       },
       plugins: [{ExSlop, []}]

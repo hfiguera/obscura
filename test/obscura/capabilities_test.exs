@@ -52,7 +52,7 @@ defmodule Obscura.CapabilitiesTest do
     {:ok, manifest} = Capabilities.load()
 
     source =
-      [Path.expand("../../mix.exs", __DIR__) | Path.wildcard("lib/**/*.ex")]
+      [Path.expand("../../mix.exs", __DIR__) | Path.wildcard("{lib,tooling}/**/*.ex")]
       |> Enum.map_join("\n", &File.read!/1)
 
     manifest["capabilities"]
