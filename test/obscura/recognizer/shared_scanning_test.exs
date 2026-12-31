@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.SharedScanningTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
+  alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Address
   alias Obscura.Recognizer.Cues
   alias Obscura.Recognizer.IPAddress
@@ -33,7 +34,7 @@ defmodule Obscura.Recognizer.SharedScanningTest do
 
     for {key, value} <- cues do
       assert value == true
-      if is_binary(key), do: assert(:binary.referenced_byte_size(key) == byte_size(key))
+      if is_binary(key), do: refute(ResultText.borrowed?(key))
     end
   end
 

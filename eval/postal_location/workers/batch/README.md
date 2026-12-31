@@ -97,11 +97,14 @@ sent to the worker. Keep the original rows out of the worker closure.
 
 ```elixir
 defp detach(text) do
-  if :binary.referenced_byte_size(text) > byte_size(text),
+  if byte_size(text) > 64 and :binary.referenced_byte_size(text) > byte_size(text),
     do: :binary.copy(text),
     else: text
 end
 ```
+
+The size guard skips small heap binaries, for which OTP 27 can report
+the referenced size in bits.
 
 Copying data can raise transient memory use while the original input is
 still live. Keep both shared and independent input cases in performance checks. A

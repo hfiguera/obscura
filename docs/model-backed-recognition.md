@@ -191,7 +191,7 @@ only the slices that reference a larger buffer:
 ```elixir
 worker_texts =
   Enum.map(texts, fn text ->
-    if :binary.referenced_byte_size(text) > byte_size(text),
+    if byte_size(text) > 64 and :binary.referenced_byte_size(text) > byte_size(text),
       do: :binary.copy(text),
       else: text
   end)
@@ -199,6 +199,9 @@ worker_texts =
 task = Task.async(fn -> Enum.map(worker_texts, &Obscura.redact(&1, opts)) end)
 results = Task.await(task, :infinity)
 ```
+
+The size guard skips small heap binaries, for which OTP 27 can report
+the referenced size in bits.
 
 Handle each result before using its redacted text. Keep batches bounded
 because the copied strings and original buffer can coexist in memory.
