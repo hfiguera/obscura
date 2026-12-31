@@ -49,17 +49,19 @@ defmodule Obscura.Recognizer.Address do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :street_address) do
-      analyze_with_records(text, opts, Postal.inline_records(text))
+      analyze_with_records(text, opts, Postal.records(text, opts))
     else
       []
     end
   end
 
   @doc false
-  def analyze_with_records(text, opts, records) do
+  def analyze_with_records(text, opts, {records, {streets, _}}) do
     fields = address_fields(text, opts, records)
     components = Components.scan(text, fields)
-    fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
+    existing = fields ++ Enum.map(components, &result(text, &1, :postal_component, opts))
+    extra = Components.fill_gaps(streets, existing)
+    existing ++ Enum.map(extra, &result(text, &1, :postal_layout, opts))
   end
 
   defp address_fields(text, opts, records) do

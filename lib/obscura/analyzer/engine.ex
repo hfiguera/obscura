@@ -223,10 +223,12 @@ defmodule Obscura.Analyzer.Engine do
     if Location in recognizers and Address in recognizers and
          Deterministic.enabled?([profile: options.profile], :location) and
          Deterministic.enabled?([profile: options.profile], :street_address) do
+      opts = [profile: options.profile, requested_profile: options.requested_profile]
+
       records =
         if is_binary(input),
-          do: Postal.inline_records(input),
-          else: Enum.map(input, &Postal.inline_records/1)
+          do: Postal.records(input, opts),
+          else: Enum.map(input, &Postal.records(&1, opts))
 
       Enum.map(recognizers, fn
         module when module in [Address, Location] -> {:postal, module, records}

@@ -14,6 +14,7 @@ defmodule Obscura.Recognizer.Location do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Fields
   alias Obscura.Recognizer.Postal
+  alias Obscura.Recognizer.Postal.Components
 
   @billing_address ~r/billing address:\s+[^\n]+\n\s*\d+\s+.+? road\s+suite \d+\n\s*([^\n]+)\n\s*nan\n\s*\d{5}/iu
   @travel_destination ~r/\breturned to\s+([\p{Lu}][\p{L}'-]+)\s+by\b/u
@@ -43,14 +44,21 @@ defmodule Obscura.Recognizer.Location do
   @impl true
   def analyze(text, opts) when is_binary(text) and is_list(opts) do
     if Deterministic.enabled?(opts, :location) do
-      analyze_with_records(text, opts, Postal.inline_records(text))
+      analyze_with_records(text, opts, Postal.records(text, opts))
     else
       []
     end
   end
 
   @doc false
-  def analyze_with_records(text, opts, records) do
+  def analyze_with_records(text, opts, {records, {_, places}}) do
+    existing = detect(text, opts, records)
+
+    extra = Components.fill_gaps(places, existing)
+    existing ++ Enum.map(extra, &result(text, &1, :postal_locality, opts))
+  end
+
+  defp detect(text, opts, records) do
     # Case-insensitive layouts require a newline or comma. Free-form
     # postal records have no common literal and always run.
     multiline? = String.contains?(text, "\n")
@@ -145,6 +153,8 @@ defmodule Obscura.Recognizer.Location do
   end
 
   defp build_result(text, {start, byte_length}, pattern, opts) do
+    context = if pattern == :postal_locality, do: :postal, else: :generated_presidio_research
+
     %Result{
       entity: :location,
       start: start,
@@ -155,7 +165,7 @@ defmodule Obscura.Recognizer.Location do
       text: ResultText.maybe_materialize_slice(text, start, start + byte_length, opts),
       source_entity: "LOCATION",
       recognizer: :location,
-      metadata: %{pattern: pattern, context: :generated_presidio_research}
+      metadata: %{pattern: pattern, context: context}
     }
   end
 end

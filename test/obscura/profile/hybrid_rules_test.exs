@@ -149,7 +149,7 @@ defmodule Obscura.Profile.HybridRulesTest do
           {"Email: alice@example.com", "Email: [EMAIL]"},
           {"Phone: 202-555-0188", "Phone: [PHONE]"},
           {"Address: 123 Oak Street", "Address: [REDACTED]"},
-          {"City: Denver", "City: Denver"}
+          {"City: Denver", "City: [REDACTED]"}
         ] do
       text = "Billing address: Alice" <> break <> field
       assert {:ok, result} = Obscura.redact(text, profile: :fast)

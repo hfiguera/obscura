@@ -135,6 +135,12 @@ defmodule Obscura.Recognizer.Postal.Components do
     end
   end
 
+  def street_pattern, do: @street
+  def unit_pattern, do: @unit
+  def state_pattern, do: @state
+  def name_pattern, do: @name
+  def city_pattern, do: "#{@word}(?:\\h{1,4}#{@word}){0,4}?(?<!\\.)"
+
   def scan(text, existing) do
     if Regex.match?(@candidate, text), do: components(text, existing), else: []
   end
@@ -158,9 +164,9 @@ defmodule Obscura.Recognizer.Postal.Components do
 
   # Established records may include coverage-only bytes. A second match
   # inside them must never turn that protection into reader permissions.
-  defp fill_gaps([], _), do: []
+  def fill_gaps([], _), do: []
 
-  defp fill_gaps(spans, existing) do
+  def fill_gaps(spans, existing) do
     protected = CoverageSpan.union(Enum.flat_map(existing, &[&1 | &1.coverage]))
     spans |> Enum.reject(&(&1 == {-1, 0})) |> Enum.sort() |> uncovered(protected)
   end

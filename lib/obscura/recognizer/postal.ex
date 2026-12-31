@@ -2,7 +2,9 @@ defmodule Obscura.Recognizer.Postal do
   @moduledoc false
 
   alias Obscura.Internal.CoverageSpan
+  alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Postal.Contact
+  alias Obscura.Recognizer.Postal.Layout
   alias Obscura.Recognizer.Postal.Street
 
   # All cursors and returned ranges are absolute, half-open source bytes.
@@ -338,7 +340,16 @@ defmodule Obscura.Recognizer.Postal do
 
   # Both recognizers consume the same record. A match for coverage
   # does not authorize a reader for a guessed city or a subsequent field.
-  def inline_records(text) do
+  def records(text, opts) do
+    records = inline_records(text)
+
+    layout =
+      if Deterministic.extended_identifiers?(opts), do: Layout.scan(text, records), else: {[], []}
+
+    {records, layout}
+  end
+
+  defp inline_records(text) do
     # The inline grammar requires both an address label and a city separator.
     if String.contains?(text, ":") and String.contains?(text, ",") do
       parse_inline_records(text)
