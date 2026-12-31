@@ -108,6 +108,14 @@ repetition, environment, and artifact evidence is in
 
 ## Release evaluation
 
+The [0.5.1 release comparison](../eval/release_governance/README.md#obscura-051-release-review)
+adds the full 5,000-document Gretel held-out selection to the three datasets
+used for 0.5.0. Fast and Efficient each gained 311 exact matches on Gretel.
+Predictions and replacement ranges stayed unchanged on the other three
+datasets. Balanced and Accurate matched 0.5.0 on all four. The report
+separates supported-entity scores from all-label scores and includes
+single-caller latency measurements.
+
 The [0.5.0 release comparison](https://github.com/hfiguera/obscura/tree/main/eval/release_governance)
 pairs all four profiles with v0.4.0 on the same 2,648 development documents.
 Predictions and replacement ranges were identical for each profile and

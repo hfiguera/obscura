@@ -6,20 +6,20 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from review import CURRENT, HERE, paired_release, review
+from review import PREVIOUS_MINOR, HERE, paired_release, review
 
 
 class Release050Test(unittest.TestCase):
     def setUp(self):
-        self.record = json.loads(CURRENT.read_bytes())
+        self.record = json.loads(PREVIOUS_MINOR.read_bytes())
 
-    def test_current_release_and_archive_pin(self):
-        report = review()
+    def test_previous_minor_release_and_archive_pin(self):
+        report = review(PREVIOUS_MINOR)
         self.assertEqual(report["release"], "v0.5.0")
         self.assertEqual(report["status"], "eligible")
         self.assertFalse(report["package_verified"])
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            review(package=CURRENT)
+            review(PREVIOUS_MINOR, package=PREVIOUS_MINOR)
         del self.record["evidence"]["consumer.sh"]
         with self.assertRaisesRegex(ValueError, "Incomplete release evidence"):
             paired_release(self.record, None)

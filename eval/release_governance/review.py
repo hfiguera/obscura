@@ -13,7 +13,8 @@ AUDIT = HERE.parent / "generalization"
 RECORD = HERE / "v0.3.0.json"
 PREVIOUS = HERE / "v0.3.0-candidate.json"
 PREVIOUS_PAIRED = HERE / "v0.4.0.json"
-CURRENT = HERE / "v0.5.0.json"
+PREVIOUS_MINOR = HERE / "v0.5.0.json"
+CURRENT = HERE / "v0.5.1.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
@@ -200,10 +201,73 @@ def latency_alert(timing):
     return 10 * candidate > 11 * baseline
 
 
-def check_050(results, checks, blockers, signals):
-    """Valid calls must preserve the 0.4.0 outputs on this frozen replay."""
-    prior = json.loads((HERE / "rc040/results.json").read_bytes())
-    require(results["inputs"] == prior["inputs"], "Comparison inputs changed")
+SPLITS = {
+    "generated_large_template_heldout": (648, 1984),
+    "synth_dataset_v2_all": (1500, 2863),
+    "nemotron_pii_test_subset_all": (500, 4086),
+    "gretel": (5000, 13039),
+}
+
+
+def check_patch(results, blockers, signals):
+    """Check each split independently so gains cannot offset a disclosure."""
+    inputs = sorted(results["inputs"])
+    require(results["default_matches_fast"] == {"before": inputs, "after": inputs},
+            "Incomplete default parity checks")
+    reference = results["profiles"]["fast"]["timing"]["datasets"]
+    for name, row in results["profiles"].items():
+        require(set(row["datasets"]) == set(SPLITS), "Incomplete split comparison")
+        for key, (documents, labels) in {**SPLITS, "all": (7648, 21972)}.items():
+            sample = row["all"] if key == "all" else row["datasets"][key]
+            old, new = sample["before"], sample["after"]
+            require(sample["documents"] == documents and
+                    old["annotations"] == new["annotations"] == labels and
+                    old["supported_annotations"] == new["supported_annotations"],
+                    "Incomplete split")
+            if key == "all":
+                require(old["supported_annotations"] == 20417, "Different supported labels")
+            if sample["lost_bytes"] or sample["lost_exact"]:
+                blockers.add(f"{name}/loss")
+            if key in SPLITS and key != "gretel" and changed(sample):
+                blockers.add(f"{name}/output")
+            for counts in (old, new):
+                for metric, total in (("f1", "annotations"), ("supported_f1", "supported_annotations")):
+                    require(counts[metric] == 2 * counts["exact"] / (counts[total] + counts["predictions"]),
+                            "Inconsistent F1")
+            if new["f1"] < old["f1"] or new["supported_f1"] < old["supported_f1"]:
+                signals.add(f"{name}/f1")
+            if sample["added_outside"]:
+                signals.add(f"{name}/outside")
+        for side in ("before", "after"):
+            for field in ("predictions", "exact", "full", "annotated_bytes", "covered_bytes",
+                          "outside_bytes", "supported_annotations"):
+                require(row["all"][side][field] == sum(r[side][field] for r in row["datasets"].values()),
+                        "Inconsistent split totals")
+        for run in ("timing", "repeat", "sensitivity", "confirm"):
+            if run not in row:
+                continue
+            splits = row[run]["datasets"]
+            require(set(splits) == set(SPLITS), "Missing split timings")
+            for dataset, timing in splits.items():
+                require(timing["documents"] == 64 and timing["corpus"] == reference[dataset]["corpus"],
+                        "Timing split changed")
+                for q in ("p50", "p95"):
+                    a, b = (timing[side][q] for side in ("before", "after"))
+                    require(len(a) == len(b) == 2 and min(a + b) > 0 and
+                            round(100 * (median(b) / median(a) - 1), 2) == timing[q + "_change_percent"],
+                            "Invalid split latency")
+
+
+def check_05x(results, checks, blockers, signals, patch):
+    """The original three selections and controls must remain unchanged."""
+    previous = "rc050" if patch else "rc040"
+    prior = json.loads((HERE / previous / "results.json").read_bytes())
+    inputs = prior["inputs"].copy()
+    if patch:
+        inputs["gretel"] = "CD2B2F4160312FE4951BC2FF489949C17695DDCDD3226C801829690E094EA0CD"
+    require(results["inputs"] == inputs, "Comparison inputs changed")
+    if patch:
+        check_patch(results, blockers, signals)
     for name, row in results["profiles"].items():
         reference = prior["profiles"][name]
         require(row["before"] == reference["after"], "Baseline output mismatch")
@@ -213,6 +277,14 @@ def check_050(results, checks, blockers, signals):
         if flagged:
             latency_alert(row["repeat"])
             timings.append(row["repeat"])
+        if patch and name == "accurate":
+            followup = latency_alert(row["sensitivity"])
+            timings.append(row["sensitivity"])
+            require(("confirm" in row) == followup, "Missing or unexpected Accurate follow-up")
+            if followup:
+                signals.add("accurate/latency-variation")
+                latency_alert(row["confirm"])
+                timings.append(row["confirm"])
         for timing in timings:
             require(all(timing[key] == reference["timing"][key] for key in
                         ("backend", "elixir", "otp", "schedulers")), "Timing environment changed")
@@ -223,15 +295,21 @@ def check_050(results, checks, blockers, signals):
     if checks["holdout_seed"] != 80391 or checks["holdout_corpus"] != (
             "AA04AC8A7290BA9F7C59CF67BDB990E675FF166D210929799D7F60EC6FC40890"):
         blockers.add("privacy_controls")
-    if checks["migration"] != {"0.4.0": ["accepted", "accepted"],
-                               "0.5.0": ["unknown_option", "duplicate_option"],
-                               "valid_policy": "dropped", "matching_outputs": 8}:
+    strict = ["unknown_option", "duplicate_option"]
+    migration = {"0.5.0": strict, "valid_policy": "dropped", "matching_outputs": 8}
+    if patch:
+        migration["0.5.1"] = strict
+    else:
+        migration["0.4.0"] = ["accepted", "accepted"]
+    if checks["migration"] != migration:
         blockers.add("migration_guidance")
+    if patch and any(c["hybrid_profiles"] != ["fast", "efficient"] for c in checks["consumers"].values()):
+        blockers.add("clean_consumer")
     if checks["unpacked_minimum"] is not True or any(
             c["tests"] != 2 or c["doctests"] != 7 for c in checks["consumers"].values()):
         blockers.add("clean_consumer")
-    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": 1301,
-                              "excluded": 23, "spacy_passed": 6} or
+    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": 1333 if patch else 1301,
+                              "excluded": 25 if patch else 23, "spacy_passed": 6} or
             checks["compatibility"] != ["1.17.3/27.3.4.15", "1.18.4/27.3.4.15", "1.19.5/28.5"] or
             checks["optional_checks"] != ["1.17.3", "1.18.4", "1.19.5", "1.20.5"]):
         blockers.add("test_suite")
@@ -244,8 +322,14 @@ def changed(row):
 
 def paired_release(record, package):
     """Verify paired comparisons without changing the previous release rules."""
-    current = record["policy"] == 4
-    if current:
+    patch = record["policy"] == 5
+    if patch:
+        version, baseline = "v0.5.1", "c1ce1049cce363638db650e7d70640cef5aa7b77"
+        folder = HERE / "rc051"
+        scripts = {"consumer.sh", "hybrid.exs", "migration.exs", "time.sh", "../rc040/score.py",
+                   "../rc050/results.json", "../../person_names/compare.py",
+                   "../../person_names/run.exs", "../../redaction_coverage/performance.exs"}
+    elif record["policy"] == 4:
         version, baseline = "v0.5.0", "df783413c7bc8d4896ee73da5aacca0b39a7bcab"
         folder = HERE / "rc050"
         scripts = {"consumer.sh", "migration.exs", "../rc040/default.exs", "../rc040/score.py",
@@ -261,7 +345,7 @@ def paired_release(record, package):
         verify_file(folder / name, digest)
     results = json.loads((folder / "results.json").read_bytes())
     checks = json.loads((folder / "verification.json").read_bytes())
-    source = checks["comparison_source"] if current else checks["candidate"]
+    source = checks["comparison_source"] if record["policy"] >= 4 else checks["candidate"]
     require(record["release"] == version and
             results["baseline"] == record["baseline"] == baseline and
             record["candidate"] == checks["candidate"] and
@@ -308,8 +392,8 @@ def paired_release(record, package):
         if latency_alert(row["timing"]):
             signals.add(f"{profile}/latency")
 
-    if current:
-        check_050(results, checks, blockers, signals)
+    if record["policy"] >= 4:
+        check_05x(results, checks, blockers, signals, patch)
     report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
                       REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
     report.update(package_verified=package is not None, baseline=record["baseline"])
@@ -318,7 +402,7 @@ def paired_release(record, package):
 
 def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
-    if type(record["policy"]) is int and record["policy"] in (3, 4):
+    if type(record["policy"]) is int and record["policy"] in (3, 4, 5):
         return paired_release(record, package)
     if type(record["policy"]) is int and record["policy"] == 2:
         return followup(record, folder, package)

@@ -80,7 +80,10 @@ defmodule RedactionPerformance do
     )
   end
 
-  def run([name, order, output]) do
+  def run([name, order, output]), do: benchmark(name, order, output, nil)
+  def run([name, order, output, heldout]), do: benchmark(name, order, output, heldout)
+
+  defp benchmark(name, order, output, heldout) do
     profile = Enum.find([:fast, :efficient, :balanced, :accurate], &(Atom.to_string(&1) == name))
     true = not is_nil(profile)
 
@@ -118,6 +121,14 @@ defmodule RedactionPerformance do
         rows: rows
       }
 
+      report =
+        if heldout do
+          [1] = levels
+          Map.put(report, :datasets, per_dataset(heldout, runtime))
+        else
+          report
+        end
+
       File.write!(output, Jason.encode!(report, pretty: true) <> "\n")
     after
       if runtime.resources[:spacy], do: Serving.stop(runtime.resources.spacy)
@@ -144,18 +155,47 @@ defmodule RedactionPerformance do
     for {name, count} <- @datasets, reduce: [] do
       acc ->
         {:ok, data} = Dataset.load(name)
-        sorted = Enum.sort_by(data.samples, &byte_size(&1.text))
-        n = length(sorted)
-
-        selected =
-          for i <- 0..(count - 1) do
-            row = Enum.fetch!(sorted, div((2 * i + 1) * n, 2 * count))
-            :binary.copy(row.text)
-          end
-
-        selected ++ acc
+        sample(data.samples, count) ++ acc
     end
     |> Enum.sort_by(&digest/1)
+  end
+
+  defp sample(samples, count) do
+    sorted = Enum.sort_by(samples, &byte_size(&1.text))
+    n = length(sorted)
+
+    for i <- 0..(count - 1) do
+      row = Enum.fetch!(sorted, div((2 * i + 1) * n, 2 * count))
+      :binary.copy(row.text)
+    end
+  end
+
+  # Measure each split separately after the standard release workload.
+  defp per_dataset(heldout, runtime) do
+    bytes = File.read!(heldout)
+    manifest = File.read!("eval/efficient/accuracy-selection.json") |> Jason.decode!()
+    true = digest(bytes) == manifest["splits"]["heldout"]["prepared_sha256"]
+    gretel = Enum.map(Jason.decode!(bytes), &%{text: Map.fetch!(&1, "text")})
+
+    for name <- Keyword.keys(@datasets) ++ [:gretel], into: %{} do
+      samples =
+        if name == :gretel do
+          gretel
+        else
+          {:ok, data} = Dataset.load(name)
+          data.samples
+        end
+
+      texts = sample(samples, 64) |> Enum.sort_by(&digest/1)
+      row = measure(texts, runtime, 1)
+
+      {name,
+       %{
+         corpus: digest(Jason.encode!(texts)),
+         documents: length(texts),
+         latency_us: row.latency_us
+       }}
+    end
   end
 
   defp backend(%{profile: :fast}), do: :beam
