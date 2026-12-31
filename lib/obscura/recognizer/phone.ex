@@ -6,6 +6,7 @@ defmodule Obscura.Recognizer.Phone do
   alias Obscura.Recognizer.Deterministic
   alias Obscura.Recognizer.Pattern
   alias Obscura.Recognizer.Phone.Formats
+  alias Obscura.Recognizer.Phone.Hybrid
   alias Obscura.Recognizer.SpanHelpers
 
   @patterns [
@@ -67,12 +68,15 @@ defmodule Obscura.Recognizer.Phone do
 
   @impl true
   def analyze(text, opts) do
+    hybrid? = opts[:phone_parser] == :hybrid
+    opts = if hybrid?, do: Keyword.delete(opts, :phone_parser), else: opts
     parser? = parser_configured?(opts)
 
     if parser? or Regex.match?(@phone_run, text) do
       patterns = if parser?, do: @patterns, else: @deterministic_patterns
       base = pattern_results(text, opts, patterns)
-      SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
+      matches = SpanHelpers.prefer_longest(base ++ extra_results(text, opts, parser?))
+      if hybrid?, do: Hybrid.extend(text, matches, opts), else: matches
     else
       []
     end
@@ -259,10 +263,17 @@ defmodule Obscura.Recognizer.Phone do
     digits = normalized_phone_digits(value)
 
     cond do
-      byte_size(digits) < 7 -> {:error, :too_short_phone_candidate}
-      repeated_digits?(digits) -> {:error, :repeated_digits}
-      byte_size(digits) >= 8 and sequential_digits?(digits) -> {:error, :sequential_digits}
-      true -> :ok
+      byte_size(digits) < 7 ->
+        {:error, :too_short_phone_candidate}
+
+      repeated_digits?(digits) ->
+        {:error, :repeated_digits}
+
+      byte_size(digits) >= 8 and Formats.sequential_digits?(digits) ->
+        {:error, :sequential_digits}
+
+      true ->
+        :ok
     end
   end
 
@@ -318,7 +329,7 @@ defmodule Obscura.Recognizer.Phone do
       repeated_digits?(digits) ->
         {:error, :repeated_digits}
 
-      sequential_digits?(digits) ->
+      Formats.sequential_digits?(digits) ->
         {:error, :sequential_digits}
 
       match?(<<"000", _::binary>>, digits) ->
@@ -352,9 +363,5 @@ defmodule Obscura.Recognizer.Phone do
       |> MapSet.size()
 
     unique_digit_count == 1
-  end
-
-  defp sequential_digits?(digits) do
-    digits in ~w(1234567 7654321 9876543 12345678 123456789 1234567890 98765432 987654321 9876543210)
   end
 end

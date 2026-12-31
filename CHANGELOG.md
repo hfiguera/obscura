@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Add opt-in [hybrid phone detection](docs/recognizers.md#hybrid-mode)
+  for Fast and Efficient. Set `phone_parser: :hybrid` to validate additional
+  candidates with the optional `ex_phone_number` dependency. The default
+  remains deterministic.
 - Extend Fast and Efficient recognition of international email addresses,
   labeled US Social Security numbers and international phone formats.
   Operators can now receive the complete address or dialing prefix where

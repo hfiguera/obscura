@@ -90,6 +90,10 @@ defmodule Obscura.Recognizer.Phone.Formats do
   def national(true), do: @extended_national
   def national(false), do: @national
 
+  def sequential_digits?(digits) do
+    digits in ~w(1234567 7654321 9876543 12345678 123456789 1234567890 98765432 987654321 9876543210)
+  end
+
   def without_extension(value), do: String.replace(value, ~r/#{@extension}\z/i, "")
 
   # Bound repeated context checks in long documents. A byte window can

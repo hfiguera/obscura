@@ -118,7 +118,8 @@
     ]
   },
   "docs/recognizers.md" => %{
-    "Optional Phone Parser" => [
+    "Hybrid mode" => [{:test, "test/obscura/recognizer/phone_hybrid_test.exs"}],
+    "Parser adapter" => [
       {:test, "test/obscura/recognizer/deterministic_plus_test.exs"}
     ],
     "NER Recognizer" => [{:test, "test/obscura/documented_examples_test.exs"}],

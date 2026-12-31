@@ -25,8 +25,13 @@ digit strings are valid.
 {:ex_phone_number, "~> 0.4.12"}
 ```
 
-Select the parser and regions explicitly. Do not assume a global default region
-is appropriate for every tenant or dataset.
+For Fast and Efficient, set `phone_parser: :hybrid` to keep the deterministic
+rules and validate additional candidates. Choose `:phone_regions` for your
+national numbers. See [hybrid mode](recognizers.md#hybrid-mode) for the
+limits of this setting.
+
+To use the parser for the standard candidates as well, select the adapter
+and regions explicitly.
 
 ```elixir
 Obscura.analyze("Call +1 202-555-0188",

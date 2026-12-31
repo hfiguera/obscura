@@ -111,7 +111,7 @@ defmodule Obscura.Analyzer.Options do
           batch_size: pos_integer(),
           recognizer_timeout: timeout(),
           parallel_recognizers: boolean(),
-          phone_parser: module() | nil,
+          phone_parser: :hybrid | module() | function() | nil,
           phone_validator: function() | nil,
           phone_regions: [String.t()],
           telemetry: boolean(),
@@ -211,7 +211,7 @@ defmodule Obscura.Analyzer.Options do
          :ok <- validate_batch_size(options.batch_size),
          :ok <- validate_timeout(options.recognizer_timeout),
          :ok <- validate_boolean(options.parallel_recognizers, :parallel_recognizers),
-         :ok <- validate_phone_parser(options.phone_parser),
+         :ok <- validate_phone_parser(options),
          :ok <- validate_phone_validator(options.phone_validator),
          :ok <- validate_phone_regions(options.phone_regions),
          :ok <- validate_nlp_engine(options.nlp_engine),
@@ -323,9 +323,25 @@ defmodule Obscura.Analyzer.Options do
 
   defp validate_timeout(_timeout), do: {:error, :invalid_recognizer_timeout}
 
-  defp validate_phone_parser(nil), do: :ok
-  defp validate_phone_parser(parser) when is_atom(parser), do: :ok
-  defp validate_phone_parser(parser) when is_function(parser), do: :ok
+  defp validate_phone_parser(%{phone_parser: :hybrid} = options) do
+    cond do
+      options.requested_profile not in [:fast, :efficient, :deterministic_plus] ->
+        {:error, :invalid_phone_parser}
+
+      not is_nil(options.phone_validator) ->
+        {:error, :invalid_phone_validator}
+
+      not Code.ensure_loaded?(ExPhoneNumber) ->
+        {:error, {:missing_optional_dependency, :ex_phone_number}}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp validate_phone_parser(%{phone_parser: parser}) when is_atom(parser) or is_function(parser),
+    do: :ok
+
   defp validate_phone_parser(_parser), do: {:error, :invalid_phone_parser}
 
   defp validate_phone_validator(nil), do: :ok

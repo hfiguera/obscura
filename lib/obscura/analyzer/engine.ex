@@ -356,11 +356,11 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp callback_backed_builtin?(Obscura.Recognizer.Phone, %Options{} = options) do
-    not is_nil(options.phone_parser) or not is_nil(options.phone_validator)
+    options.phone_parser not in [nil, :hybrid] or not is_nil(options.phone_validator)
   end
 
   defp callback_backed_builtin?(Obscura.Recognizer.Phone, opts) when is_list(opts) do
-    not is_nil(Keyword.get(opts, :phone_parser)) or
+    Keyword.get(opts, :phone_parser) not in [nil, :hybrid] or
       not is_nil(Keyword.get(opts, :phone_validator))
   end
 

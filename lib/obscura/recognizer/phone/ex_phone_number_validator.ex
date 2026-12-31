@@ -15,34 +15,37 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
   """
   @spec valid?(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def valid?(value, opts) when is_binary(value) and is_list(opts) do
-    with :ok <- AdapterOptions.validate(opts, :phone), do: validate(value, opts)
+    with :ok <- AdapterOptions.validate(opts, :phone), do: validate(value, opts, :full)
   end
 
-  defp validate(value, opts) do
+  @doc false
+  def validate_hybrid(value, opts), do: validate(value, opts, :hybrid)
+
+  defp validate(value, opts, mode) do
     if Code.ensure_loaded?(ExPhoneNumber) do
-      validate_with_parser(value, opts)
+      validate_with_parser(value, opts, mode)
     else
       {:error, {:missing_optional_dependency, :ex_phone_number}}
     end
   end
 
-  defp validate_with_parser(value, opts) do
+  defp validate_with_parser(value, opts, mode) do
     value = normalize_extension(value)
 
     value
     |> regions(opts)
-    |> Enum.find_value(&valid_parse(value, &1))
+    |> Enum.find_value(&valid_parse(value, &1, mode))
     |> case do
       nil -> {:error, :invalid_phone_number}
       metadata -> {:ok, metadata}
     end
   end
 
-  defp valid_parse(value, region) do
+  defp valid_parse(value, region, mode) do
     case ExPhoneNumber.parse(value, region) do
       {:ok, phone_number} ->
         if ExPhoneNumber.is_valid_number?(phone_number) do
-          metadata(phone_number, region)
+          metadata(phone_number, region, mode)
         end
 
       _error ->
@@ -52,17 +55,22 @@ defmodule Obscura.Recognizer.Phone.ExPhoneNumberValidator do
     _error -> nil
   end
 
-  defp metadata(phone_number, parsed_with_region) do
-    region = ExPhoneNumber.Metadata.get_region_code_for_number(phone_number)
-
+  # The hybrid fallback only needs provenance. Avoid formatting a second
+  # copy of the number and repeating the parser's number type lookup.
+  defp metadata(phone_number, _parsed_with_region, :hybrid) do
     %{
       validation: :ex_phone_number,
-      phone_region: region,
-      parsed_with_region: parsed_with_region,
-      phone_e164: ExPhoneNumber.format(phone_number, :e164),
-      phone_number_type: ExPhoneNumber.get_number_type(phone_number),
+      phone_region: ExPhoneNumber.Metadata.get_region_code_for_number(phone_number),
       context_words: ["phone", "number", "telephone", "cell", "cellphone", "mobile", "call"]
     }
+  end
+
+  defp metadata(phone_number, parsed_with_region, :full) do
+    Map.merge(metadata(phone_number, parsed_with_region, :hybrid), %{
+      parsed_with_region: parsed_with_region,
+      phone_e164: ExPhoneNumber.format(phone_number, :e164),
+      phone_number_type: ExPhoneNumber.get_number_type(phone_number)
+    })
   end
 
   defp regions(value, opts) do
