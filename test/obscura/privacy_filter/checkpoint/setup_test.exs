@@ -1,5 +1,5 @@
 defmodule Obscura.PrivacyFilter.Checkpoint.SetupTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Obscura.PrivacyFilter.Checkpoint.Setup
 

@@ -1,5 +1,5 @@
 defmodule Obscura.DocumentedExamplesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   @guides Mix.Project.config() |> Keyword.fetch!(:docs) |> Keyword.fetch!(:extras)
   for guide <- @guides do
