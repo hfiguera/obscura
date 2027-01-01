@@ -5,6 +5,15 @@ defmodule Obscura.PagesVerifier do
   @site_url "https://hfiguera.github.io/obscura/"
   @articles [
     %{
+      slug: "better-pii-detection-did-we-hide-more",
+      expected_media: [
+        "score-and-coverage.png",
+        "account-number.png",
+        "score-and-coverage-mobile.png",
+        "account-number-mobile.png"
+      ]
+    },
+    %{
       slug: "beyond-regex-why-we-shipped-a-cpu-profile-for-pii-detection",
       expected_media: ["efficient-cpu-tradeoff.png"]
     },
@@ -121,6 +130,40 @@ defmodule Obscura.PagesVerifier do
     end)
 
     case article.slug do
+      "better-pii-detection-did-we-hide-more" ->
+        refute_contains(html, "<p>*")
+        refute_contains(html, "**")
+        assert_contains(html, "Obscura 0.5.2")
+        assert_contains(html, "AB-24-10293")
+        assert_contains(html, "56.82%")
+        assert_contains(html, "68.56%")
+        refute_contains(html, "email-boundaries")
+        assert_contains(html, "general-purpose production PII detection")
+        assert_contains(html, "63.58% to 78.96%")
+        assert_contains(html, "2,050 of 2,868")
+        assert_contains(html, "unsupported_entities")
+        assert_contains(html, "the same 127 pages")
+        [_, friday, chart] = String.split(html, ~s(<figure class="request-scene"))
+        assert_contains(friday, ~s(aria-labelledby="motion-title-account-number"))
+        assert_contains(friday, ~s(/account-number.png"))
+        assert_contains(chart, ~s(aria-labelledby="motion-title"))
+        assert_contains(chart, ~s(/score-and-coverage.png"))
+
+        assert_contains(
+          html,
+          ~s(href="../beyond-regex-why-we-shipped-a-cpu-profile-for-pii-detection/")
+        )
+
+        assert_contains(html, "coverage-study.zip")
+        2 = length(:binary.matches(html, " data-revisit "))
+        2 = length(:binary.matches(html, ~s(<picture>)))
+
+        true =
+          File.regular?(Path.join([article_dir, "media", article.slug, "coverage-study.zip"]))
+
+        2 = length(:binary.matches(html, ~s(class="motion-fallback")))
+        2 = length(:binary.matches(html, ~s(class="scene-captions")))
+
       "beyond-regex-why-we-shipped-a-cpu-profile-for-pii-detection" ->
         assert_contains(html, ~s(<code class="makeup elixir" translate="no">))
         assert_contains(html, ~s(<code class="makeup bash" translate="no">))

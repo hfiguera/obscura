@@ -1,8 +1,7 @@
 // A deterministic SVG timeline. No animation library, requests, or user data.
-(() => {
-  const scene = document.querySelector('.request-scene');
-  const fallback = document.querySelector('.motion-fallback');
-  if (!scene || !fallback || !window.SVGSVGElement || !window.requestAnimationFrame ||
+document.querySelectorAll('.request-scene').forEach(scene => {
+  const fallback = scene.nextElementSibling;
+  if (!fallback?.classList.contains('motion-fallback') || !window.SVGSVGElement || !window.requestAnimationFrame ||
       !window.cancelAnimationFrame || !window.matchMedia ||
       !getComputedStyle(scene).getPropertyValue('--scene-text').trim()) return;
   const duration = 11000;
@@ -19,11 +18,13 @@
   });
   const progress = (t, start, end) => Math.max(0, Math.min(1, (t - start) / (end - start)));
   const ease = x => x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
-  let time = duration;
+  const revisit = scene.hasAttribute('data-revisit');
+  let time = revisit ? 0 : duration;
   let running = false;
   let frame;
   let previous;
   let autoPlayed = false;
+  let manual = false;
 
   function renderRequest(t) {
     art.forEach(p => {
@@ -140,9 +141,12 @@
     frame = requestAnimationFrame(tick);
   }
 
-  play.addEventListener('click', () => { autoPlayed = true; running ? pause() : start(); });
+  play.addEventListener('click', () => {
+    manual = true;
+    running ? pause() : start();
+  });
   seek.addEventListener('input', () => {
-    autoPlayed = true;
+    manual = true;
     pause();
     time = Number(seek.value);
     render(time);
@@ -166,16 +170,39 @@
   reduce.addEventListener('change', preference);
   preference();
   window.addEventListener('beforeprint', pause);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  let inView = false;
+  function autoplay() {
+    if (inView && !manual && !autoPlayed && !reduce.matches && !document.hidden) {
+      autoPlayed = true;
+      start();
+    }
+  }
+  function leave() {
+    pause();
+    // A reader returning to a comparison gets a fresh pass, never a continuous loop.
+    // Manual pause and scrub choices always win.
+    if (revisit && !manual) {
+      autoPlayed = false;
+      time = 0;
+      render(time);
+      pause();
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leave();
+    else autoplay();
+  });
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) pause();
-      // Play one pass when the reader first reaches the scene. Never loop.
-      else if (entry.intersectionRatio >= .35 && !autoPlayed && !reduce.matches && !document.hidden) {
-        autoPlayed = true;
-        start();
-      }
-    }, { threshold: [0, .35] });
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries.at(-1);
+      const height = Math.min(entry.boundingClientRect.height, entry.rootBounds?.height ?? innerHeight);
+      // Phones in landscape may never fit a whole illustration.
+      inView = entry.isIntersecting && height > 0 && (revisit
+        ? entry.intersectionRect.height >= .8 * height
+        : entry.intersectionRatio >= .35);
+      if (!entry.isIntersecting) leave();
+      else autoplay();
+    }, { threshold: revisit ? Array.from({length: 21}, (_, i) => i / 20) : [0, .35] });
     observer.observe(scene);
   }
-})();
+});

@@ -9,6 +9,7 @@ defmodule Obscura.PagesBuilder do
   @author_name "Humberto Figuera"
   @author_x_url "https://x.com/hfiguera"
   @author_github_url "https://github.com/hfiguera"
+  @coverage_rss_date "Fri, 01 Jan 2027 00:00:00 GMT"
   @efficient_published_on "2026-09-05"
   @efficient_rss_date "Sat, 05 Sep 2026 00:00:00 GMT"
   @perplexity_published_on "2026-09-02"
@@ -32,6 +33,21 @@ defmodule Obscura.PagesBuilder do
   @media_extensions [".gif", ".jpg", ".jpeg", ".mp4", ".png", ".webp"]
 
   @articles [
+    %{
+      slug: "better-pii-detection-did-we-hide-more",
+      title: "Why Did Turning Off Date Recognition Expose an Account Number?",
+      description:
+        "Presidio hid an account number as a date. I checked what changed in Obscura and Presidio when I asked both to keep the dates.",
+      published_on: "2027-01-01",
+      rss_date: @coverage_rss_date,
+      version: "0.5.2",
+      og_image: "account-number.png",
+      scenes: [
+        {"account-number.png", "account-number"},
+        {"score-and-coverage.png", "better-pii-detection-did-we-hide-more"}
+      ],
+      downloads: ["coverage-study.zip"]
+    },
     %{
       slug: "beyond-regex-why-we-shipped-a-cpu-profile-for-pii-detection",
       title: "Beyond Regex: Why We Shipped a CPU Profile for PII Detection",
@@ -178,6 +194,7 @@ defmodule Obscura.PagesBuilder do
     |> ExDoc.DocAST.to_html()
     |> rewrite_article_links()
     |> add_motion_figure(article)
+    |> add_mobile_images(article)
     |> String.replace(
       "</h1>",
       """
@@ -198,22 +215,55 @@ defmodule Obscura.PagesBuilder do
     )
   end
 
+  # A matching phone layout keeps text in the static diagrams legible at small widths.
+  defp add_mobile_images(html, article) do
+    Regex.replace(~r/<img src="(media\/[^"]+)\.png"[^>]*>/, html, fn image, base ->
+      filename = Path.basename(base) <> "-mobile.png"
+
+      if File.regular?(Path.join(media_source(article), filename)) do
+        ~s|<picture><source media="(max-width: 600px)" srcset="#{base}-mobile.png">#{image}</picture>|
+      else
+        image
+      end
+    end)
+  end
+
+  # Pair every animation with its own still, regardless of its position in the prose.
+  defp add_motion_figure(html, %{scenes: scenes} = article) do
+    Enum.reduce(scenes, html, fn {filename, slug}, acc ->
+      source = Regex.escape("media/#{article.slug}/#{filename}")
+      pattern = ~r/<p>\s*<img\b[^>]*src="#{source}"[^>]*>\s*<\/p>(?:\s*<p><em>.*?<\/em><\/p>)?/s
+      title_id = if slug == article.slug, do: "motion-title", else: "motion-title-#{slug}"
+      enhance_image(acc, slug, title_id, pattern)
+    end)
+  end
+
   defp add_motion_figure(html, article) do
+    enhance_image(
+      html,
+      article.slug,
+      "motion-title",
+      ~r/<p>\s*<img\b.*?<\/p>(?:\s*<p><em>.*?<\/em><\/p>)?/s
+    )
+  end
+
+  defp enhance_image(html, slug, title_id, pattern) do
     template =
-      if article.slug == "privacy-safe-phoenix-request-logging",
+      if slug == "privacy-safe-phoenix-request-logging",
         do: "docs/blog/request-scene.html.eex",
         else: "docs/blog/scenes/figure.html.eex"
 
     figure =
       EEx.eval_file(template,
-        story: Map.get(@scene_catalog, article.slug),
-        slug: article.slug,
+        story: Map.get(@scene_catalog, slug),
+        slug: slug,
+        title_id: title_id,
         escape: &xml_escape/1
       )
 
     # The original is visible until the player successfully enhances the figure.
     Regex.replace(
-      ~r/<p>\s*<img\b.*?<\/p>(?:\s*<p><em>.*?<\/em><\/p>)?/s,
+      pattern,
       html,
       fn original ->
         figure <>
@@ -283,7 +333,7 @@ defmodule Obscura.PagesBuilder do
       <body>
         <a class="skip-link" href="#article">Skip to article</a>
         #{site_header("../../")}
-        <main id="article" class="article-shell">
+        <main id="article" class="article-shell" data-article="#{article.slug}">
           <a class="article-back-link" href="../../">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
             All articles
@@ -434,7 +484,7 @@ defmodule Obscura.PagesBuilder do
         <link>#{@site_url}</link>
         <description>Engineering notes about PII detection and anonymization in Elixir.</description>
         <language>en</language>
-        <lastBuildDate>#{@efficient_rss_date}</lastBuildDate>
+        <lastBuildDate>#{hd(@articles).rss_date}</lastBuildDate>
         #{items}
       </channel>
     </rss>
@@ -459,7 +509,7 @@ defmodule Obscura.PagesBuilder do
     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url>
         <loc>#{@site_url}</loc>
-        <lastmod>#{@efficient_published_on}</lastmod>
+        <lastmod>#{hd(@articles).published_on}</lastmod>
       </url>
       <url>
         <loc>#{@site_url}privacy/</loc>
@@ -491,7 +541,10 @@ defmodule Obscura.PagesBuilder do
     |> media_source()
     |> Path.join("*")
     |> Path.wildcard()
-    |> Enum.filter(&(Path.extname(&1) in @media_extensions))
+    |> Enum.filter(
+      &(Path.extname(&1) in @media_extensions or
+          Path.basename(&1) in Map.get(article, :downloads, []))
+    )
     |> Enum.each(&File.cp!(&1, Path.join(media_output, Path.basename(&1))))
   end
 
