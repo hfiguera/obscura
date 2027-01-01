@@ -33,14 +33,16 @@ def wipe(x,y,raw,safe,start,w=230):
 def panel(x,y,w,h,title,content='',kind='panel',**kw):
     return group(rect(0,0,w,h,kind)+label(18,28,title)+path(f'M0 43H{w}','rule')+content,x,y,**kw)
 def check(x,y,start=9000): return group(path('M0 7L5 12L15 0','signal'),x,y,**show(start,start+350))
-def make(slug,title,intro,description,captions,draw,note='Illustrative sequence · synthetic examples'):
+def make(slug,title,intro,description,captions,draw,note='Illustrative sequence · synthetic examples',id_prefix='',revisit=False):
     CATALOG[slug] = dict(title=title,intro=intro,description=description,captions=captions,note=note)
+    if revisit:
+        CATALOG[slug]["revisit"] = True
     results=[]
     for mobile in [False,True]:
         name='narrow' if mobile else 'wide'
         content,height=draw(mobile)
-        svg=el('svg',el('title',html.escape(title),id=f'scene-title-{name}')+el('desc',html.escape(description),id=f'scene-desc-{name}')+content,
-               **{'class':f'request-scene-art request-scene-{name}','viewBox':f'0 0 {380 if mobile else 960} {height}','fill':'none','role':'img','aria-labelledby':f'scene-title-{name} scene-desc-{name}'})
+        svg=el('svg',el('title',html.escape(title),id=f'scene-title-{id_prefix}{name}')+el('desc',html.escape(description),id=f'scene-desc-{id_prefix}{name}')+content,
+               **{'class':f'request-scene-art request-scene-{name}','viewBox':f'0 0 {380 if mobile else 960} {height}','fill':'none','role':'img','aria-labelledby':f'scene-title-{id_prefix}{name} scene-desc-{id_prefix}{name}'})
         results.append(svg)
     (ROOT/f'{slug}.html').write_text('\n'.join(results)+'\n')
 
@@ -263,6 +265,154 @@ def license_scene(m):
 make('model-card-is-not-a-license','Follow the provenance.\nKeep the questions open.','A model is assembled from separate artifacts, each with its own review questions.',
 'Follow the model card to base weights, tokenizer assets, training data, the exact checkpoint, and intended deployment. Terms and provenance must be reviewed at each layer. This schematic review sequence does not determine licensing permission.',
 [[0,'The model card is a starting point: metadata and links, not the whole permission story.'],[1600,'Identify the original weights and their applicable terms.'],[3100,'Trace the tokenizer assets as well as the model.'],[4600,'Follow the training data and the dataset agreement.'],[6100,'Pin the exact checkpoint revision that will be loaded.'],[7600,'Review the intended deployment and keep unresolved conditions explicit.']],license_scene,'Illustrative engineering review · not a licensing determination')
+
+# 10. One dot per run. Lines use the same 60–80% scale and cross near the end.
+def score_slope(m):
+    a, b = (110, 268) if m else (254, 704)
+    left, right = (22, 358) if m else (36, 924)
+    scale = 12 if m else 11
+    top = 99 if m else 90
+    def y(value):
+        return round(top+(80-value)*scale, 2)
+    def mark(x, yy, value, kind, anchor='middle', **kw):
+        return text(x, yy, value, 'audit-'+kind, text_anchor=anchor, **kw)
+    def marker(x, yy, color, circle):
+        if circle:
+            return el('circle', cx=x, cy=yy, r=5, fill=color, stroke='#151c1a', stroke_width=1.5)
+        return el('rect', x=x-5, y=yy-5, width=10, height=10,
+                  fill=color, stroke='#151c1a', stroke_width=1.5)
+
+    s = mark(left, 31, 'With dates', 'head', 'start')
+    s += mark(right, 31, 'Without dates', 'head', 'end')
+    for val in range(60,81,5):
+        yy = y(val)
+        s += path(f'M{a} {yy}H{b}', 'rule', stroke_dasharray='2 5')
+        s += mark(round(a+(b-a)*0.30), yy-8, str(val)+'%', 'scale')
+    s += path(f'M{a} {top-8}V{y(60)}M{b} {top-8}V{y(60)}', 'rule')
+
+    for name, before, after, color, start in [
+        ('Obscura', 78.20, 78.28, '#80d9c3', 650),
+        ('Presidio', 63.58, 78.96, '#efbf7f', 3350)
+    ]:
+        circle = name == 'Presidio'
+        y1, y2 = y(before), y(after)
+        label_y = top-17 if circle else top+78
+        s += mark(left, y1-11, name, 'key', 'start')
+        s += mark(left, y1+20, f'{before:.2f}%', 'number', 'start', style=f'fill:{color}')
+        s += el('path', d=f'M{a} {y1}L{b} {y2}', stroke=color, stroke_width=3,
+                pathLength=1, data_draw=f'{start} {start+1850}')
+        s += marker(a, y1, color, circle)
+        dx = 12 if m else 35
+        lead = f'M{b} {y2}L{b+dx} {label_y}H{right-(76 if m else 134)}'
+        s += el('path', d=lead, stroke=color, stroke_width=1.4, pathLength=1,
+                data_draw=f'{start+1850} {start+2100}')
+        s += group(marker(b, y2, color, circle), **show(start+1750, start+1880))
+        info = mark(right, label_y-9, name, 'key', 'end')
+        info += mark(right, label_y+21, f'{after:.2f}%', 'number', 'end', style=f'fill:{color}')
+        s += group(info, **show(start+1950, start+2280))
+
+    rule = y(60)+26
+    s += path(f'M{left} {rule}H{right}', 'rule')
+    # Both totals stay on screen as the character scores change.
+    s += mark(190 if m else 480, rule+31, 'Fully hidden by each engine', 'key')
+    for x in ([96, 284] if m else [177, 783]):
+        s += mark(x, rule+(77 if m else 61), '2,050', 'total')
+        s += mark(x, rule+(102 if m else 85), 'of 2,868 spans', 'key')
+    s += mark(190 if m else 480, rule+(80 if m else 77), '=', 'total', **show(6800, 7200))
+    return s, 495 if m else 448
+
+make('better-pii-detection-did-we-hide-more', 'The scores switch places',
+     'Character F1 across 1,727 chats, with and without dates.',
+     'With dates, Obscura scored 78.20% and Presidio 63.58%. Without dates, Obscura scored 78.28% and Presidio 78.96%. Each fully hid 2,050 of 2,868 chat annotations in both runs.',
+     [[0, 'With dates enabled, Obscura led by nearly 15 F1 points.'],
+      [1850, 'Without dates, Obscura gained 0.08 percentage points.'],
+      [5320, 'Presidio gained 15.38 points and passed Obscura.'],
+      [7200, 'Each engine still hid the same labeled characters as before.']],
+     score_slope, 'PrivacyBench+ · A fully hidden span has no visible characters.', revisit=True)
+
+# 11. Each row replays the SAME input. Outputs are asserted in the kit's example.py.
+def account_number(m):
+    left, right = (22, 358) if m else (36, 924)
+    advance = 11.4 if m else 16.2
+    step = 124 if m else 112
+    mint, gold, white = '#80d9c3', '#efbf7f', '#eff6f2'
+    raw = 'AB-24-10293'
+
+    def words(x, y, value, color=white, **kw):
+        return text(x, y, value, 'account', textLength=round(len(value)*advance, 2),
+                    lengthAdjust='spacingAndGlyphs', style=f'fill:{color}', **kw)
+
+    def replacement(x, baseline, before, after, t, color):
+        # The solid sweep is wider than either string. Swap only at full cover.
+        width = max(len(before), len(after)) * advance + 6
+        h = 27 if m else 38
+        body = words(3, h-7, before, **hide(t+420, t+435))
+        body += words(3, h-7, after, color, **show(t+420, t+435))
+        body += el('rect', x=0, y=0, width=0, height=h, rx=2, fill=color,
+                   data_mask=f'{t} {t+440} {t+960} {width}')
+        return group(body, x-3, baseline-h+7)
+
+    layout = [
+        ('Original message', '', None, white),
+        ('With dates', 'Day hidden', 1600, gold),
+        ('Without dates', 'Account visible', 4600, gold),
+        ('Add account rule' if m else 'Without dates, with an account rule', 'Day kept', 7400, mint)
+    ]
+    s = ''
+    for i, (title, outcome, at, color) in enumerate(layout):
+        y = step*i + 32
+        if i:
+            s += path(f'M{left} {y-30}H{right}', 'rule')
+        s += text(left, y, title, 'audit-key')
+        row = ''
+        first = y + (36 if m else 49)
+        baseline = first + (30 if m else 0)
+        row += words(left, first, 'Please call about')
+        x = left if m else left+18*advance
+        day = x + 15*advance
+        if i in (1, 3):
+            token = '<DATE_TIME>' if i == 1 else '<ACCOUNT>'
+            row += replacement(x, baseline, raw, token, at+460, mint)
+            if i == 3:
+                # Let the wipe clear before moving the suffix over the two freed cells.
+                day -= 2*advance
+        elif i == 2:
+            row += replacement(x, baseline, '<DATE_TIME>', raw, at+460, gold)
+        else:
+            row += words(x, baseline, raw)
+        tail = words(day-3*advance, baseline, 'on')
+        if i == 1:
+            tail += replacement(day, baseline, 'Friday.', '<DATE_TIME>.', at+760, gold)
+        elif i == 2:
+            tail += replacement(day, baseline, '<DATE_TIME>.', 'Friday.', at+760, white)
+        else:
+            tail += words(day, baseline, 'Friday.', mint if i == 3 else white)
+        if i == 3:
+            tail = group(tail, **shift(at+1420, at+1740, 2*advance, 0))
+        row += tail
+        if not i:
+            for xx, n in [(x, 11), (day, 6)]:
+                row += path(f'M{xx} {baseline+9}h{advance*n}', 'signal',
+                            pathLength=1, data_draw='320 1130')
+        else:
+            end = at + 1740
+            row += text(right, y, outcome, 'audit-key', text_anchor='end',
+                        style=f'fill:{color}', **show(end, end+350))
+            if i == 2:
+                row += path(f'M{x} {baseline+9}h{advance*11}', 'borrow',
+                            **show(at+1420, at+1740))
+            row = group(row, **show(at, at+380), **shift(at, at+500, 0, 7))
+        s += row
+    return s, 495 if m else 448
+
+make('account-number', 'What happens to Friday?',
+     'One message, three ways to redact it with Presidio.',
+     'The original says “Please call about AB-24-10293 on Friday.” With dates enabled Presidio labels both values as dates. Disabling dates leaves both visible. Adding an account rule hides the number and keeps Friday.',
+     [[0, 'Keep Friday visible and hide the account number.'],
+      [1600, 'Presidio treats both as dates and hides them together.'],
+      [4600, 'Turning dates off brings both values back.'],
+      [7400, 'An account rule hides the number and keeps Friday visible.']],
+     account_number, 'Presidio 2.2.366 · Invented example outside the benchmark.', id_prefix='account-', revisit=True)
 
 (ROOT/'catalog.json').write_text(json.dumps(CATALOG,indent=2,ensure_ascii=False)+'\n')
 print(f'Generated {len(CATALOG)} original scene compositions in {ROOT}')

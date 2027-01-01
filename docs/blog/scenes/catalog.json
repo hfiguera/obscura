@@ -250,5 +250,55 @@
       ]
     ],
     "note": "Illustrative engineering review · not a licensing determination"
+  },
+  "better-pii-detection-did-we-hide-more": {
+    "title": "The scores switch places",
+    "intro": "Character F1 across 1,727 chats, with and without dates.",
+    "description": "With dates, Obscura scored 78.20% and Presidio 63.58%. Without dates, Obscura scored 78.28% and Presidio 78.96%. Each fully hid 2,050 of 2,868 chat annotations in both runs.",
+    "captions": [
+      [
+        0,
+        "With dates enabled, Obscura led by nearly 15 F1 points."
+      ],
+      [
+        1850,
+        "Without dates, Obscura gained 0.08 percentage points."
+      ],
+      [
+        5320,
+        "Presidio gained 15.38 points and passed Obscura."
+      ],
+      [
+        7200,
+        "Each engine still hid the same labeled characters as before."
+      ]
+    ],
+    "note": "PrivacyBench+ · A fully hidden span has no visible characters.",
+    "revisit": true
+  },
+  "account-number": {
+    "title": "What happens to Friday?",
+    "intro": "One message, three ways to redact it with Presidio.",
+    "description": "The original says “Please call about AB-24-10293 on Friday.” With dates enabled Presidio labels both values as dates. Disabling dates leaves both visible. Adding an account rule hides the number and keeps Friday.",
+    "captions": [
+      [
+        0,
+        "Keep Friday visible and hide the account number."
+      ],
+      [
+        1600,
+        "Presidio treats both as dates and hides them together."
+      ],
+      [
+        4600,
+        "Turning dates off brings both values back."
+      ],
+      [
+        7400,
+        "An account rule hides the number and keeps Friday visible."
+      ]
+    ],
+    "note": "Presidio 2.2.366 · Invented example outside the benchmark.",
+    "revisit": true
   }
 }

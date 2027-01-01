@@ -466,3 +466,13 @@ footer a {
     scroll-behavior: auto;
   }
 }
+
+[data-article="better-pii-detection-did-we-hide-more"] {
+  & h1, & h2 { text-wrap: balance; }
+  & pre code.text { white-space: pre-wrap; }
+  & table { font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    & table { white-space: normal; font-size: clamp(13px, 3.6vw, 15px); line-height: 1.4; }
+    & th, & td { padding: 10px 6px; }
+  }
+}

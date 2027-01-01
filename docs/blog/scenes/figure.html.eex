@@ -1,6 +1,6 @@
-<figure class="request-scene" data-timeline="declarative" aria-labelledby="motion-title" hidden>
+<figure class="request-scene" data-timeline="declarative"<%= if story["revisit"], do: " data-revisit" %> aria-labelledby="<%= title_id %>" hidden>
   <header class="request-scene-heading">
-    <h2 id="motion-title"><%= escape.(story["title"]) |> String.replace("\n", "<br>") %></h2>
+    <h2 id="<%= title_id %>"><%= escape.(story["title"]) |> String.replace("\n", "<br>") %></h2>
     <p><%= escape.(story["intro"]) %></p>
   </header>
   <%= File.read!(Path.join("docs/blog/scenes", slug <> ".html")) %>
