@@ -1,6 +1,7 @@
 defmodule Obscura.Recognizer.GLiNER.OrtexBackendTest do
   use ExUnit.Case, async: true
 
+  @moduletag :experimental
   @moduletag :gliner_ortex
 
   test "bounded reads count elements for token IDs, masks and logits" do

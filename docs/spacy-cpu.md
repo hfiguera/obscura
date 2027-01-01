@@ -153,7 +153,7 @@ on both platforms.
 ```sh
 mix test test/obscura/spacy test/obscura/profile_test.exs test/obscura/profile
 OBSCURA_SPACY_MODEL_DIR="$PWD/.cache/spacy_cpu/en_core_web_lg-3.8.0" \
-  mix test test/obscura/spacy/real_model_test.exs
+  mix test.integration --profile efficient
 mix run --no-start eval/spacy_native/profile_benchmark.exs
 ```
 

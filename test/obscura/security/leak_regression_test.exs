@@ -10,6 +10,7 @@ defmodule Obscura.Security.LeakRegressionTest do
   alias Obscura.PrivacyFilter.DetectedSpan
   alias Obscura.PrivacyFilter.SequenceLabeling
   alias Obscura.PrivacyFilter.Serving
+  alias Obscura.Recognizer.NER.FakeServing
   alias Obscura.Recognizer.PatternDefinition
   alias Obscura.Stream.Rehydrator
   alias Obscura.Test.TelemetryHandler
@@ -373,6 +374,24 @@ defmodule Obscura.Security.LeakRegressionTest do
     stream = %Rehydrator{vault: vault, buffer: "#{@canary}#{token}"}
     refute_canaries(stream)
     refute inspect(stream) =~ token
+  end
+
+  test "inspecting a structured leaf hides its key and custom replacement" do
+    assert {:ok, %{items: [item]}} =
+             Obscura.Structured.redact(%{@canary => @canary},
+               entities: [:email],
+               operators: %{email: %{type: :custom, module: CanaryReplacementOperator}}
+             )
+
+    assert item.path == [@canary]
+    assert item.replacement == @derived_canary
+    assert inspect(item) =~ "path_depth: 1"
+    refute_canaries(item)
+  end
+
+  test "inspecting a configured NER serving hides both source texts and predictions" do
+    serving = FakeServing.new(%{@canary => [%{label: "PERSON", phrase: @derived_canary}]})
+    refute_canaries(serving)
   end
 
   test "model execution failures omit exception messages and model input" do

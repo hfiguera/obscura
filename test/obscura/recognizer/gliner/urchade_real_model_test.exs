@@ -3,7 +3,8 @@ defmodule Obscura.Recognizer.GLiNER.UrchadeRealModelTest do
 
   alias Obscura.Recognizer.GLiNER.Ortex
 
-  @tag :gliner_urchade
+  @moduletag :experimental
+  @moduletag :gliner_urchade
   test "Urchade GLiNER runs through Ortex with exact byte offsets" do
     model_dir = System.fetch_env!("OBSCURA_GLINER_URCHADE_MODEL_DIR")
 

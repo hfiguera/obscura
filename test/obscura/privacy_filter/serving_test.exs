@@ -418,7 +418,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert_receive {:window, [96_447, 26_349]}
     assert_receive {:window, [14_596, 32_460]}
     assert_receive {:window, [7639, 48_749]}
-    refute_receive {:window, _other}
+    refute_received {:window, _other}
 
     assert Enum.map(results, & &1.entity) == [:person, :person, :person]
     assert Enum.map(results, & &1.text) == ["Ada", "Bob", "Max"]
@@ -446,7 +446,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert {:ok, results} = Serving.run(serving, "Ada Alan")
 
     assert_receive {:window, [96_447, 26_349, 100_257, 100_257], [1, 1, 0, 0]}
-    refute_receive {:window, _tokens, _mask}
+    refute_received {:window, _tokens, _mask}
 
     assert Enum.map(results, & &1.text) == ["Ada"]
   end
@@ -473,7 +473,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert {:ok, results} = Serving.run(serving, "Ada Alan")
 
     assert_receive {:window, [96_447, 26_349], [1, 1]}
-    refute_receive {:window, _tokens, _mask}
+    refute_received {:window, _tokens, _mask}
 
     assert Enum.map(results, & &1.text) == ["Ada"]
   end
@@ -498,7 +498,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
     assert {:ok, []} = Serving.run(serving, "Ada Alan Bob")
     assert_receive {:window, [_one, _two, _three, 100_257], [1, 1, 1, 0]}
-    refute_receive {:window, _tokens, _mask}
+    refute_received {:window, _tokens, _mask}
   end
 
   test "run chunks bucketed inputs at the largest configured shape" do
@@ -522,7 +522,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert {:ok, []} = Serving.run(serving, "Ada Alan Bob Eve Max Sue")
     assert_receive {:shape, 4, [1, 1, 1, 1]}
     assert_receive {:shape, 2, [1, 1]}
-    refute_receive {:shape, _length, _mask}
+    refute_received {:shape, _length, _mask}
   end
 
   test "build validates bounded sequence-length bucket policies" do

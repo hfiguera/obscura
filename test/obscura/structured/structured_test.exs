@@ -11,6 +11,38 @@ defmodule Obscura.StructuredTest do
     defstruct [:email, :password_hash, :profile]
   end
 
+  test "the protocol keeps a caller's path and byte offsets for each match in a string" do
+    prefix = "Zoë 📬 "
+    first = "one@example.com"
+    second = "two@example.com"
+    path = [:messages, 2, "body"]
+
+    assert {:ok, "Zoë 📬 [EMAIL] and [EMAIL]", [a, b]} =
+             Obscura.Redactable.redact(prefix <> first <> " and " <> second,
+               path: path,
+               entities: [:email]
+             )
+
+    assert a.path == path
+    assert b.path == path
+    assert a.source_byte_start == byte_size(prefix)
+    assert a.source_byte_end == byte_size(prefix <> first)
+    assert b.source_byte_start == byte_size(prefix <> first <> " and ")
+    assert b.source_byte_end == b.source_byte_start + byte_size(second)
+  end
+
+  test "direct map and list protocol calls preserve field policies and indexed paths" do
+    row = %{password: "sensitive", contact: "user@example.org"}
+    opts = [entities: [:email], field_policies: %{password: :drop}]
+
+    assert {:ok, %{contact: "[EMAIL]"} = data, items} = Obscura.Redactable.redact(row, opts)
+    refute Map.has_key?(data, :password)
+    assert Enum.any?(items, &(&1.path == [:contact] and &1.entity == :email))
+
+    assert {:ok, [nil, ^data], nested} = Obscura.Redactable.redact([nil, row], opts)
+    assert nested == Enum.map(items, &%{&1 | path: [1 | &1.path]})
+  end
+
   test "redacts nested maps, lists, keyword lists, and field policies" do
     input = %{
       user: %{email: "jane@example.com", password: "secret"},

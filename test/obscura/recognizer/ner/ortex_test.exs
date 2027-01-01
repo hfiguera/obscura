@@ -53,6 +53,23 @@ defmodule Obscura.Recognizer.NER.OrtexTest do
     assert {:error, :invalid_ner_ortex_serving} = Ortex.analyze("Alice", serving: :bad)
   end
 
+  test "trimming a multi-token name keeps UTF-8 boundaries and separates the next person" do
+    text = "(José Silva), Ana"
+
+    tokens = [
+      %{label: "B-PER", score: 0.9, start: 0, end: 6},
+      %{label: "E-PER", score: 0.7, start: 7, end: 14},
+      %{label: "B-PER", score: 0.95, start: 15, end: 18}
+    ]
+
+    assert [first, second] = Ortex.debug_aggregate_tokens(tokens, text)
+    assert binary_part(text, first.start, first.end - first.start) == "José Silva"
+    assert first.metadata.boundary_trimmed
+    assert_in_delta first.score, 0.8, 0.0001
+    assert binary_part(text, second.start, second.end - second.start) == "Ana"
+    refute second.metadata.boundary_trimmed
+  end
+
   test "outside tokens break equal-label groups" do
     tokens = [
       %{label: "I-CITY", score: 0.9, start: 0, end: 5},

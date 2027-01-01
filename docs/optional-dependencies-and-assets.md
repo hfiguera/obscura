@@ -85,11 +85,10 @@ OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get
 When running the Obscura model tests with provisioned assets, forbid silent fallback.
 
 ```sh
-OBSCURA_REAL_MODEL=1 \
 OBSCURA_REAL_MODEL_BACKEND=emily \
 OBSCURA_EMILY_DEVICE=gpu \
 OBSCURA_EMILY_FALLBACK=raise \
-mix test --include real_model
+mix test.integration --profile ner
 ```
 
 The presence of Emily does not by itself prove GPU use. Runtime and benchmark
@@ -399,6 +398,9 @@ directly.
 
 The native Emily path uses a Safetensors checkpoint instead of ONNX. Configure
 `OBSCURA_GLINER_NATIVE_MODEL_DIR`; generated assets remain local and ignored.
+
+For the independent adapter, checkpoint and GPU tests, see the
+[model test commands](https://github.com/hfiguera/obscura/blob/main/docs/ci-and-model-validation.md#running-model-tests).
 
 No ONNX model is bundled. ONNX Runtime execution provider availability is
 platform-specific and must be recorded in benchmark metadata.

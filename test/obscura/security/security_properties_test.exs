@@ -1,5 +1,5 @@
 defmodule Obscura.Security.PropertiesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   use ExUnitProperties
 
   alias Obscura.Anonymizer.Error

@@ -58,6 +58,42 @@ defmodule Obscura.VaultTest do
     end
   end
 
+  test "rehydration resolves the same token in the selected session and respects clearing" do
+    for backend <- [Memory, ETS] do
+      {:ok, first} = backend.start_link()
+      {:ok, second} = backend.start_link()
+      {:ok, token} = Vault.get_or_create(first, :email, "one@example.org")
+      assert {:ok, ^token} = Vault.get_or_create(second, :email, "two@example.org")
+      text = "Contact " <> token
+
+      assert {:ok, "Contact one@example.org"} = Vault.rehydrate(first, text)
+      assert :ok = Vault.clear(first)
+      assert {:ok, ^text} = Vault.rehydrate(first, text)
+      assert {:error, {:token_not_found, _}} = Vault.rehydrate(first, text, unknown: :error)
+      assert {:ok, "Contact two@example.org"} = Vault.rehydrate(second, text, unknown: :error)
+    end
+  end
+
+  test "a stopped vault fails safely without echoing values or silently clearing state" do
+    {:ok, vault} = Memory.start_link()
+    email = "private@example.org"
+    {:ok, token} = Vault.get_or_create(vault, :email, email)
+    GenServer.stop(vault)
+
+    error = {:error, {:vault_unavailable, :noproc}}
+    assert Vault.get_or_create(vault, :email, email) == error
+    assert Vault.lookup_value(vault, :email, email) == error
+    assert Vault.rehydrate(vault, token, unknown: :error) == error
+    assert Vault.clear(vault) == error
+    assert Vault.info(vault) == error
+
+    assert {:error, %{operator: :pseudonymize, reason: :vault_unavailable}} =
+             Obscura.redact(email,
+               entities: [:email],
+               operators: %{email: %{type: :pseudonymize, vault: vault}}
+             )
+  end
+
   test "inspect for entries omits raw values" do
     assert {:ok, vault} = Memory.start_link()
     assert {:ok, _token} = Vault.get_or_create(vault, :email, "jane@example.com")

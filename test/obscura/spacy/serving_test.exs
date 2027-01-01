@@ -1,5 +1,6 @@
 defmodule Obscura.Spacy.ServingTest do
   use ExUnit.Case, async: true
+  alias Obscura.Recognizer.Spacy
   alias Obscura.Spacy.Assets
   alias Obscura.Spacy.Serving
 
@@ -20,8 +21,10 @@ defmodule Obscura.Spacy.ServingTest do
         model_version: "3.8.0"
       })
 
-    result =
-      Jason.encode!(%{predictions: [%{label: "PERSON", byte_start: 0, byte_end: 5, score: 0.85}]})
+    predictions =
+      Map.get(context, :predictions, [%{label: "PERSON", byte_start: 0, byte_end: 5, score: 0.85}])
+
+    result = Jason.encode!(%{predictions: predictions})
 
     action =
       case response do
@@ -81,6 +84,32 @@ defmodule Obscura.Spacy.ServingTest do
           Process.sleep(10)
           eventually(fun, attempts - 1)
         )
+  end
+
+  test "the recognizer filters unsupported classes and honors hidden text and UTF-8 offsets" do
+    predictions = [
+      %{label: "PERSON", byte_start: 0, byte_end: 5, score: 0.85},
+      %{label: "ORG", byte_start: 6, byte_end: 10, score: 0.85},
+      %{label: "GPE", byte_start: 11, byte_end: 16, score: 0.85}
+    ]
+
+    server = pool(%{predictions: predictions})
+
+    assert {:ok, [person, city]} =
+             Spacy.analyze("José Acme Paris",
+               serving: server,
+               include_text: false,
+               boundary_policy: :efficient_v1
+             )
+
+    assert %{entity: :person, byte_start: 0, byte_end: 5, text: nil} = person
+    assert %{entity: :location, byte_start: 11, byte_end: 16, text: nil} = city
+  end
+
+  test "a worker span splitting a UTF-8 character fails without poisoning the next request" do
+    server = pool(%{})
+    assert {:error, :spacy_invalid_response} = Spacy.analyze("Andréa", serving: server)
+    assert {:ok, [%{entity: :person, text: "Alice"}]} = Spacy.analyze("Alice", serving: server)
   end
 
   test "bounded admission occurs before source text reaches the pool", context do

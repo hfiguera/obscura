@@ -40,15 +40,34 @@ mix test
 The dependency-light test path does not require model downloads, EXLA, Emily,
 Ortex, a GPU, external services, or private datasets.
 
-By default, `mix test` excludes tests that need optional model assets.
-To include the `:spacy_model` tests on a supported platform with the
-[Efficient runtime](docs/efficient.md) installed, set the model directory
-for that run. For example, on macOS with the default installation, run
+### Model tests
+
+Use `mix test` for the offline core suite. With the local Efficient installation
+or the NER cache available, run the integration you changed. Run both with
+`mix test.integration`. Experimental tests require an explicit suite name.
 
 ```sh
-OBSCURA_SPACY_MODEL_DIR="$HOME/Library/Caches/obscura/efficient/v1/model" \
-  mix test --warnings-as-errors
+mix test.integration --profile efficient
+OBSCURA_REAL_MODEL_BACKEND=emily mix test.integration --profile ner
+OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 ```
+
+Install the optional dependencies with the same environment flags first.
+See [model test prerequisites](docs/ci-and-model-validation.md#running-model-tests)
+for supported backends, asset paths and CI coverage. A nonempty
+`OBSCURA_SPACY_MODEL_DIR` still enables the spaCy tests in ordinary `mix test`
+runs. Unset it for a portable baseline.
+
+### Line coverage
+
+Run `mix test --cover` to measure the Elixir modules shipped in the Hex
+package, including optional adapters and public Mix tasks. The report excludes
+repository-only modules in `tooling/`. Their tests still run. To measure
+the entire checkout, run `OBSCURA_COVER_TOOLING=1 mix test --cover`.
+
+Both reports use Mix's 90% threshold. If the total falls below it, Mix exits
+with a failure after writing the HTML reports to `cover/`. Compare runs with
+the same scope, runtime and test tags.
 
 ## Making A Change
 

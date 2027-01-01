@@ -3,8 +3,8 @@ defmodule Obscura.Recognizer.GLiNER.UrchadeCoreMLTest do
 
   alias Obscura.Recognizer.GLiNER.Ortex
 
-  @tag :gliner_urchade
-  @tag :gliner_ortex
+  @moduletag :experimental
+  @moduletag :gliner_coreml
   test "CoreML preserves Urchade spans and records provider participation" do
     model_dir = System.fetch_env!("OBSCURA_GLINER_URCHADE_MODEL_DIR")
 

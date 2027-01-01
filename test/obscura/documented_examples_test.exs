@@ -1,5 +1,5 @@
 defmodule Obscura.DocumentedExamplesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   @guides Mix.Project.config() |> Keyword.fetch!(:docs) |> Keyword.fetch!(:extras)
   for guide <- @guides do
@@ -112,7 +112,7 @@ defmodule Obscura.DocumentedExamplesTest do
 
             source = File.read!(test_file)
 
-            assert source =~ ~r/@(?:module)?tag :(?:real_model|gliner_ortex|spacy_model)\b/,
+            assert source =~ ~r/@(?:module)?tag :(?:real_model|experimental|spacy_model)\b/,
                    "#{test_file} is not an explicitly tagged opt-in test"
         end)
       end)

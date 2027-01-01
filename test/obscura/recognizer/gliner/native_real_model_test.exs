@@ -4,6 +4,7 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
   alias Obscura.Recognizer.GLiNER
   alias Obscura.Recognizer.GLiNER.Native
 
+  @moduletag :experimental
   @moduletag :gliner_native
   @full_oracle_dir ".cache/gliner-native-full-parity"
   @parity_reference "eval/gliner/urchade-parity-reference.json"

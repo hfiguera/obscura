@@ -33,6 +33,12 @@ defmodule Obscura.CIToolchainTest do
     end
   end
 
+  test "Efficient checks include tagged tests outside the spaCy and profile directories" do
+    lines = "efficient.yml" |> workflow_entries() |> List.flatten()
+    assert "- 'test/**'" in lines
+    assert "mix test.integration --profile efficient" in lines
+  end
+
   test "the documented current lane matches the development toolchain", %{
     elixir: elixir,
     otp: otp

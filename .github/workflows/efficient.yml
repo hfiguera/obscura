@@ -8,9 +8,9 @@ on:
       - 'lib/**'
       - 'native/spacy_cpu/**'
       - 'priv/obscura/**'
-      - 'test/obscura/spacy/**'
-      - 'test/obscura/release_metadata_test.exs'
-      - 'test/mix/tasks/obscura.efficient.install_test.exs'
+      - 'test/**'
+      - 'tooling/obscura/eval/model_suites.ex'
+      - 'tooling/mix/tasks/test.integration.ex'
       - 'eval/efficient/**'
       - 'scripts/efficient/**'
       - '.github/workflows/efficient.yml'
@@ -79,7 +79,8 @@ jobs:
           mix obscura.efficient.install --allow-download --from-source
       - name: Verify real runtime and compatibility contract
         run: |
-          mix test test/obscura/spacy test/obscura/profile_test.exs test/obscura/profile test/obscura/capabilities_test.exs test/obscura/public_api_contract_test.exs test/obscura/analyzer test/mix/tasks/obscura.efficient.install_test.exs test/mix/tasks/obscura.profile.check_test.exs test/mix/tasks/obscura.profile.prepare_test.exs
+          mix test.integration --profile efficient
+          mix test --exclude spacy_model test/obscura/spacy test/obscura/profile_test.exs test/obscura/profile test/obscura/capabilities_test.exs test/obscura/public_api_contract_test.exs test/obscura/analyzer test/mix/tasks/obscura.efficient.install_test.exs test/mix/tasks/obscura.profile.check_test.exs test/mix/tasks/obscura.profile.prepare_test.exs
           mix obscura.profile.check --profile efficient --prepare --offline --json
       - name: Verify idempotent installation and native reproducibility
         run: |

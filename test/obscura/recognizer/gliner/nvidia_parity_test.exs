@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.GLiNER.NvidiaParityTest do
   alias Obscura.Test.GLiNERParityAssertions
 
   @reference_path "eval/gliner/nvidia-parity-reference.json"
+  @moduletag :experimental
   @moduletag :gliner_nvidia
 
   setup_all do
