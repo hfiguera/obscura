@@ -1,6 +1,7 @@
 defmodule Obscura.Recognizer.GLiNER.DecoderTest do
   use ExUnit.Case, async: true
 
+  alias Obscura.Recognizer.GLiNER.AdapterSupport
   alias Obscura.Recognizer.GLiNER.Config
   alias Obscura.Recognizer.GLiNER.Decoder
   alias Obscura.Recognizer.GLiNER.Inputs
@@ -38,6 +39,33 @@ defmodule Obscura.Recognizer.GLiNER.DecoderTest do
     logits = logits([{0, 0, 0, 4.0}], 1, 1, length(config.labels))
 
     assert {:ok, []} = Decoder.decode(logits, prepared, config, text)
+  end
+
+  test "batch threshold overrides preserve per-label limits and do not affect later calls" do
+    {:ok, config} =
+      Config.new(
+        label_profile: :open_class,
+        threshold: 0.9,
+        per_label_thresholds: %{"person" => 0.95}
+      )
+
+    inputs = ["Alice", "Paris"]
+
+    run = fn text, current ->
+      prepared = %{
+        tokens: TokenSplitter.split(text),
+        id_to_class: Inputs.id_to_class(current.labels)
+      }
+
+      class = if text == "Alice", do: 0, else: 2
+      scores = logits([{0, 0, class, 2.0}], 1, 1, length(current.labels))
+      Decoder.decode(scores, prepared, current, text)
+    end
+
+    assert {:ok, [[], [%{entity: :location, text: "Paris"}]]} =
+             AdapterSupport.run_many(config, inputs, [threshold: 0.7], run)
+
+    assert {:ok, [[], []]} = AdapterSupport.run_many(config, inputs, [], run)
   end
 
   test "decodes token-level Edge logits from start end and inside scores" do

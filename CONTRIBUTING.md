@@ -50,6 +50,17 @@ OBSCURA_SPACY_MODEL_DIR="$HOME/Library/Caches/obscura/efficient/v1/model" \
   mix test --warnings-as-errors
 ```
 
+### Line coverage
+
+Run `mix test --cover` to measure the Elixir modules shipped in the Hex
+package, including optional adapters and public Mix tasks. The report excludes
+repository-only modules in `tooling/`. Their tests still run. To measure
+the entire checkout, run `OBSCURA_COVER_TOOLING=1 mix test --cover`.
+
+Both reports use Mix's 90% threshold. If the total falls below it, Mix exits
+with a failure after writing the HTML reports to `cover/`. Compare runs with
+the same scope, runtime and test tags.
+
 ## Making A Change
 
 1. Create a focused branch from the latest `main`.

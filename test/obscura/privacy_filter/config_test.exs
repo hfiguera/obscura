@@ -65,6 +65,65 @@ defmodule Obscura.PrivacyFilter.ConfigTest do
     assert config.encoding == "o200k_harmony"
   end
 
+  test "checkpoint width identifies the built-in label order and cannot contradict a version" do
+    base = Map.delete(internal_config(), "ner_class_names")
+
+    for {count, version, first} <- [
+          {33, "v2", "account_number"},
+          {57, "v4", "private_person"},
+          {101, "v7", "personal_name"}
+        ] do
+      assert {:ok, config} = Config.from_map(Map.put(base, "num_labels", count))
+      assert config.category_version == version
+      assert ["O", ^first | _] = config.span_class_names
+      assert Enum.at(config.ner_class_names, 1) == "B-" <> first
+      assert length(config.ner_class_names) == count
+    end
+
+    conflict = Map.merge(base, %{"category_version" => "V2", "num_labels" => 101})
+    assert {:error, {:conflicting_label_space_hints, _, "v2", "v7"}} = Config.from_map(conflict)
+
+    assert {:error, {:unknown_num_labels_for_label_space, _, 5}} = Config.from_map(base)
+  end
+
+  test "custom span labels expand in checkpoint order and reject swapped token classes" do
+    base =
+      internal_config()
+      |> Map.delete("ner_class_names")
+      |> Map.merge(%{"span_class_names" => ["O", "badge-id", "owner"], "num_labels" => 9})
+
+    badge = ~w(B-badge-id I-badge-id E-badge-id S-badge-id)
+    owner = ~w(B-owner I-owner E-owner S-owner)
+    assert {:ok, config} = Config.from_map(base)
+    assert config.ner_class_names == ["O"] ++ badge ++ owner
+
+    swapped = Map.put(base, "ner_class_names", ["O"] ++ owner ++ badge)
+
+    assert {:error, {:custom_ner_class_names_do_not_match_span_class_names, _}} =
+             Config.from_map(swapped)
+
+    assert {:error, {:custom_label_space_conflicts_with_builtin_version, _, "v2"}} =
+             Config.from_map(Map.put(base, "category_version", "v2"))
+  end
+
+  test "malformed token labels cannot silently change the interpretation of a prediction" do
+    for {labels, reason} <- [
+          {~w(B-id I-id E-id S-id), {:missing_background_label, "checkpoint", "ner_class_names"}},
+          {~w(O B-id I-id E-id), {:missing_bioes_boundaries, "checkpoint", [{"id", "S"}]}},
+          {~w(O B-id I-id E-id X-id), {:invalid_bioes_label, "checkpoint", "X-id"}},
+          {~w(O B-id I-id E-id E-id),
+           {:duplicate_labels, "checkpoint", "ner_class_names", ["E-id"]}}
+        ] do
+      config =
+        Map.merge(internal_config(), %{
+          "ner_class_names" => labels,
+          "num_labels" => length(labels)
+        })
+
+      assert {:error, ^reason} = Config.from_map(config, context: "checkpoint")
+    end
+  end
+
   test "rejects experts_per_token greater than available experts" do
     config = Map.merge(internal_config(), %{"num_experts" => 2, "experts_per_token" => 4})
 

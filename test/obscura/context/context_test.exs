@@ -95,6 +95,30 @@ defmodule Obscura.ContextTest do
     assert phone.metadata.supportive_context_word == "phone"
   end
 
+  test "a recognizer and entity policy takes precedence and lowers weak scores before filtering" do
+    policies = %{
+      :context_probe => %{reject_below: 0.9},
+      {:context_probe, :context_probe} => %{lower_below: 0.6, low_score_multiplier: 0.5}
+    }
+
+    assert {:ok, [result]} = probe("X1", context_policies: policies, score_threshold: 0.25)
+    assert result.score == 0.25
+    assert result.metadata.context_policy == :lower_below
+    assert result.metadata.context_policy_score_delta == -0.25
+    assert {:ok, []} = probe("X1", context_policies: policies, score_threshold: 0.26)
+  end
+
+  test "reject_below accepts a score at the boundary and requires context below it" do
+    policy = %{context_probe: %{reject_below: 0.6, context_words: ["badge"]}}
+    assert {:ok, []} = probe("ticket X1", context_policies: policy)
+    assert {:ok, [result]} = probe("badge X1", context_policies: policy)
+    assert result.metadata.context_matched
+    assert result.metadata.context_policy == :reject_below
+
+    boundary = %{context_probe: %{reject_below: 0.5}}
+    assert {:ok, [%{score: 0.5}]} = probe("ticket X1", context_policies: boundary)
+  end
+
   test "whole-word context never falls back to substring matches" do
     assert {:ok, [result]} = probe("phone X1", context: ["one"])
 

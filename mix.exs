@@ -16,6 +16,7 @@ defmodule Obscura.MixProject do
       homepage_url: @source_url,
       elixirc_paths: if(tooling?, do: ["lib", "tooling"], else: ["lib"]),
       elixirc_options: [no_warn_undefined: optional_modules()],
+      test_coverage: [ignore_modules: coverage_exclusions()],
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       consolidate_protocols: Mix.env() != :test,
       start_permanent: Mix.env() == :prod,
@@ -45,6 +46,25 @@ defmodule Obscura.MixProject do
         "ci.real_model_smoke": :test
       ]
     ]
+  end
+
+  # Only lib/ ships as Elixir source on Hex. The tests for tooling/ still run.
+  defp coverage_exclusions do
+    if System.get_env("OBSCURA_COVER_TOOLING") == "1" do
+      []
+    else
+      [
+        ~r/^Obscura\.(Eval|Fixtures)\./,
+        Mix.Tasks.Credence,
+        Mix.Tasks.ExSlop,
+        Mix.Tasks.Obscura.Eval,
+        Mix.Tasks.Obscura.Export.Predictions,
+        Mix.Tasks.Obscura.Fixtures,
+        Mix.Tasks.Obscura.Ner.Smoke,
+        Mix.Tasks.Obscura.Openmed.Optimize,
+        ~r/^Mix\.Tasks\.Obscura\.(Benchmarks|Operational|Presidio)\./
+      ]
+    end
   end
 
   defp deps do
