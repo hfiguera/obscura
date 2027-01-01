@@ -43,6 +43,8 @@ defmodule Obscura.MixProject do
         "ci.base": :test,
         "ci.compatibility": :test,
         "ci.optional": :test,
+        "test.integration": :test,
+        "test.experimental": :test,
         "ci.real_model_smoke": :test
       ]
     ]
@@ -55,6 +57,8 @@ defmodule Obscura.MixProject do
     else
       [
         ~r/^Obscura\.(Eval|Fixtures)\./,
+        Mix.Tasks.Test.Integration,
+        Mix.Tasks.Test.Experimental,
         Mix.Tasks.Credence,
         Mix.Tasks.ExSlop,
         Mix.Tasks.Obscura.Eval,

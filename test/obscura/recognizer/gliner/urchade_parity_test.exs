@@ -5,6 +5,7 @@ defmodule Obscura.Recognizer.GLiNER.UrchadeParityTest do
   alias Obscura.Test.GLiNERParityAssertions
 
   @reference_path "eval/gliner/urchade-parity-reference.json"
+  @moduletag :experimental
   @moduletag :gliner_urchade
 
   setup_all do

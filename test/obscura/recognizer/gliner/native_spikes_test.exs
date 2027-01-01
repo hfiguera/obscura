@@ -8,14 +8,11 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
 
   alias Obscura.Eval.GLiNER.NativeSpikes
 
-  @moduletag :real_model
+  @moduletag :experimental
+  @moduletag :gliner_spikes
   @tolerance 5.0e-5
 
   setup_all do
-    unless Code.ensure_loaded?(Emily.Backend) and Code.ensure_loaded?(Emily.Compiler) do
-      flunk("run this test with OBSCURA_REAL_MODEL_BACKEND=emily")
-    end
-
     Application.put_env(:emily, :fallback, :raise)
     Application.put_env(:emily, :native_fallback, :raise)
     {:ok, _applications} = Application.ensure_all_started(:emily)

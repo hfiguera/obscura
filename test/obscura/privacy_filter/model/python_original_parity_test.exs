@@ -1,6 +1,7 @@
 defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
   use ExUnit.Case, async: false
 
+  alias Obscura.Eval.ModelSuites
   alias Obscura.PrivacyFilter.Model
   alias Obscura.PrivacyFilter.SequenceLabeling
   alias Obscura.PrivacyFilter.SequenceLabeling.TokenizedExample
@@ -11,13 +12,13 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
 
   @fixture "eval/privacy_filter/fixtures/python_original_runtime_reference.json"
 
-  @moduletag :real_model
-  @moduletag :privacy_filter
+  @moduletag :experimental
+  @moduletag :privacy_filter_parity
   @moduletag timeout: 900_000
 
   test "Python original checkpoint matches Python tokenization, decoding, and spans" do
     reference = python_original_reference!()
-    checkpoint = checkpoint!(reference)
+    checkpoint = ModelSuites.checkpoint!(:privacy_filter_parity, System.get_env())
 
     assert {:ok, serving} =
              Serving.build(
@@ -93,29 +94,15 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
     reference
   end
 
-  defp checkpoint!(reference) do
-    System.get_env("OBSCURA_PRIVACY_FILTER_CHECKPOINT", reference["checkpoint"])
-  end
-
   defp backend! do
-    case System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND", "emily") do
-      "emily" ->
-        Application.put_env(:emily, :fallback, :raise)
-        Application.ensure_all_started(:emily)
+    backend = ModelSuites.privacy_backend!(:privacy_filter_parity, System.get_env())
 
-        unless Code.ensure_loaded?(Emily) and Code.ensure_loaded?(Emily.Backend) and
-                 Code.ensure_loaded?(Emily.Compiler) do
-          flunk("Set OBSCURA_PRIVACY_FILTER_BACKEND to an available backend; Emily is not loaded")
-        end
-
-        :emily
-
-      "binary" ->
-        :binary
-
-      other ->
-        flunk("Unsupported OBSCURA_PRIVACY_FILTER_BACKEND=#{inspect(other)} for this test")
+    if backend == :emily do
+      Application.put_env(:emily, :fallback, :raise)
+      {:ok, _} = Application.ensure_all_started(:emily)
     end
+
+    backend
   end
 
   defp example_windows(tokenization, background, n_ctx) do

@@ -47,8 +47,7 @@ Run the native parity test:
 ```bash
 OBSCURA_GLINER_ORTEX=1 \
 OBSCURA_GLINER_NVIDIA_MODEL_DIR=.cache/nvidia-gliner-export \
-mix test --include gliner_nvidia \
-  test/obscura/recognizer/gliner/nvidia_parity_test.exs
+mix test.experimental --suite gliner_nvidia
 ```
 
 The source and generated hashes are in

@@ -115,18 +115,74 @@ unit tests use fake builders and temporary caches only.
 mix ci.real_model_smoke
 ```
 
-The alias launches stable `:balanced` and `:accurate` plus experimental
-`:openmed_pii` evaluation in three isolated Mix processes. The public experimental
-`:hybrid_gliner_urchade` CPU profile runs in the separately gated
-`gliner-ortex` job because it needs a different dependency graph and locally
-exported ONNX assets. Experimental paths
-remain in controlled model CI so evidence does not silently decay. This is
-required because a Mix task normally runs only once per VM. A successful job
-therefore proves that all three accelerator smoke reports were generated rather
-than silently reusing the first task invocation. A passing GLiNER job separately
-proves Urchade tokenizer/tensor/span parity and real Ortex inference.
-Authoritative matrix refresh is an intentional separate operation; it is not
-performed on every pull request.
+The alias evaluates `:balanced`, `:accurate` and `:openmed_pii` in separate
+Mix processes. The controlled Apple and EXLA jobs also run the ExUnit NER
+integration test. It checks the cached BERT model through detection, exact
+redaction, structured data and reversible vault and LLM calls. An evaluation
+report alone would miss failures in those calls.
+
+### Running model tests
+
+From a source checkout, use `mix test` for portable tests. The default
+exclusions are `:spacy_model`, `:real_model` and `:experimental`.
+`OBSCURA_SPACY_MODEL_DIR` still opts a nonempty path into ordinary spaCy
+test runs. Dependency flags such as `OBSCURA_REAL_MODEL=1` and
+`OBSCURA_GLINER_ORTEX=1` no longer select tests. Use an explicit command
+even when model directories are already exported.
+
+```sh
+mix test.integration --profile efficient
+OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise mix test.integration --profile ner
+OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --profile ner
+```
+
+- **Efficient** uses the [installed CPU runtime](efficient.md) or
+  `OBSCURA_SPACY_MODEL_DIR` and `OBSCURA_SPACY_BINARY`. The Linux workflow
+  selects every `:spacy_model` test across the checkout, including custom
+  recognizers, phone fallback and identifier coverage.
+- **NER** selects the `dslim/bert-base-NER` test suite. Cache that model
+  and its `google-bert/bert-base-cased` tokenizer beforehand. The offline
+  test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports Emily.
+  The uncompiled Nx evaluator can exceed the five-minute test timeout.
+  The existing `:real_model` tag now selects only this suite.
+- **Both** run with `mix test.integration` when the local assets and the
+  chosen NER backend are available. Run `mix deps.get` with the same
+  dependency flags first. No command provisions model weights.
+
+Use `mix test.experimental --suite NAME` to select one row below. For
+example, these tensor checks need Ortex but no model checkpoint.
+
+```sh
+OBSCURA_GLINER_ORTEX=1 mix deps.get
+OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
+```
+
+| Suite | Required local assets and runtime |
+| --- | --- |
+| `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), `emily` or `binary`. |
+| `privacy_filter_parity` | Python-original layout in `OBSCURA_PRIVACY_FILTER_CHECKPOINT` or `.cache/privacy-filter/openai-original`. Use `emily` (default) or `binary`. |
+| `gliner_ortex` | `OBSCURA_GLINER_ORTEX=1` for tensor checks. |
+| `gliner_knowledgator` | Ortex and `OBSCURA_GLINER_MODEL_DIR` for the base model. |
+| `gliner_urchade` | Ortex and `OBSCURA_GLINER_URCHADE_MODEL_DIR` for CPU inference and Python parity. |
+| `gliner_coreml` | The Urchade export and an Ortex build with CoreML on macOS. |
+| `gliner_nvidia` | Ortex and `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for the NVIDIA ONNX export. |
+| `gliner_native` | `OBSCURA_GLINER_NATIVE=1`, Emily GPU, `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
+| `gliner_spikes` | Emily GPU and `oracles.safetensors` under `OBSCURA_GLINER_NATIVE_SPIKE_DIR` (default `.cache/gliner-native-spikes`). |
+
+Keep `OBSCURA_GLINER_ORTEX=1` set for all Ortex rows. For the other
+backends see [optional dependencies](optional-dependencies-and-assets.md).
+Unknown selectors and missing prerequisites fail the requested run.
+A successful tensor test provides no evidence of model accuracy.
+
+### Controlled model jobs
+
+The Ortex job requires the Knowledgator export. Repository variables for
+the Urchade and NVIDIA directories enable their respective checks.
+`OBSCURA_ENABLE_COREML_CI=true` adds the separate CoreML check.
+Apple runners can opt into Python parity with
+`OBSCURA_PRIVACY_FILTER_PARITY_CHECKPOINT` and the two native GLiNER suites
+with their model or spike directory variables. Unconfigured steps provide
+no evidence for those suites.
 
 When `OBSCURA_ENABLE_OPERATIONAL_BENCHMARK_CI` is `true`, the controlled Apple
 or Linux job also runs the full operational matrix with pre-provisioned
@@ -175,7 +231,7 @@ this document describes their intended boundaries and local reproduction.
 | `optional-compatibility.yml` | weekly and manual | GitHub-hosted Ubuntu, all supported Elixir minors | `mix ci.optional` |
 | `model-validation.yml` Apple | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-metal]` | `mix ci.real_model_smoke` with Emily environment |
 | `model-validation.yml` EXLA | weekly/manual when enabled | `[self-hosted, Linux, X64, obscura-exla]` | `mix ci.real_model_smoke` with EXLA environment |
-| `model-validation.yml` GLiNER | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-ortex]` | tagged GLiNER Ortex test |
+| `model-validation.yml` GLiNER | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-ortex]` | `mix test.experimental --suite gliner_ortex` and configured models |
 | `model-validation.yml` operational | weekly/manual when enabled | controlled Apple/Emily or Linux/EXLA runner | `mix obscura.operational.benchmark` |
 | `model-validation.yml` soak | weekly/manual when enabled | controlled Apple/Emily or Linux/EXLA runner | four canonical `mix obscura.operational.soak` runs |
 

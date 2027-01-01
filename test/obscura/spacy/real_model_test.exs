@@ -4,9 +4,8 @@ defmodule Obscura.Spacy.RealModelTest do
   alias Obscura.Spacy.{Assets, Serving}
 
   @moduletag :spacy_model
-  @moduletag skip: not Assets.supported_platform?()
 
-  defp model_dir, do: System.fetch_env!("OBSCURA_SPACY_MODEL_DIR")
+  defp model_dir, do: Assets.paths([]).model_dir
 
   defp prepare(opts \\ []) do
     {:ok, runtime} = Profile.prepare(:spacy_cpu, Keyword.merge([model_dir: model_dir()], opts))

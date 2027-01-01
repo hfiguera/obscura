@@ -61,7 +61,7 @@
       "network_during_inference": false,
       "setup_command": "explicitly call Obscura.Profile.prepare/2 after installing a backend",
       "readiness_command": "mix run -e 'IO.inspect(Obscura.Profile.validate_runtime(:balanced))'",
-      "smoke_command": "OBSCURA_REAL_MODEL=1 mix test --include real_model test/obscura/recognizer/ner/real_model_test.exs",
+      "smoke_command": "OBSCURA_REAL_MODEL=1 mix test.integration --profile ner",
       "cache_location": "Bumblebee/Hugging Face cache configured by the host",
       "cleanup_command": "remove the selected Hugging Face cache entries",
       "failure_codes": ["missing_optional_dependency", "missing_model_asset", "missing_tokenizer_asset", "model_load_failed", "tokenizer_load_failed", "serving_build_failed"]
@@ -80,7 +80,7 @@
       "network_during_inference": false,
       "setup_command": "OBSCURA_REAL_MODEL=1 mix deps.get",
       "readiness_command": "OBSCURA_REAL_MODEL=1 mix run -e 'IO.inspect(Code.ensure_loaded?(EXLA.Backend))'",
-      "smoke_command": "OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test --include real_model",
+      "smoke_command": "OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --profile ner",
       "cache_location": "Mix dependency/build cache and XLA archive cache",
       "cleanup_command": "OBSCURA_REAL_MODEL=1 mix deps.clean exla",
       "failure_codes": ["missing_optional_dependency", "backend_unavailable", "backend_device_unavailable"]
@@ -99,7 +99,7 @@
       "network_during_inference": false,
       "setup_command": "OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get",
       "readiness_command": "OBSCURA_REAL_MODEL_BACKEND=emily mix run -e 'IO.inspect(Code.ensure_loaded?(Emily.Backend))'",
-      "smoke_command": "OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise mix test --include real_model",
+      "smoke_command": "OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise mix test.integration --profile ner",
       "cache_location": "Mix dependency/build cache and MLX model cache",
       "cleanup_command": "OBSCURA_REAL_MODEL_BACKEND=emily mix deps.clean emily",
       "failure_codes": ["missing_optional_dependency", "backend_unavailable", "backend_device_unavailable", "backend_fallback_forbidden"]
@@ -159,7 +159,7 @@
       "network_during_inference": false,
       "setup_command": "mix obscura.privacy_filter.setup --repo OpenMed/privacy-filter-nemotron-v2 --checkpoint .cache/privacy-filter/openmed-nemotron-v2",
       "readiness_command": "mix obscura.privacy_filter.checkpoint --checkpoint .cache/privacy-filter/openmed-nemotron-v2",
-      "smoke_command": "OBSCURA_REAL_MODEL=1 OBSCURA_EVAL_PRIVACY_FILTER_NATIVE=1 mix test --include real_model test/obscura/privacy_filter/real_model_test.exs",
+      "smoke_command": "OBSCURA_REAL_MODEL=1 OBSCURA_PRIVACY_FILTER_BACKEND=exla mix test.experimental --suite privacy_filter",
       "cache_location": ".cache/privacy-filter or OBSCURA_PRIVACY_FILTER_CHECKPOINT",
       "cleanup_command": "remove the explicitly configured checkpoint directory",
       "failure_codes": ["missing_optional_dependency", "missing_checkpoint", "checkpoint_incomplete", "checkpoint_layout_mismatch", "checkpoint_hash_mismatch", "serving_build_failed"]
