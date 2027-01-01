@@ -29,6 +29,16 @@ defmodule Obscura.Profile.CustomRecognizersTest do
 
   defp account, do: pattern(:internal_account, :account, ~r/\bAB-[0-9]{2}-[0-9]{5}\b/)
 
+  defp assert_validation_calls(values) do
+    for value <- values do
+      assert_received {:invalidate, ^value}
+      assert_received {:validate, ^value}
+    end
+
+    refute_received {:invalidate, _}
+    refute_received {:validate, _}
+  end
+
   defp configurations(:fast) do
     {:ok, runtime} = Profile.prepare(:fast)
     [[profile: :fast], [profile: runtime]]
@@ -197,6 +207,46 @@ defmodule Obscura.Profile.CustomRecognizersTest do
           assert [first.text, second.text] == ["123456", "654321"]
           assert {:ok, result} = Obscura.redact(verb, options)
           assert result.text == "Employee ID is IS [REDACTED], Employee ID IS HR [REDACTED]"
+        end
+      end
+
+      test "overlapping label retries validate each selected byte range once" do
+        owner = self()
+        text = "Employee ID is IS 483921"
+        repeated = text <> ", " <> text
+
+        for opts <- configurations(unquote(profile)),
+            {regex, capture} <- [
+              {~r/\b[A-Z]{2} (?<id>[0-9]{6})\b/u, "id"},
+              {~r/\b(?:[A-Z]{2} )?([0-9]{6})\b/u, 1}
+            ] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [%{name: :department, regex: regex, capture: capture, score: 0.95}],
+              context: ["Employee ID is", "Employee ID"],
+              context_policy: [require_label: true],
+              invalidate: fn value ->
+                send(owner, {:invalidate, value})
+                false
+              end,
+              validate: fn value ->
+                send(owner, {:validate, value})
+                true
+              end
+            )
+
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          assert {:ok, %{text: "Employee ID is IS [REDACTED]"}} = Obscura.redact(text, options)
+          assert_validation_calls(["483921"])
+
+          assert {:ok, [[first, second], [first], []]} =
+                   Obscura.analyze_many([repeated, text, "Order: IS 483921"], options)
+
+          assert first.byte_start < second.byte_start
+
+          assert_validation_calls(["483921", "483921", "483921"])
         end
       end
 

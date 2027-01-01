@@ -225,6 +225,24 @@ defmodule Obscura.Context.LabelTest do
     refute_received {:validated, _}
   end
 
+  test "a rejected whole match is not validated again through another alias" do
+    owner = self()
+
+    employee =
+      rule(
+        context: ["Employee ID", "Employee ID is"],
+        patterns: [%{name: :department, regex: ~r/\b[A-Z]{2} [0-9]{6}\b/, score: 0.9}],
+        validate: fn value ->
+          send(owner, {:validated, value})
+          false
+        end
+      )
+
+    assert {:ok, []} = Obscura.analyze("Employee ID is IS 483921", options(employee))
+    assert_received {:validated, "IS 483921"}
+    refute_received {:validated, _}
+  end
+
   test "invalid policies and labels fail at construction" do
     for policy <- [
           nil,

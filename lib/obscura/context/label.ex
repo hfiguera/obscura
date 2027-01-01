@@ -86,6 +86,11 @@ defmodule Obscura.Context.Label do
       if match = match_at.(offset), do: {match, label}
     end
 
-    for candidates <- positions, result = Enum.find_value(candidates, try_offset), do: result
+    matches =
+      for candidates <- positions, result = Enum.find_value(candidates, try_offset), do: result
+
+    # Different label retries can select the same span, even from different
+    # full matches. Keep the first occurrence before validation runs.
+    Enum.uniq_by(matches, &elem(&1, 0))
   end
 end
