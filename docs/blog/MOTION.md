@@ -1,6 +1,6 @@
 # Animated article scenes
 
-All ten articles use a continuous SVG scene in the blog's charcoal, teal, and
+All eleven articles use SVG scenes in the blog's charcoal, teal, and
 pale green palette. Original article figures and captions are automatic fallbacks; the Markdown
 and social images are unchanged. There is no original-figure disclosure.
 
@@ -11,13 +11,19 @@ tradeoff counts come from the corresponding article, with qualifications in the
 captions and accessible descriptions. Memory release means an allocation can be
 reclaimed when references disappear; it does not imply zeroization.
 
+The account number article has two independent players. Each figure owns its adjacent
+fallback. Keep the second scene’s ID prefix unique so its accessible labels
+and controls refer to the right figure. The source counts and instructions
+for regenerating both still images are in
+[the article’s media directory](media/better-pii-detection-did-we-hide-more/README.md).
+
 ## Sources
 
 - `request-scene.html.eex`: the approved Phoenix HTTP logging scene.
 - `request-scene.css`: shared visual language and responsive controls.
 - `request-scene.js`: shared eleven-second player, HTTP animation, and declarative
   timeline evaluator for the other scenes.
-- `scenes/generate.py`: the nine other article compositions, their separate
+- `scenes/generate.py`: the eleven other compositions, their separate
   desktop/mobile layouts, and editorial captions. Uses Python's standard library.
 - `scenes/*.html` and `scenes/catalog.json`: committed generated artwork and copy.
 - `scenes/figure.html.eex`: common figure shell. Source generator and catalog are
@@ -35,8 +41,12 @@ The normal Elixir build reads the generated files and does not require Python.
 
 The original image and its caption are the default HTML state. The scene starts
 hidden and replaces the image only after its player, SVG support, and stylesheet
-are available and its first render succeeds. On first entering view, the player
-runs once; it never loops. Play/pause/replay and a keyboard-accessible
+are available and its first render succeeds. Most scenes play once on entry. The two comparisons in the account
+number article use `data-revisit`. They start when at least 80% of the
+figure or viewport height is visible, whichever is smaller. They reset
+after leaving the viewport completely or switching tabs. A manual pause
+or seek disables automatic replay. No scene loops while the reader stays
+on it. Play/pause/replay and a keyboard-accessible
 scrubber permit inspection at any moment. Playback pauses offscreen and when the
 browser tab is hidden. Reduced motion, disabled or blocked JavaScript, missing
 SVG/animation support, and a missing scene stylesheet retain the original image.

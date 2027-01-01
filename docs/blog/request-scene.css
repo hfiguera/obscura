@@ -152,3 +152,80 @@
     display: block !important;
   }
 }
+
+/* The coverage study uses a shared score scale and three runs of the same account example. */
+.request-scene-art .art-audit-head { fill: var(--scene-text); font-size: 24px; font-weight: 600; }
+.request-scene-art .art-audit-key { fill: #c4d2cc; font-size: 19px; }
+.request-scene-art .art-audit-scale { fill: var(--scene-muted); font-size: 15px; }
+.request-scene-art .art-audit-number,
+.request-scene-art .art-audit-total {
+  fill: var(--scene-text);
+  font-size: 31px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.request-scene-art .art-audit-total { font-size: 38px; }
+.request-scene-art .art-account { fill: var(--scene-text); font: 27px ui-monospace, Menlo, monospace; }
+
+@media (max-width: 600px) {
+  .request-scene-art .art-audit-head { font-size: 18px; }
+  .request-scene-art .art-audit-key { font-size: 16px; }
+  .request-scene-art .art-audit-scale { font-size: 13px; }
+  .request-scene-art .art-audit-number { font-size: 20px; }
+  .request-scene-art .art-audit-total { font-size: 28px; }
+  .request-scene-art .art-account { font-size: 19px; }
+}
+
+/* The two comparisons share a frame and reserve the same room for narration. */
+.request-scene[data-revisit] {
+  --gutter: clamp(22px, 3.75%, 33px);
+  font-variant-numeric: tabular-nums;
+}
+[data-revisit] .request-scene-heading {
+  display: block;
+  padding: 26px var(--gutter) 20px;
+}
+[data-revisit] .request-scene-heading h2 {
+  font-size: clamp(23px, 3.3vw, 32px);
+  line-height: 1.18;
+}
+[data-revisit] .request-scene-heading p {
+  margin: 6px 0 0;
+  max-width: none;
+  color: #bdccc6;
+  font-size: 15px;
+  line-height: 1.45;
+}
+[data-revisit] .request-scene-footer { padding: 6px var(--gutter) 20px; }
+[data-revisit] .request-scene-caption {
+  min-height: 1.5em;
+  line-height: 1.5;
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+[data-revisit] .request-scene-controls { padding-top: 14px; }
+[data-revisit] .request-scene-play {
+  justify-content: center;
+  background: #80d9c3;
+  color: #11241e;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  transition: background-color 150ms ease-out;
+}
+[data-revisit] .request-scene-play:hover { background: #acecdb; }
+[data-revisit] .scene-play-icon { fill: currentColor; }
+[data-revisit] .scene-pause-icon { stroke: currentColor; }
+[data-revisit] .request-scene-time { font-size: 13px; }
+[data-revisit] figcaption { font-size: 12px; margin-top: 13px; }
+@media (max-width: 600px) {
+  .request-scene[data-revisit] { --gutter: 5.79%; }
+  [data-revisit] .request-scene-heading { padding-block: 20px 14px; }
+  [data-revisit] .request-scene-heading h2 { font-size: clamp(20px, 5.85vw, 27px); }
+  [data-revisit] .request-scene-heading p { min-height: 2.9em; font-size: 14px; }
+  [data-revisit] .request-scene-caption { min-height: 3em; font-size: 14px; margin-bottom: 12px; }
+  [data-revisit] .request-scene-play { min-width: 94px; }
+  [data-revisit] figcaption { min-height: 3.2em; }
+}
+
+.request-scene[data-revisit] + .motion-fallback > p:first-child { max-width: none; }
