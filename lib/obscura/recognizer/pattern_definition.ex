@@ -5,18 +5,31 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
+  alias Obscura.Context.Label
   alias Obscura.Internal.Offset
   alias Obscura.Internal.Options
   alias Obscura.Internal.ResultText
 
   @enforce_keys [:name, :entity, :patterns]
-  defstruct [:name, :entity, :patterns, :validate, :invalidate, context: [], metadata: %{}]
+  defstruct [
+    :name,
+    :entity,
+    :patterns,
+    :validate,
+    :invalidate,
+    :context_policy,
+    context: [],
+    metadata: %{}
+  ]
 
   @type pattern :: %{
           required(:name) => atom(),
           required(:regex) => Regex.t(),
           required(:score) => float()
         }
+  @typedoc "Compiled label requirement built by `new!/1`."
+  @opaque context_policy :: Label.t()
+
   @type t :: %__MODULE__{
           name: atom(),
           entity: atom(),
@@ -24,11 +37,17 @@ defmodule Obscura.Recognizer.PatternDefinition do
           validate: (String.t() -> term()) | nil,
           invalidate: (String.t() -> term()) | nil,
           context: [String.t()],
+          context_policy: context_policy() | nil,
           metadata: map()
         }
 
   @doc """
   Builds a pattern definition or raises for invalid input.
+
+  Set `context_policy: [require_label: true]` to accept only values immediately
+  following a literal alias from `:context` on the same line. The separator
+  can use up to `:max_gap` bytes (default 16). This check precedes validation.
+  See [requiring a label](recognizers.md#requiring-a-label).
   """
   @spec new!(keyword()) :: t()
   def new!(opts) do
@@ -39,6 +58,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
       :validate,
       :invalidate,
       :context,
+      :context_policy,
       :metadata
     ])
 
@@ -57,8 +77,14 @@ defmodule Obscura.Recognizer.PatternDefinition do
     }
 
     case validate_definition(definition) do
-      :ok -> definition
-      {:error, reason} -> raise ArgumentError, "invalid pattern definition: #{inspect(reason)}"
+      :ok ->
+        case Keyword.fetch(opts, :context_policy) do
+          :error -> definition
+          {:ok, policy} -> %{definition | context_policy: Label.new!(definition.context, policy)}
+        end
+
+      {:error, reason} ->
+        raise ArgumentError, "invalid pattern definition: #{inspect(reason)}"
     end
   end
 
@@ -66,9 +92,11 @@ defmodule Obscura.Recognizer.PatternDefinition do
   @spec analyze(t(), String.t(), keyword()) ::
           [Result.t()] | {:error, :invalid_callback_result}
   def analyze(%__MODULE__{} = definition, text, opts) when is_binary(text) do
+    labels = Label.index(definition.context_policy, text)
+
     definition.patterns
     |> Enum.reduce_while({:ok, []}, fn pattern, {:ok, acc} ->
-      case scan_pattern(definition, pattern, text, opts) do
+      case scan_pattern(definition, pattern, text, opts, labels) do
         {:ok, results} -> {:cont, {:ok, [results | acc]}}
         {:error, :invalid_callback_result} = error -> {:halt, error}
       end
@@ -133,13 +161,13 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   defp valid_pattern?(_pattern), do: false
 
-  defp scan_pattern(definition, pattern, text, opts) do
+  defp scan_pattern(definition, pattern, text, opts, labels) do
     pattern.regex
     |> Regex.scan(text, return: :index)
     |> Enum.reduce_while({:ok, []}, fn [{start, match_length} | _captures], {:ok, acc} ->
       value = binary_part(text, start, match_length)
 
-      case validation_result(definition, pattern, value) do
+      case validate_match(definition, pattern, value, labels, start) do
         {:ok, score, validation, metadata} ->
           result =
             result(%{
@@ -167,6 +195,20 @@ defmodule Obscura.Recognizer.PatternDefinition do
     |> case do
       {:ok, results} -> {:ok, Enum.reverse(results)}
       {:error, :invalid_callback_result} = error -> error
+    end
+  end
+
+  defp validate_match(definition, pattern, value, nil, _start),
+    do: validation_result(definition, pattern, value)
+
+  defp validate_match(definition, pattern, value, labels, start) do
+    with {:ok, label} <- Map.fetch(labels, start),
+         {:ok, score, validation, metadata} <- validation_result(definition, pattern, value) do
+      evidence = %{context_label: label, context_matched: true, context_words: [label]}
+      {:ok, score, validation, Map.merge(metadata, evidence)}
+    else
+      :error -> :drop
+      other -> other
     end
   end
 

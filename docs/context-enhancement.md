@@ -99,6 +99,11 @@ It cannot recover a name the model missed.
 
 ### Context requirements
 
+For custom patterns that need an explicit preceding label, use
+[required labels](recognizers.md#requiring-a-label). The definition checks
+the original text before validation. A value without a matching label never
+enters the scoring stage, even if the request supplies extra context words.
+
 Weak pattern recognizers can set `metadata.requires_context` through `Obscura.Recognizer.PatternDefinition`. Such results are dropped unless context enhancement records `metadata.context_matched == true`.
 
 Model-backed recognizers can use the same gate. In the explicit

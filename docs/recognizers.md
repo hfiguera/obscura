@@ -6,6 +6,7 @@ To add a detector, choose the simplest option that fits your data.
 - Match known values with a [deny list](#deny-lists).
 - Exclude specific values with an [allow list](#allow-lists).
 - Find identifiers with a predictable format using [inline patterns](#inline-patterns).
+- Distinguish similar values by [requiring a label](#requiring-a-label).
 - Use a [custom module](#custom-modules) for more complex logic.
 
 ## Built-In Recognizers
@@ -454,6 +455,58 @@ Obscura.analyze("employee EMP-123456",
 ```
 
 Pattern definitions must use compiled regexes and explicit atom entities. Do not create atoms from external user data.
+
+## Requiring a label
+
+A six-digit employee ID can look exactly like an order number. If your
+application labels employee IDs in free text, require the label next to
+the value. A nearby word can otherwise apply to both numbers.
+
+```elixir
+employee =
+  Obscura.Recognizer.PatternDefinition.new!(
+    name: :staff,
+    entity: :employee_id,
+    patterns: [%{name: :numeric, regex: ~r/\b[0-9]{6}\b/u, score: 0.85}],
+    context: ["employee ID", "employee_id", "employee number", "staff ID"],
+    context_policy: [require_label: true, max_gap: 16]
+  )
+
+{:ok, result} =
+  Obscura.redact("Employee ID: 483921, order: 672184",
+    recognizers: [employee],
+    entities: [:employee_id],
+    operators: %{employee_id: %{type: :replace, value: "[EMPLOYEE_ID]"}}
+  )
+
+"Employee ID: [EMPLOYEE_ID], order: 672184" = result.text
+```
+
+This example requests only employee IDs. Include other entities you want
+to protect in the same call. The policy applies to every pattern in this
+definition, across all four stable profiles.
+
+- Each alias in `:context` is a literal, case-insensitive label. Include
+  punctuation and spelling variants explicitly. A letter, digit, combining
+  mark, underscore or hyphen immediately before the label blocks the match.
+- The label must precede the value on the same line. Separate them with
+  spaces or tabs, a single `:`, `=` or `#` with optional surrounding spaces
+  or tabs, or the word `is` surrounded by spaces or tabs. The entire
+  separator must fit in `:max_gap` bytes (a positive integer, default 16).
+- Only the value goes to validation callbacks and replacement operators.
+  The label stays visible. With `explain: true`, inspect
+  `result.explanation.metadata.context_label` on an analyzer result for
+  the configured alias. Ordinary score thresholds and allow lists still apply.
+
+Choose specific labels. A generic alias like `ID` can also match the end of
+`Order ID`. Unlabeled values and values on the next line stay visible to
+this rule. Use a separate definition for an unambiguous reserved format.
+For structured records, prefer a [field policy](structured-redaction.md#field-policies)
+when the key identifies the value.
+
+Omitting `:context_policy` keeps the existing
+[nearby-word behavior](context-enhancement.md#context-requirements).
+Request-level context words can affect scoring but cannot supply a missing label.
 
 ## Custom rules with stable profiles
 

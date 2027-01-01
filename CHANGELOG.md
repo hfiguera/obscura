@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Custom patterns can [require a preceding label](docs/recognizers.md#requiring-a-label)
+  on the same line. This lets an application hide a labeled employee ID
+  while keeping an adjacent order number visible. Existing rules are unchanged.
+
 ## 0.5.3
 
 - Run [custom recognizers](docs/recognizers.md#custom-rules-with-stable-profiles)

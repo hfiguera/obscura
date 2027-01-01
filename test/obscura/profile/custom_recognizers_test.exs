@@ -101,6 +101,29 @@ defmodule Obscura.Profile.CustomRecognizersTest do
         end
       end
 
+      test "requires an adjacent label alongside built-ins in direct and prepared profiles" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [%{name: :number, regex: ~r/\b[0-9]{6}\b/u, score: 0.9}],
+            context: ["employee id"],
+            context_policy: [require_label: true]
+          )
+
+        text = "Employee ID: 483921, order: 672184, me@example.org"
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:employee_id, :email], recognizers: [employee]]
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Employee ID: [REDACTED], order: 672184, [EMAIL]"
+          assert Enum.map(result.items, & &1.entity) == [:employee_id, :email]
+
+          assert {:ok, [[%{entity: :employee_id}, %{entity: :email}], []]} =
+                   Obscura.analyze_many([text, "Order: 483921"], options)
+        end
+      end
+
       test "extends a supported type in single and batch analysis" do
         extension = pattern(:internal_extension, :phone, ~r/\bext\. [0-9]{4}\b/)
         text = "Zoë: ext. 4321"
