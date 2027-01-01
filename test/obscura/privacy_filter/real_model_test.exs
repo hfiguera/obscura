@@ -5,13 +5,17 @@ defmodule Obscura.PrivacyFilter.RealModelTest do
   alias Obscura.Recognizer.PrivacyFilter.Native
   alias Obscura.Vault.Memory
 
-  @moduletag :experimental
-  @moduletag :privacy_filter
-  @moduletag timeout: 900_000
+  @reference "eval/privacy_filter/fixtures/python_original_runtime_reference.json"
+  @text "Ada Lovelace can be reached at ada@example.com or 415-555-0199."
+  @person {:person, "Ada Lovelace", 0, 12}
+  @contacts [@person, {:email, "ada@example.com", 31, 46}, {:phone, "415-555-0199", 50, 62}]
+  @redacted "[REDACTED] can be reached at [REDACTED] or [REDACTED]."
 
+  @tag :experimental
+  @tag :privacy_filter
+  @tag timeout: 900_000
   test "native privacy-filter checkpoint runs through analyze, redaction, and vault flow" do
     checkpoint = ModelSuites.checkpoint!(:privacy_filter, System.get_env())
-    text = "Ada Lovelace can be reached at ada@example.com or 415-555-0199."
 
     assert {:ok, serving} =
              Native.new(
@@ -23,33 +27,78 @@ defmodule Obscura.PrivacyFilter.RealModelTest do
                discard_overlapping_spans: true
              )
 
-    recognizers = [{Native, serving: serving}]
-    entities = Native.supported_entities()
+    assert_flow(serving, @contacts, @redacted)
+  end
 
-    assert {:ok, results} = Obscura.analyze(text, entities: entities, recognizers: recognizers)
-    assert [_result | _rest] = results
-    assert Enum.any?(results, &(&1.entity in [:person, :email, :phone]))
+  test "recorded model logits protect all three contacts and preserve surrounding text" do
+    assert_flow(replay!(@text), @contacts, @redacted)
+  end
 
-    assert {:ok, redacted} =
-             Obscura.redact(text,
-               entities: entities,
-               recognizers: recognizers,
-               operators: %{default: %{type: :replace, value: "[REDACTED]"}}
+  test "empty model predictions leave the email and phone untouched even in the vault flow" do
+    assert_flow(replay!(""), [], @text)
+  end
+
+  test "a person-only prediction cannot receive credit for built-in email or phone matches" do
+    assert_flow(
+      replay!("Ada Lovelace"),
+      [@person],
+      "[REDACTED] can be reached at ada@example.com or 415-555-0199."
+    )
+  end
+
+  defp assert_flow(serving, expected, expected_text) do
+    opts = [
+      built_ins: false,
+      recognizers: [{Native, serving: serving}],
+      entities: Native.supported_entities()
+    ]
+
+    assert {:ok, results} = Obscura.analyze(@text, opts)
+    assert Enum.map(results, &{&1.entity, &1.text, &1.byte_start, &1.byte_end}) == expected
+    assert Enum.all?(results, &(&1.recognizer == :privacy_filter_native))
+
+    replace = [operators: %{default: %{type: :replace, value: "[REDACTED]"}}] ++ opts
+    assert {:ok, %{text: ^expected_text}} = Obscura.redact(@text, replace)
+
+    vault = start_supervised!(Memory)
+    reversible = [operators: %{default: %{type: :pseudonymize}}, vault: vault] ++ opts
+    assert {:ok, pseudonymized} = Obscura.redact(@text, reversible)
+
+    assert Enum.map(pseudonymized.items, &{&1.entity, &1.source_byte_start, &1.source_byte_end}) ==
+             Enum.map(expected, fn {entity, _, first, last} -> {entity, first, last} end)
+
+    for {_, value, _, _} <- expected, do: refute(pseudonymized.text =~ value)
+    assert {:ok, @text} = Obscura.rehydrate(pseudonymized.text, vault: vault)
+  end
+
+  defp replay!(prefix) do
+    reference = @reference |> File.read!() |> Jason.decode!()
+    assert reference["text"] == @text
+    classes = reference["ner_class_names"]
+    assert ["O" | _] = classes
+    assert String.starts_with?(@text, prefix)
+    [rows] = reference["logits"]
+
+    # Replay the recorded logits through the prefix, then force background predictions.
+    cutoff = String.length(prefix)
+    outside = [10.0 | List.duplicate(-10.0, length(classes) - 1)]
+
+    scores =
+      Enum.zip_with(rows, reference["char_ends"], fn row, last ->
+        if last <= cutoff, do: row, else: outside
+      end)
+
+    assert {:ok, serving} =
+             Native.new(
+               config: %{encoding: reference["encoding"], ner_class_names: classes},
+               decoder: :viterbi,
+               n_ctx: reference["n_ctx"],
+               model_fun: fn token_ids, _mask ->
+                 assert Nx.to_flat_list(token_ids) == reference["token_ids"]
+                 Nx.tensor([scores])
+               end
              )
 
-    assert redacted.text != text
-
-    assert {:ok, vault} = Memory.start_link()
-
-    assert {:ok, pseudonymized} =
-             Obscura.redact(text,
-               entities: entities,
-               recognizers: recognizers,
-               operators: %{default: %{type: :pseudonymize}},
-               vault: vault
-             )
-
-    assert pseudonymized.text != text
-    assert {:ok, ^text} = Obscura.rehydrate(pseudonymized.text, vault: vault)
+    serving
   end
 end
