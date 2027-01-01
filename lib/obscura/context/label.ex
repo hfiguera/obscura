@@ -10,7 +10,7 @@ defmodule Obscura.Context.Label do
 
   # A label must end at a separator. Never skip another word, field or line.
   @boundary ~S"(?<![\w\p{M}-])"
-  @gap ~S"(([ \t]*+[:=#])[ \t]*+|[ \t]++is[ \t]++|[ \t]++)"
+  @gap ~S"(([ \t]++)(?:[:=#][ \t]*+|is[ \t]++)|[:=#][ \t]*+|[ \t]++)"
 
   def new!(labels, opts) do
     Options.validate!(opts, [:require_label, :max_gap])
@@ -52,22 +52,29 @@ defmodule Obscura.Context.Label do
   def index(%__MODULE__{} = policy, text) do
     positions =
       for {label, regex} <- policy.matchers,
-          [_, gap | punctuation] <- Regex.scan(regex, text, return: :index),
-          offsets = offsets(gap, punctuation, policy.max_gap),
+          [_, gap | whitespace] <- Regex.scan(regex, text, return: :index),
+          offsets = offsets(gap, whitespace, policy.max_gap),
           offsets != [],
           reduce: %{} do
-        acc -> Map.put_new(acc, hd(offsets), {offsets, label})
+        acc ->
+          # Aliases like "Employee ID is" and "Employee ID" can share the
+          # first offset while only the shorter one allows a retry at IS.
+          candidates = Enum.map(offsets, &{&1, label})
+
+          Map.update(acc, hd(offsets), candidates, fn previous ->
+            Enum.uniq_by(previous ++ candidates, &elem(&1, 0))
+          end)
       end
 
     positions |> Enum.sort() |> Enum.map(&elem(&1, 1))
   end
 
-  # In "Ticket #123", "#" can be the separator or part of the value.
-  # Prefer the complete separator, then try just the preceding whitespace.
-  defp offsets({start, size}, punctuation, limit) do
+  # Prefer the full separator. In "Ticket #123" and "Employee ID IS 483921",
+  # the punctuation or verb can instead be the start of the value.
+  defp offsets({start, size}, whitespace, limit) do
     sizes =
-      case punctuation do
-        [{_, n}] when n > 1 -> [size, n - 1]
+      case whitespace do
+        [{^start, n}] -> [size, n]
         _ -> [size]
       end
 
@@ -75,8 +82,10 @@ defmodule Obscura.Context.Label do
   end
 
   def scan(positions, match_at) do
-    for {offsets, label} <- positions,
-        match = Enum.find_value(offsets, match_at),
-        do: {match, label}
+    try_offset = fn {offset, label} ->
+      if match = match_at.(offset), do: {match, label}
+    end
+
+    for candidates <- positions, result = Enum.find_value(candidates, try_offset), do: result
   end
 end

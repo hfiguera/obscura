@@ -139,7 +139,11 @@ defmodule Obscura.Profile.CustomRecognizersTest do
               {"Employee ID ", "483921"},
               {"Employee ID: ", "483921"},
               {"Employee ID ", "HR-483921"},
-              {"Employee ID ", "HR 483921"}
+              {"Employee ID ", "HR 483921"},
+              {"Employee ID is ", "483921"},
+              {"Employee ID IS ", "483921"},
+              {"Employee ID is ", "HR 483921"},
+              {"Employee ID is ", "IS 483921"}
             ] do
           prefix = "Zoë — " <> label
           text = prefix <> value <> ", order: 672184"
@@ -151,6 +155,48 @@ defmodule Obscura.Profile.CustomRecognizersTest do
           assert {:ok, [[^hit], []]} = Obscura.analyze_many([text, "Order: 483921"], options)
           assert {:ok, result} = Obscura.redact(text, options)
           assert result.text == prefix <> "[REDACTED], order: 672184"
+        end
+      end
+
+      test "IS can be a required department prefix or the verb before a department" do
+        for opts <- configurations(unquote(profile)), capture <- ["id", 1] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [
+                %{
+                  name: :department,
+                  regex: ~r/\b[A-Z]{2} (?<id>[0-9]{6})\b/u,
+                  capture: capture,
+                  score: 0.95
+                }
+              ],
+              context: ["Employee ID"],
+              context_policy: [require_label: true]
+            )
+
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          prefix = "Zoë — Employee ID IS "
+          text = prefix <> "483921, order: 672184"
+          assert {:ok, [hit]} = Obscura.analyze(text, options)
+          assert hit.text == "483921"
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix) + 6
+          assert {:ok, %{text: redacted}} = Obscura.redact(text, options)
+          assert redacted == prefix <> "[REDACTED], order: 672184"
+
+          verb = "Employee ID is IS 123456, Employee ID IS HR 654321"
+
+          assert {:ok, [[^hit], [first, second], []]} =
+                   Obscura.analyze_many(
+                     [text, verb, "Employee ID is missing, order: IS 483921"],
+                     options
+                   )
+
+          assert [first.text, second.text] == ["123456", "654321"]
+          assert {:ok, result} = Obscura.redact(verb, options)
+          assert result.text == "Employee ID is IS [REDACTED], Employee ID IS HR [REDACTED]"
         end
       end
 

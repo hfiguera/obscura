@@ -170,6 +170,34 @@ defmodule Obscura.Context.LabelTest do
     end
   end
 
+  test "the IS prefix retry respects the whitespace limit and never crosses a line" do
+    pattern = %{name: :department, regex: ~r/\b[A-Z]{2} [0-9]{6}\b/, score: 0.9}
+    opts = options(rule(patterns: [pattern], context_policy: [require_label: true, max_gap: 1]))
+
+    assert {:ok, [%{text: "IS 483921"}]} = Obscura.analyze("Employee ID\tIS 483921", opts)
+
+    assert {:ok, %{text: "Employee ID [REDACTED]"}} =
+             Obscura.redact("Employee ID IS 483921", opts)
+
+    for gap <- ["  ", "\t ", "\n", "\r\n", " is "] do
+      assert {:ok, []} = Obscura.analyze("Employee ID" <> gap <> "IS 483921", opts)
+    end
+  end
+
+  test "a longer label ending in is does not hide a shorter label's department prefix" do
+    pattern = %{name: :department, regex: ~r/\b[A-Z]{2} [0-9]{6}\b/, score: 0.9}
+    aliases = ["Employee ID is", "Employee ID"]
+    opts = options(rule(context: aliases, patterns: [pattern]))
+
+    assert {:ok, [prefix, verb]} =
+             Obscura.analyze("Employee ID IS 483921, Employee ID is HR 123456", opts)
+
+    assert prefix.text == "IS 483921"
+    assert prefix.metadata.context_label == "Employee ID"
+    assert verb.text == "HR 123456"
+    assert verb.metadata.context_label == "Employee ID is"
+  end
+
   test "overlapping aliases validate each value once in document order" do
     owner = self()
 

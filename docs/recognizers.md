@@ -552,9 +552,11 @@ definition, across all four stable profiles.
   department prefix can match `HR 483921` in `Employee ID HR 483921`
   without consuming `ID` in `Employee ID 483921`. Regex anchors and
   lookbehind still refer to the original document.
-- In `Ticket #483921`, Obscura first tries the value after `#`. If the
-  pattern requires the leading `#`, it can match after the space instead.
-  Each possible separator must fit within `:max_gap`.
+- Obscura tries the complete separator first. In `Employee ID is HR 483921`,
+  the value starts at `HR`. If the pattern requires a department prefix,
+  `Employee ID IS 483921` can instead match `IS 483921` after the space.
+  The same retry lets `Ticket #483921` match a value that requires the
+  leading `#`. Each possible separator must fit within `:max_gap`.
 - Only the value (or the selected capture within it) goes to validation
   callbacks and replacement operators.
   The label stays visible. With `explain: true`, inspect
