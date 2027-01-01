@@ -124,6 +124,56 @@ defmodule Obscura.Profile.CustomRecognizersTest do
         end
       end
 
+      test "starts each labeled pattern at the value even when it could consume the label" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [%{name: :number, regex: ~r/\b(?:[A-Z]{2}[ -])?[0-9]{6}\b/u, score: 0.9}],
+            context: ["employee ID"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)),
+            {label, value} <- [
+              {"Employee ID ", "483921"},
+              {"Employee ID: ", "483921"},
+              {"Employee ID ", "HR-483921"},
+              {"Employee ID ", "HR 483921"}
+            ] do
+          prefix = "Zoë — " <> label
+          text = prefix <> value <> ", order: 672184"
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          assert {:ok, [hit]} = Obscura.analyze(text, options)
+          assert hit.text == value
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix <> value)
+          assert {:ok, [[^hit], []]} = Obscura.analyze_many([text, "Order: 483921"], options)
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == prefix <> "[REDACTED], order: 672184"
+        end
+      end
+
+      test "an identifier can start with a separator character after a space" do
+        ticket =
+          PatternDefinition.new!(
+            name: :ticket,
+            entity: :ticket,
+            patterns: [%{name: :ticket, regex: ~r/#[0-9]{6}\b/u, score: 0.9}],
+            context: ["ticket"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:ticket], recognizers: [ticket]]
+          text = "Ticket #483921, order #672184"
+          assert {:ok, [[hit], []]} = Obscura.analyze_many([text, "Order #483921"], options)
+          assert hit.text == "#483921"
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Ticket [REDACTED], order #672184"
+        end
+      end
+
       test "extends a supported type in single and batch analysis" do
         extension = pattern(:internal_extension, :phone, ~r/\bext\. [0-9]{4}\b/)
         text = "Zoë: ext. 4321"

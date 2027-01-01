@@ -493,6 +493,14 @@ definition, across all four stable profiles.
   spaces or tabs, a single `:`, `=` or `#` with optional surrounding spaces
   or tabs, or the word `is` surrounded by spaces or tabs. The entire
   separator must fit in `:max_gap` bytes (a positive integer, default 16).
+- Obscura starts the value regex at the end of the separator, even when
+  the regex could also match part of the label. For example, an optional
+  department prefix can match `HR 483921` in `Employee ID HR 483921`
+  without consuming `ID` in `Employee ID 483921`. Regex anchors and
+  lookbehind still refer to the original document.
+- In `Ticket #483921`, Obscura first tries the value after `#`. If the
+  pattern requires the leading `#`, it can match after the space instead.
+  Each possible separator must fit within `:max_gap`.
 - Only the value goes to validation callbacks and replacement operators.
   The label stays visible. With `explain: true`, inspect
   `result.explanation.metadata.context_label` on an analyzer result for

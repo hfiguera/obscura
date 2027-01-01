@@ -79,8 +79,15 @@ defmodule Obscura.Recognizer.PatternDefinition do
     case validate_definition(definition) do
       :ok ->
         case Keyword.fetch(opts, :context_policy) do
-          :error -> definition
-          {:ok, policy} -> %{definition | context_policy: Label.new!(definition.context, policy)}
+          :error ->
+            definition
+
+          {:ok, policy} ->
+            %{
+              definition
+              | context_policy: Label.new!(definition.context, policy),
+                patterns: Enum.map(definition.patterns, &Label.anchor/1)
+            }
         end
 
       {:error, reason} ->
@@ -161,13 +168,19 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   defp valid_pattern?(_pattern), do: false
 
+  defp matches(regex, text, nil) do
+    for [match] <- Regex.scan(regex, text, return: :index, capture: :first), do: {match, nil}
+  end
+
+  defp matches(regex, text, labels), do: Label.scan(regex, text, labels)
+
   defp scan_pattern(definition, pattern, text, opts, labels) do
     pattern.regex
-    |> Regex.scan(text, return: :index)
-    |> Enum.reduce_while({:ok, []}, fn [{start, match_length} | _captures], {:ok, acc} ->
+    |> matches(text, labels)
+    |> Enum.reduce_while({:ok, []}, fn {{start, match_length}, label}, {:ok, acc} ->
       value = binary_part(text, start, match_length)
 
-      case validate_match(definition, pattern, value, labels, start) do
+      case validate_match(definition, pattern, value, label) do
         {:ok, score, validation, metadata} ->
           result =
             result(%{
@@ -198,17 +211,13 @@ defmodule Obscura.Recognizer.PatternDefinition do
     end
   end
 
-  defp validate_match(definition, pattern, value, nil, _start),
+  defp validate_match(definition, pattern, value, nil),
     do: validation_result(definition, pattern, value)
 
-  defp validate_match(definition, pattern, value, labels, start) do
-    with {:ok, label} <- Map.fetch(labels, start),
-         {:ok, score, validation, metadata} <- validation_result(definition, pattern, value) do
+  defp validate_match(definition, pattern, value, label) do
+    with {:ok, score, validation, metadata} <- validation_result(definition, pattern, value) do
       evidence = %{context_label: label, context_matched: true, context_words: [label]}
       {:ok, score, validation, Map.merge(metadata, evidence)}
-    else
-      :error -> :drop
-      other -> other
     end
   end
 
