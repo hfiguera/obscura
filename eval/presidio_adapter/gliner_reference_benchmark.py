@@ -24,7 +24,6 @@ from real_presidio_benchmark import (
     git_sha,
     latency_summary,
     load_dataset,
-    sanitize_examples,
     scope,
     score_results,
     select_samples,
