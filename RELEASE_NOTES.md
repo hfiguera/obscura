@@ -1,3 +1,25 @@
+# Obscura 0.5.2
+
+Fast and Efficient now recognize more postal layouts and explicit fields
+such as city, destination and postcode. Efficient can also use an existing
+location match to redact adjacent address fragments. This can protect more
+of an address, but can also hide extra text or change the winning match
+when entities overlap. Postal patterns do not verify deliverability.
+
+## Updating from 0.5.1
+
+Run `mix deps.update obscura` if your constraint permits 0.5.2. The default
+remains Fast. The public API, minimum Elixir version and model assets are
+unchanged. Check stored offsets, allow lists and custom operators against
+representative addresses. Efficient keeps the original model span for
+callbacks even when irreversible redaction covers additional bytes.
+
+`Obscura.analyze_many/2` can copy slices of larger binaries before batch
+processing. This can reduce garbage collection pressure when parsing large
+payloads. Copies can temporarily increase memory usage while the original
+payload remains live. Callers looping over `Obscura.redact/2` still control
+the lifetime of their input buffers.
+
 # Obscura 0.5.1
 
 Fast and Efficient recognize more international email addresses, labeled

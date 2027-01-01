@@ -108,6 +108,15 @@ repetition, environment, and artifact evidence is in
 
 ## Release evaluation
 
+The [0.5.2 release comparison](../eval/release_governance/README.md#obscura-052-release-review)
+replays all 7,648 documents with 14 supported entities. Against 0.5.1,
+Fast fully protected 74 additional annotations and Efficient protected
+54 more. Location F1 increased, while pooled supported-entity F1 fell by
+0.04 and 0.06 percentage points respectively. The review reports worker
+latency separately for single-document redaction and batch analysis.
+These previously studied inputs measure regression risk. They cannot
+establish performance on unseen data.
+
 The [0.5.1 release comparison](../eval/release_governance/README.md#obscura-051-release-review)
 adds the full 5,000-document Gretel held-out selection to the three datasets
 used for 0.5.0. Fast and Efficient each gained 311 exact matches on Gretel.

@@ -1,3 +1,157 @@
+# Obscura 0.5.2 release review
+
+**Eligible for release with two advisories.** The tested archive passed
+the [release gate](../../docs/release-governance.md#verification).
+Location F1 and coverage improved, with a small loss in overall precision.
+Batch analysis took 8–11% less time per document on inputs borrowed from
+large JSON buffers. Pooled single-document redaction stayed within 1.4%
+of the previous version.
+
+We compared v0.5.1 (`15c957f`) with the package snapshot `a11058d`. Both
+builds used the same selections, locked dependencies, offline assets and
+deterministic phone parser. The [patch notes](../../RELEASE_NOTES.md#updating-from-051)
+describe the changes to postal detection and input handling.
+
+## Exact detection and coverage
+
+The tables show 0.5.1 → 0.5.2. A single number means the values matched.
+All 14 supported types were enabled together. Exact hits require a matching
+type and both UTF-8 byte offsets under default conflict resolution. Micro F1
+uses 20,417 supported annotations and all predictions. Location F1 uses
+the location subset of the same run. Coverage counts all 21,972 annotations,
+including unsupported types, and uses actual replacement ranges.
+
+| Dataset | Documents | Fast F1 | Fast location F1 | Efficient F1 | Efficient location F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Generated Large | 648 | 68.68% → 69.04% | 69.47% → 70.17% | 72.53% → 72.72% | 71.32% → 71.39% |
+| Synth v2 | 1,500 | 63.94% → 63.93% | 53.79% → 53.92% | 67.94% → 67.95% | 60.69% → 60.86% |
+| Nemotron | 500 | 54.48% → 55.76% | 0.49% → 16.33% | 62.75% → 62.99% | 70.11% → 71.13% |
+| Gretel | 5,000 | 69.66% → 69.32% | 0.11% → 1.35% | 71.11% → 70.95% | 15.09% → 15.45% |
+| Pooled | 7,648 | 67.01% → 66.97% | 21.98% → 24.08% | 69.84% → 69.78% | 37.77% → 38.09% |
+
+| Profile | Precision | Recall | Exact | Fully covered | Covered bytes | Outside bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fast | 82.02% → 81.26% | 56.64% → 56.96% | 11,565 → 11,629 | 11,876 → 11,950 | 172,486 → 174,448 | 17,055 → 17,367 |
+| Efficient | 68.47% → 68.23% | 71.27% → 71.41% | 14,551 → 14,579 | 15,746 → 15,800 | 241,506 → 242,378 | 30,155 → 30,357 |
+
+| Dataset | Fast extra full labels | Fast extra protected bytes | Fast extra outside | Efficient extra full labels | Efficient extra protected bytes | Efficient extra outside |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Generated Large | 10 | 115 | 0 | 8 | 73 | 2 |
+| Synth v2 | 4 | 154 | 0 | 8 | 133 | 0 |
+| Nemotron | 40 | 382 | 0 | 18 | 84 | 47 |
+| Gretel | 20 | 1,311 | 312 | 20 | 582 | 153 |
+| Pooled | 74 | 1,962 | 312 | 54 | 872 | 202 |
+
+Neither profile lost an exact hit or exposed a previously covered
+annotated byte. Fast added 137 locations and 74 street addresses. Of those
+211 predictions, 64 were exact, 113 otherwise overlapped annotations and
+34 fell outside labels. Efficient added 42 locations and 74 street addresses
+and dropped one inexact location. Its additions included 28 exact hits,
+74 other overlaps and 14 without overlap. Extra bytes outside labels
+affected 23 Fast and 41 Efficient documents.
+
+Nemotron showed the largest location F1 gain for Fast. On Gretel many
+extra address fragments failed to match exact boundaries. Both profiles
+therefore lost a little pooled precision and F1 despite higher recall and
+coverage. Unlabeled text can contain sensitive values. The extra bytes
+measure potential over-redaction. These selections were studied during
+development and give no independent estimate of accuracy on new inputs.
+
+Balanced and Accurate retained their predictions and replacement ranges
+on all four datasets. Default requests matched Fast in both versions,
+including all 320 name controls. Fast and Efficient each matched all 12
+positive postal controls and added no hits on the 12 negative controls.
+
+## Worker latency on all 7,648 documents
+
+Each value is the median of the round means in microseconds per document.
+Positive changes mean slower calls. A cold worker handles its first request.
+A reused worker handles 60 warm-up documents or two batches first.
+Process creation, message delivery and model loading are outside the timer.
+The same borrowed input slices reach each library. Callers did no explicit
+detachment. Timings describe this host and input layout.
+
+### Single-document redaction
+
+Six alternating paired rounds of `Obscura.redact/2`.
+
+| Dataset | Fast cold | Fast warm | Efficient cold | Efficient warm |
+| --- | ---: | ---: | ---: | ---: |
+| Generated Large | 87.8 → 87.2 (-0.6%) | 85.5 → 85.4 (-0.1%) | 339.4 → 338.7 (-0.2%) | 335.0 → 332.7 (-0.7%) |
+| Synth v2 | 74.8 → 79.5 (+6.2%) | 73.2 → 73.1 (0.0%) | 324.6 → 323.1 (-0.4%) | 321.4 → 321.7 (+0.1%) |
+| Nemotron | 358.4 → 369.3 (+3.0%) | 352.5 → 363.0 (+3.0%) | 1650.3 → 1619.4 (-1.9%) | 1627.8 → 1608.5 (-1.2%) |
+| Gretel | 158.9 → 155.6 (-2.1%) | 157.3 → 158.7 (+0.9%) | 627.7 → 623.3 (-0.7%) | 615.0 → 621.2 (+1.0%) |
+| Pooled | 150.4 → 149.2 (-0.8%) | 148.2 → 150.1 (+1.3%) | 609.8 → 605.6 (-0.7%) | 602.9 → 604.2 (+0.2%) |
+
+The largest single-document increase was Fast on Synth v2 with fresh
+workers (+6.2%). Fast also took 3.0% longer on Nemotron in both modes.
+Efficient stayed within 2% on each selection.
+
+### Batch analysis
+
+Four alternating paired rounds of `Obscura.analyze_many/2`, up to 32 documents per call.
+
+| Dataset | Fast cold | Fast warm | Efficient cold | Efficient warm |
+| --- | ---: | ---: | ---: | ---: |
+| Generated Large | 79.3 → 72.8 (-8.3%) | 78.7 → 71.6 (-9.0%) | 345.8 → 303.2 (-12.3%) | 344.2 → 301.6 (-12.4%) |
+| Synth v2 | 65.3 → 59.9 (-8.3%) | 64.9 → 59.5 (-8.3%) | 330.8 → 291.6 (-11.9%) | 329.3 → 287.2 (-12.8%) |
+| Nemotron | 346.0 → 324.6 (-6.2%) | 346.2 → 322.7 (-6.8%) | 1714.4 → 1565.4 (-8.7%) | 1782.6 → 1555.2 (-12.8%) |
+| Gretel | 149.7 → 135.5 (-9.5%) | 147.5 → 135.0 (-8.4%) | 649.7 → 572.7 (-11.8%) | 642.0 → 577.1 (-10.1%) |
+| Pooled | 139.9 → 127.9 (-8.6%) | 138.4 → 127.2 (-8.1%) | 631.0 → 560.9 (-11.1%) | 632.8 → 561.2 (-11.3%) |
+
+All four datasets improved in both modes. The batch API can release a
+large backing buffer by copying small borrowed slices. Independently
+allocated strings may see less benefit.
+
+Separate verification replays matched cold and warm outputs within each
+build and reproduced the [reviewed postal hashes](../postal_location/detach/results.json).
+The [worker results](rc052/worker-results.json) retain round means and
+per-call p50 and p95. Batch percentiles describe whole calls.
+
+## Standard release latency check
+
+The established 192-document warm redaction panel uses one caller, six
+schedulers and two opposite-order pairs. Times are median p95 in
+milliseconds. The [release results](rc052/results.json) include p50 and
+the four independent 64-document latency samples.
+
+| Profile | 0.5.1 | 0.5.2 | Change | Repeat change |
+| --- | ---: | ---: | ---: | ---: |
+| Fast | 0.4725 | 0.4845 | +2.54% | — |
+| Efficient | 2.0740 | 1.8715 | -9.76% | — |
+| Balanced | 18.3375 | 18.3305 | -0.04% | — |
+| Accurate | 46.9110 | 38.8140 | -17.26% | — |
+
+No profile crossed the 10% increase threshold for a repeat. The Efficient
+and Accurate baselines varied substantially between orders. For example,
+Accurate p95 ranged from 39.27 to 54.55 ms on 0.5.1. These two pairs
+cannot establish a repeatable speedup.
+
+## Release checks
+
+- All four profiles passed 779 operator cases and 352 privacy holdouts
+  each. All 108 supplied cases passed. Fast passed 24,576 differential
+  cases and 11,008 callback isolation checks.
+- Both versions produced identical Efficient callback traces across the
+  four reader workflows. Of 688 synthetic cases, 117 differed from Fast's
+  expected strings and 104 contained extra values. Those values matched
+  Efficient spans of the configured type. For example, a model location
+  can include a street, and a person can include a title. Applications
+  should treat custom readers as trusted recipients of the entire match.
+- The base suite passed 1,351 checks with 25 exclusions. The real spaCy
+  suite passed six checks. Compatibility and optional suites covered Elixir
+  1.17.3 through 1.20.5 across OTP 27–29. A 40 ms inactivity test timed out
+  during concurrent validation and passed six isolated attempts and the
+  unchanged full rerun.
+- Clean consumers on minimum and current Elixir installed the same Hex
+  archive. Both passed production compilation, CLI, offline Efficient,
+  doctests and optional hybrid phone checks. The unpacked package passed
+  on minimum Elixir. Strict option errors and eight valid migration outputs
+  matched 0.5.1.
+
+See the [protocol](rc052/PROTOCOL.md), [reproduction steps](rc052/REPRODUCE.md),
+[verification](rc052/verification.json) and [decision](v0.5.2.json).
+
 # Obscura 0.5.1 release review
 
 **Eligible for release with two advisories.** The archive passed the

@@ -28,6 +28,13 @@ changelog, migration instructions, replacement contract tests and regression
 evidence. Record the decision in the release review. Missing migration
 guidance or an unintended break still blocks publication.
 
+For 0.5.2 the [paired replay](../eval/release_governance/rc052/REPRODUCE.md)
+checks all four selections against v0.5.1. Fast and Efficient must reproduce
+the reviewed postal changes, including output hashes on fresh and reused
+workers. Balanced and Accurate must retain their previous results. The
+[patch notes](../RELEASE_NOTES.md#updating-from-051) describe match boundaries
+and batch input ownership.
+
 For 0.5.1 the [paired replay](../eval/release_governance/rc051/REPRODUCE.md)
 checks strict option handling, omitted-profile parity with Fast, the three
 prior selections and the full Gretel held-out split. Review changed match
@@ -67,11 +74,11 @@ the release against the exact archive installed in the consumer projects.
 ```sh
 python3 -B -m unittest discover -s eval/release_governance
 python3 -B eval/release_governance/review.py
-python3 -B eval/release_governance/review.py --gate --package obscura-0.5.1.tar
+python3 -B eval/release_governance/review.py --gate --package obscura-0.5.2.tar
 ```
 
 Check the candidate revision and the recorded results against the test
-reports. The verifier checks the [0.5.1 release record](../eval/release_governance/v0.5.1.json),
+reports. The verifier checks the [0.5.2 release record](../eval/release_governance/v0.5.2.json),
 its pinned comparison and test evidence, and the archive SHA-256. It does
 not rerun tests or publish the package. If the package changes, test the
 new archive and update the revision and checksum. The [release review](../eval/release_governance/README.md)
@@ -87,6 +94,7 @@ tested tarball before publishing.
 | 1 | A blocker remains or the package argument is missing |
 | 2 | Invalid evidence, unreadable file or checksum mismatch |
 
+For 0.5.1 use `--record eval/release_governance/v0.5.1.json` with the 0.5.1 archive.
 For 0.5.0 use `--record eval/release_governance/v0.5.0.json` with the 0.5.0 archive.
 For 0.4.0 use `--record eval/release_governance/v0.4.0.json` and the
 corresponding archive for its gate. For 0.3.0 pass

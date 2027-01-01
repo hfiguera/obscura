@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from review import CURRENT, HERE, check_05x, check_patch, review
+from review import PREVIOUS_PATCH, HERE, check_05x, check_patch, review
 
 
 class Release051Test(unittest.TestCase):
@@ -11,12 +11,12 @@ class Release051Test(unittest.TestCase):
         self.checks = json.loads((HERE / "rc051/verification.json").read_bytes())
 
     def test_candidate_and_package_pin(self):
-        report = review()
+        report = review(PREVIOUS_PATCH)
         self.assertEqual(report["release"], "v0.5.1")
         self.assertEqual(report["status"], "eligible")
         self.assertFalse(report["package_verified"])
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            review(package=CURRENT)
+            review(PREVIOUS_PATCH, package=PREVIOUS_PATCH)
 
     def test_loss_on_one_split_blocks_even_if_totals_improve(self):
         self.fast["datasets"]["gretel"]["lost_bytes"] = 1
