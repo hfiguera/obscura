@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from review import CURRENT, HERE, check_05x, review
+from review import PREVIOUS_CUSTOM, HERE, check_05x, review
 
 
 class Release053Test(unittest.TestCase):
@@ -17,12 +17,12 @@ class Release053Test(unittest.TestCase):
         check_05x(self.results, self.checks, blockers, signals, patch=True, custom=True)
         return blockers
 
-    def test_current_candidate(self):
-        result = review()
+    def test_custom_candidate(self):
+        result = review(PREVIOUS_CUSTOM)
         self.assertEqual(result["release"], "v0.5.3")
         self.assertFalse(result["package_verified"])
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            review(package=CURRENT)
+            review(PREVIOUS_CUSTOM, package=PREVIOUS_CUSTOM)
 
     def test_split_drift_blocks_even_if_aggregate_counts_match(self):
         self.results["profiles"]["efficient"]["datasets"]["gretel"]["changed_documents"] += 1

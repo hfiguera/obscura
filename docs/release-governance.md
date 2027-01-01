@@ -106,6 +106,7 @@ tested tarball before publishing.
 | 1 | A blocker remains or the package argument is missing |
 | 2 | Invalid evidence, unreadable file or checksum mismatch |
 
+For 0.5.3 use `--record eval/release_governance/v0.5.3.json` with the 0.5.3 archive.
 For 0.5.2 use `--record eval/release_governance/v0.5.2.json` with the 0.5.2 archive.
 For 0.5.1 use `--record eval/release_governance/v0.5.1.json` with the 0.5.1 archive.
 For 0.5.0 use `--record eval/release_governance/v0.5.0.json` with the 0.5.0 archive.

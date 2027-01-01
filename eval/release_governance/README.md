@@ -1,3 +1,62 @@
+# Obscura 0.5.4 release review
+
+The [package snapshot](rc054/verification.json) (`9ad6385`) reproduced
+v0.5.3 (`f48c731`) on 7,648 documents and 320 controls per profile.
+Fast, Efficient, Balanced and Accurate returned identical default entity
+types, UTF-8 byte offsets and replacement ranges across versions. Omitting
+the profile matched Fast. This replay measures changes on known inputs.
+It cannot establish detection quality on unseen data.
+
+## Custom rules and tokenization
+
+With the offline models, a rule requiring an employee ID label selected
+only the digits of the labeled ID. The prefix and the adjacent order
+number stayed visible. Named and numbered groups agreed on all four
+profiles. The vault stored just the digits and restored the original
+text. See the [upgrade notes](../../RELEASE_NOTES.md#updating-from-053)
+for existing pattern maps and optional groups.
+
+An additional [tokenizer check](rc054/tokens.exs) compared 176 inputs
+for each of seven encodings. Token IDs and character offsets matched
+0.5.3, and all 1,232 byte and text round trips succeeded.
+
+## Privacy and operators
+
+Each profile passed 779 operator cases and 352 privacy holdouts. The
+Fast differential found no regressions in 24,576 cases. All 11,008
+callback isolation checks and 108 supplied cases passed.
+
+The existing Efficient advisory remains. Of 688 synthetic cases, 117
+differed from Fast expectations, including 104 with additional values.
+Both Efficient builds produced identical traces. No callback received
+bytes outside the selected match, but a model match can include more
+text than a deterministic rule. Check model boundaries before giving
+custom operators access to sensitive values.
+
+## Installation and test environment
+
+The minimum and current consumers installed the same archive on Elixir
+1.17.3 and 1.20.5. Each passed production compilation, the CLI, seven
+doctests, three consumer tests and the regional phone checks. The base
+suite passed 1,462 checks and the offline integration suites passed 11.
+The compatibility and optional suites passed across Elixir 1.17–1.20.
+
+Some short timeout assertions failed locally while multiple suites and
+model replays shared the machine. The affected suites passed separately.
+Both failed 1.18 seeds (704362 and 813368) also passed in full once the
+model runs ended. No assertions or timeouts changed.
+
+See the [protocol](rc054/PROTOCOL.md), [replay steps](rc054/REPRODUCE.md),
+[aggregate results](rc054/results.json) and [release record](v0.5.4.json).
+
+## Latency
+
+On the 192-document panel the median of two p95 measurements changed
+by −1.20% for Fast, +0.77% for Efficient, −21.84% for Balanced and
+−2.38% for Accurate. No increase crossed the 10% repeat threshold.
+These results describe this machine and sample only. Two pairs do
+not establish a general speedup.
+
 # Obscura 0.5.3 release review
 
 **Eligible with one existing advisory.** The tested archive passed the
