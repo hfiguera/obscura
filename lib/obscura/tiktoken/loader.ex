@@ -64,21 +64,32 @@ defmodule Obscura.Tiktoken.Loader do
     end
   end
 
+  # Vendored vocabularies have exactly one ASCII space per row. Keep the
+  # original whitespace handling and diagnostics for every other input.
   defp parse_line(line) do
-    case String.split(line) do
-      [encoded_token, rank_text] ->
-        with {:ok, token} <- Base.decode64(encoded_token),
-             {rank, ""} <- Integer.parse(rank_text),
-             true <- rank >= 0 do
-          {:ok, token, rank}
-        else
-          :error -> {:error, :invalid_base64}
-          false -> {:error, :invalid_rank}
-          _ -> {:error, :invalid_rank}
-        end
+    with [encoded, rank] when encoded != "" <- :binary.split(line, " "),
+         {:ok, _, _} = entry <- parse_columns(encoded, rank) do
+      entry
+    else
+      _ -> parse_whitespace_line(line)
+    end
+  end
 
-      _other ->
-        {:error, :invalid_column_count}
+  defp parse_whitespace_line(line) do
+    case String.split(line) do
+      [encoded, rank] -> parse_columns(encoded, rank)
+      _other -> {:error, :invalid_column_count}
+    end
+  end
+
+  defp parse_columns(encoded, rank_text) do
+    with {:ok, token} <- Base.decode64(encoded),
+         {rank, ""} <- Integer.parse(rank_text),
+         true <- rank >= 0 do
+      {:ok, token, rank}
+    else
+      :error -> {:error, :invalid_base64}
+      _ -> {:error, :invalid_rank}
     end
   end
 end

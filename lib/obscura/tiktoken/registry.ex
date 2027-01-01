@@ -1,6 +1,7 @@
 defmodule Obscura.Tiktoken.Registry do
   @moduledoc false
 
+  alias Obscura.Tiktoken.Cache
   alias Obscura.Tiktoken.OpenAI
 
   @constructors %{
@@ -77,18 +78,9 @@ defmodule Obscura.Tiktoken.Registry do
 
   def get_encoding(name) when is_binary(name) do
     normalized = String.trim(name)
-    cache_key = {__MODULE__, normalized}
 
-    case :persistent_term.get(cache_key, :missing) do
-      :missing ->
-        with {:ok, {module, function}} <- fetch_constructor(normalized),
-             {:ok, encoding} <- apply(module, function, []) do
-          :persistent_term.put(cache_key, encoding)
-          {:ok, encoding}
-        end
-
-      encoding ->
-        {:ok, encoding}
+    with {:ok, {module, function}} <- fetch_constructor(normalized) do
+      Cache.fetch({__MODULE__, normalized}, fn -> apply(module, function, []) end)
     end
   end
 

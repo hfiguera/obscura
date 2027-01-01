@@ -36,6 +36,38 @@ defmodule Obscura.Tiktoken.LoaderTest do
              Loader.load_tiktoken_bpe(malformed_path)
   end
 
+  @tag :tmp_dir
+  test "mixed separators and line endings preserve byte tokens and ranks", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+    path = Path.join(dir, "mixed.tiktoken")
+    File.write!(path, "AA== 0\n/w==\t1\r\n  YQ==  2  \nYg==\u20033\nYWI= 4")
+
+    assert {:ok, %{<<0>> => 0, <<255>> => 1, "a" => 2, "b" => 3, "ab" => 4}} =
+             Loader.load_tiktoken_bpe(path)
+  end
+
+  @tag :tmp_dir
+  test "invalid rows keep their diagnostics and cannot introduce an empty token", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+    path = Path.join(dir, "invalid.tiktoken")
+
+    for {line, reason} <- [
+          {" 1", :invalid_column_count},
+          {"Yg== 1 extra", :invalid_column_count},
+          {"? 1", :invalid_base64},
+          {"Yg== -1", :invalid_rank},
+          {"Yg== 1suffix", :invalid_rank}
+        ] do
+      File.write!(path, "YQ== 0\n" <> line)
+      assert {:error, {:invalid_bpe_line, 2, ^reason}} = Loader.load_tiktoken_bpe(path)
+    end
+
+    File.write!(path, "YQ== 0\nYQ==\t1")
+    assert {:error, {:duplicate_bpe_token, 2}} = Loader.load_tiktoken_bpe(path)
+    File.write!(path, "YQ==\t0\nYg== 0")
+    assert {:error, {:duplicate_bpe_rank, 2, 0}} = Loader.load_tiktoken_bpe(path)
+  end
+
   defp fixture_path(name) do
     Path.join([System.tmp_dir!(), "obscura_tiktoken_loader_test", name])
   end
