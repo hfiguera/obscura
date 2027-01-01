@@ -1,3 +1,27 @@
+# Obscura 0.5.3
+
+Custom recognizers now run alongside the detectors in all four stable
+profiles. For example, you can hide an internal account number and keep
+Friday visible in one Efficient call. See the
+[account example](docs/recognizers.md#custom-rules-with-stable-profiles).
+
+## Updating from 0.5.2
+
+Run `mix deps.update obscura` if your constraint permits 0.5.3.
+The default profile, model assets and minimum Elixir version are unchanged.
+
+- In 0.5.2, Efficient and prepared Balanced and Accurate runtimes could
+  ignore a custom rule for an existing entity or reject a new entity.
+  Check that your rules match the intended values and that each new type
+  is in `:entities`. Invalid recognizers can now return an error.
+- With explicit Balanced or Accurate servings, custom rules no longer
+  displace model detectors. String profile names now require the same
+  servings as their atom equivalents. Check for additional matches.
+- If you set `built_ins: false`, automatic built-in rules now stay off
+  consistently. Remove that option or explicitly include `:default` in
+  `:recognizers` if you need them. Verify the final text and operator
+  inputs before upgrading.
+
 # Obscura 0.5.2
 
 Fast and Efficient now recognize more postal layouts and explicit fields

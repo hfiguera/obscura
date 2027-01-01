@@ -15,7 +15,8 @@ PREVIOUS = HERE / "v0.3.0-candidate.json"
 PREVIOUS_PAIRED = HERE / "v0.4.0.json"
 PREVIOUS_MINOR = HERE / "v0.5.0.json"
 PREVIOUS_PATCH = HERE / "v0.5.1.json"
-CURRENT = HERE / "v0.5.2.json"
+PREVIOUS_POSTAL = HERE / "v0.5.2.json"
+CURRENT = HERE / "v0.5.3.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
@@ -327,9 +328,11 @@ def check_patch(results, blockers, signals, postal=None):
                             "Invalid split latency")
 
 
-def check_05x(results, checks, blockers, signals, patch, postal=None):
+def check_05x(results, checks, blockers, signals, patch, postal=None, custom=False):
     """Compare each release against its own baseline and reviewed changes."""
     previous = "rc051" if postal is not None else ("rc050" if patch else "rc040")
+    if custom:
+        previous = "rc052"
     prior = json.loads((HERE / previous / "results.json").read_bytes())
     inputs = prior["inputs"].copy()
     if patch:
@@ -340,13 +343,22 @@ def check_05x(results, checks, blockers, signals, patch, postal=None):
     for name, row in results["profiles"].items():
         reference = prior["profiles"][name]
         require(row["before"] == reference["after"], "Baseline output mismatch")
+        if custom:
+            for dataset, sample in row["datasets"].items():
+                baseline = reference["datasets"][dataset]["after"]
+                require(sample["before"] == {k: v for k, v in baseline.items() if k != "location"},
+                        "Baseline split mismatch")
+                if changed(sample):
+                    blockers.add(f"{name}/output")
+            if changed(row["all"]):
+                blockers.add(f"{name}/output")
         flagged = f"{name}/latency" in signals
         require(("repeat" in row) == flagged, "Missing or unexpected latency repeat")
         timings = [row["timing"]]
         if flagged:
             latency_alert(row["repeat"])
             timings.append(row["repeat"])
-        if patch and postal is None and name == "accurate":
+        if patch and postal is None and not custom and name == "accurate":
             followup = latency_alert(row["sensitivity"])
             timings.append(row["sensitivity"])
             require(("confirm" in row) == followup, "Missing or unexpected Accurate follow-up")
@@ -378,7 +390,14 @@ def check_05x(results, checks, blockers, signals, patch, postal=None):
         blockers.add("privacy_controls")
     strict = ["unknown_option", "duplicate_option"]
     migration = {"0.5.0": strict, "valid_policy": "dropped", "matching_outputs": 8}
-    if postal is not None:
+    if custom:
+        migration = {"0.5.2": strict, "0.5.3": strict, "valid_policy": "dropped", "matching_outputs": 8}
+        if checks["custom_recognizers"] != {profile: "pass" for profile in PROFILES}:
+            blockers.add("custom_recognizers")
+        check_postal_controls(checks, blockers, signals)
+        if checks["postal_controls"]["before"] != checks["postal_controls"]["after"]:
+            blockers.add("postal_controls")
+    elif postal is not None:
         del migration["0.5.0"]
         migration.update({"0.5.1": strict, "0.5.2": strict})
     elif patch:
@@ -393,8 +412,12 @@ def check_05x(results, checks, blockers, signals, patch, postal=None):
             c["tests"] != 2 or c["doctests"] != 7 for c in checks["consumers"].values()):
         blockers.add("clean_consumer")
     passed = 1351 if postal is not None else (1333 if patch else 1301)
-    if (checks["ci_base"] != {"elixir": "1.20.5", "otp": "29.2.1", "passed": passed,
-                              "excluded": 25 if patch else 23, "spacy_passed": 6} or
+    expected_ci = {"elixir": "1.20.5", "otp": "29.2.1", "passed": passed,
+                   "excluded": 25 if patch else 23, "spacy_passed": 6}
+    if custom:
+        expected_ci.update(passed=1368, excluded=27, spacy_and_custom_passed=25)
+        del expected_ci["spacy_passed"]
+    if (checks["ci_base"] != expected_ci or
             checks["compatibility"] != ["1.17.3/27.3.4.15", "1.18.4/27.3.4.15", "1.19.5/28.5"] or
             checks["optional_checks"] != ["1.17.3", "1.18.4", "1.19.5", "1.20.5"]):
         blockers.add("test_suite")
@@ -407,8 +430,17 @@ def changed(row):
 
 def paired_release(record, package):
     """Verify paired comparisons without changing the previous release rules."""
-    patch = record["policy"] in (5, 6)
-    if record["policy"] == 6:
+    custom = record["policy"] == 7
+    patch = record["policy"] in (5, 6, 7)
+    if custom:
+        version, baseline = "v0.5.3", "2d0d661838c13af1de92a83a83e0f3367ef1df95"
+        folder = HERE / "rc053"
+        scripts = {"consumer.sh", "hybrid.exs", "recognizers.exs",
+                   "../rc052/readers.exs", "../rc052/results.json", "../rc051/migration.exs",
+                   "../rc051/time.sh", "../rc051/score.py", "../rc040/score.py",
+                   "../../person_names/compare.py", "../../person_names/run.exs",
+                   "../../postal_location/gates/controls.exs", "../../redaction_coverage/performance.exs"}
+    elif record["policy"] == 6:
         version, baseline = "v0.5.2", "15c957f100e2fecc301a6ce831875f6531f82e24"
         folder = HERE / "rc052"
         scripts = POSTAL_EVIDENCE
@@ -488,7 +520,7 @@ def paired_release(record, package):
             workers = json.loads((folder / "worker-results.json").read_bytes())
             check_workers(workers, postal)
             check_postal_controls(checks, blockers, signals)
-        check_05x(results, checks, blockers, signals, patch, postal)
+        check_05x(results, checks, blockers, signals, patch, postal, custom)
     report = classify(record, "hold" if blockers or signals else "pass", blockers, signals,
                       REQUIRED | {"clean_consumer", "privacy_controls", "migration_guidance"})
     report.update(package_verified=package is not None, baseline=record["baseline"])
@@ -497,7 +529,7 @@ def paired_release(record, package):
 
 def review(record_path=CURRENT, folder=AUDIT, package=None):
     record = json.loads(record_path.read_bytes())
-    if type(record["policy"]) is int and record["policy"] in (3, 4, 5, 6):
+    if type(record["policy"]) is int and record["policy"] in (3, 4, 5, 6, 7):
         return paired_release(record, package)
     if type(record["policy"]) is int and record["policy"] == 2:
         return followup(record, folder, package)
