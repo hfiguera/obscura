@@ -13,6 +13,7 @@ __pycache__/
 /_build/
 /deps/
 /.elixir_ls/
+/cover/
 /doc/
 /_site/
 .fetch

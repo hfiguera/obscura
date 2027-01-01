@@ -29,6 +29,16 @@ defmodule Obscura.Profile.CustomRecognizersTest do
 
   defp account, do: pattern(:internal_account, :account, ~r/\bAB-[0-9]{2}-[0-9]{5}\b/)
 
+  defp assert_validation_calls(values) do
+    for value <- values do
+      assert_received {:invalidate, ^value}
+      assert_received {:validate, ^value}
+    end
+
+    refute_received {:invalidate, _}
+    refute_received {:validate, _}
+  end
+
   defp configurations(:fast) do
     {:ok, runtime} = Profile.prepare(:fast)
     [[profile: :fast], [profile: runtime]]
@@ -98,6 +108,231 @@ defmodule Obscura.Profile.CustomRecognizersTest do
 
           assert {:error, {:unsupported_entities, [:account]}} =
                    Obscura.analyze(text, opts ++ [entities: [:account]])
+        end
+      end
+
+      test "requires an adjacent label alongside built-ins in direct and prepared profiles" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [%{name: :number, regex: ~r/\b[0-9]{6}\b/u, score: 0.9}],
+            context: ["employee id"],
+            context_policy: [require_label: true]
+          )
+
+        text = "Employee ID: 483921, order: 672184, me@example.org"
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:employee_id, :email], recognizers: [employee]]
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Employee ID: [REDACTED], order: 672184, [EMAIL]"
+          assert Enum.map(result.items, & &1.entity) == [:employee_id, :email]
+
+          assert {:ok, [[%{entity: :employee_id}, %{entity: :email}], []]} =
+                   Obscura.analyze_many([text, "Order: 483921"], options)
+        end
+      end
+
+      test "starts each labeled pattern at the value even when it could consume the label" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [%{name: :number, regex: ~r/\b(?:[A-Z]{2}[ -])?[0-9]{6}\b/u, score: 0.9}],
+            context: ["employee ID"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)),
+            {label, value} <- [
+              {"Employee ID ", "483921"},
+              {"Employee ID: ", "483921"},
+              {"Employee ID ", "HR-483921"},
+              {"Employee ID ", "HR 483921"},
+              {"Employee ID is ", "483921"},
+              {"Employee ID IS ", "483921"},
+              {"Employee ID is ", "HR 483921"},
+              {"Employee ID is ", "IS 483921"}
+            ] do
+          prefix = "Zoë — " <> label
+          text = prefix <> value <> ", order: 672184"
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          assert {:ok, [hit]} = Obscura.analyze(text, options)
+          assert hit.text == value
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix <> value)
+          assert {:ok, [[^hit], []]} = Obscura.analyze_many([text, "Order: 483921"], options)
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == prefix <> "[REDACTED], order: 672184"
+        end
+      end
+
+      test "IS can be a required department prefix or the verb before a department" do
+        for opts <- configurations(unquote(profile)), capture <- ["id", 1] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [
+                %{
+                  name: :department,
+                  regex: ~r/\b[A-Z]{2} (?<id>[0-9]{6})\b/u,
+                  capture: capture,
+                  score: 0.95
+                }
+              ],
+              context: ["Employee ID"],
+              context_policy: [require_label: true]
+            )
+
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          prefix = "Zoë — Employee ID IS "
+          text = prefix <> "483921, order: 672184"
+          assert {:ok, [hit]} = Obscura.analyze(text, options)
+          assert hit.text == "483921"
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix) + 6
+          assert {:ok, %{text: redacted}} = Obscura.redact(text, options)
+          assert redacted == prefix <> "[REDACTED], order: 672184"
+
+          verb = "Employee ID is IS 123456, Employee ID IS HR 654321"
+
+          assert {:ok, [[^hit], [first, second], []]} =
+                   Obscura.analyze_many(
+                     [text, verb, "Employee ID is missing, order: IS 483921"],
+                     options
+                   )
+
+          assert [first.text, second.text] == ["123456", "654321"]
+          assert {:ok, result} = Obscura.redact(verb, options)
+          assert result.text == "Employee ID is IS [REDACTED], Employee ID IS HR [REDACTED]"
+        end
+      end
+
+      test "overlapping label retries validate each selected byte range once" do
+        owner = self()
+        text = "Employee ID is IS 483921"
+        repeated = text <> ", " <> text
+
+        for opts <- configurations(unquote(profile)),
+            {regex, capture} <- [
+              {~r/\b[A-Z]{2} (?<id>[0-9]{6})\b/u, "id"},
+              {~r/\b(?:[A-Z]{2} )?([0-9]{6})\b/u, 1}
+            ] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [%{name: :department, regex: regex, capture: capture, score: 0.95}],
+              context: ["Employee ID is", "Employee ID"],
+              context_policy: [require_label: true],
+              invalidate: fn value ->
+                send(owner, {:invalidate, value})
+                false
+              end,
+              validate: fn value ->
+                send(owner, {:validate, value})
+                true
+              end
+            )
+
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          assert {:ok, %{text: "Employee ID is IS [REDACTED]"}} = Obscura.redact(text, options)
+          assert_validation_calls(["483921"])
+
+          assert {:ok, [[first, second], [first], []]} =
+                   Obscura.analyze_many([repeated, text, "Order: IS 483921"], options)
+
+          assert first.byte_start < second.byte_start
+
+          assert_validation_calls(["483921", "483921", "483921"])
+        end
+      end
+
+      test "an identifier can start with a separator character after a space" do
+        ticket =
+          PatternDefinition.new!(
+            name: :ticket,
+            entity: :ticket,
+            patterns: [%{name: :ticket, regex: ~r/#[0-9]{6}\b/u, score: 0.9}],
+            context: ["ticket"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:ticket], recognizers: [ticket]]
+          text = "Ticket #483921, order #672184"
+          assert {:ok, [[hit], []]} = Obscura.analyze_many([text, "Order #483921"], options)
+          assert hit.text == "#483921"
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Ticket [REDACTED], order #672184"
+        end
+      end
+
+      test "selects a named or numbered capture alongside built-ins in single and batch calls" do
+        for opts <- configurations(unquote(profile)), capture <- ["value", 2] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [
+                %{
+                  name: :row,
+                  regex: ~r/(Employee ID): (?<value>[0-9]{6}); status=active/u,
+                  capture: capture,
+                  score: 0.95
+                }
+              ]
+            )
+
+          prefix = "Zoë — Employee ID: "
+          text = prefix <> "483921; status=active, order: 672184, me@example.org"
+          options = opts ++ [entities: [:employee_id, :email], recognizers: [employee]]
+          assert {:ok, [hit, email]} = Obscura.analyze(text, options)
+          assert hit.text == "483921"
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix) + 6
+          assert hit.metadata.char_start == String.length(prefix)
+
+          assert {:ok, [[^hit, ^email], []]} =
+                   Obscura.analyze_many([text, "Employee ID: 483921; status=inactive"], options)
+
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == prefix <> "[REDACTED]; status=active, order: 672184, [EMAIL]"
+          assert [item, _] = result.items
+          assert {item.source_byte_start, item.source_byte_end} == {hit.byte_start, hit.byte_end}
+        end
+      end
+
+      test "anchors the full pattern after a required label and selects only its inner capture" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [
+              %{
+                name: :department,
+                regex: ~r/\b(?:[A-Z]{2}[ -])?(?<value>\d{6})\b/u,
+                capture: "value",
+                score: 0.95
+              }
+            ],
+            context: ["Employee ID"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          text = "Employee ID 483921, Employee ID HR-672184, order: 483921"
+
+          assert {:ok, [[first, second], []]} =
+                   Obscura.analyze_many([text, "Order: HR-672184"], options)
+
+          assert [first.text, second.text] == ["483921", "672184"]
+          assert second.metadata.context_label == "Employee ID"
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Employee ID [REDACTED], Employee ID HR-[REDACTED], order: 483921"
         end
       end
 

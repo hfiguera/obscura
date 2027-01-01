@@ -5,18 +5,33 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
+  alias Obscura.Context.Label
   alias Obscura.Internal.Offset
   alias Obscura.Internal.Options
   alias Obscura.Internal.ResultText
+  alias Obscura.Recognizer.PatternCapture
 
   @enforce_keys [:name, :entity, :patterns]
-  defstruct [:name, :entity, :patterns, :validate, :invalidate, context: [], metadata: %{}]
+  defstruct [
+    :name,
+    :entity,
+    :patterns,
+    :validate,
+    :invalidate,
+    :context_policy,
+    context: [],
+    metadata: %{}
+  ]
 
   @type pattern :: %{
           required(:name) => atom(),
           required(:regex) => Regex.t(),
-          required(:score) => float()
+          required(:score) => float(),
+          optional(:capture) => String.t() | pos_integer()
         }
+  @typedoc "Compiled label requirement built by `new!/1`."
+  @opaque context_policy :: Label.t()
+
   @type t :: %__MODULE__{
           name: atom(),
           entity: atom(),
@@ -24,11 +39,21 @@ defmodule Obscura.Recognizer.PatternDefinition do
           validate: (String.t() -> term()) | nil,
           invalidate: (String.t() -> term()) | nil,
           context: [String.t()],
+          context_policy: context_policy() | nil,
           metadata: map()
         }
 
   @doc """
   Builds a pattern definition or raises for invalid input.
+
+  Set `:capture` on a pattern to a group name or a positive, one-based
+  index to return only its value. By default the entire match is used.
+  See [selecting a capture group](recognizers.md#selecting-a-capture-group).
+
+  Set `context_policy: [require_label: true]` to accept only values immediately
+  following a literal alias from `:context` on the same line. The separator
+  can use up to `:max_gap` bytes (default 16). This check precedes validation.
+  See [requiring a label](recognizers.md#requiring-a-label).
   """
   @spec new!(keyword()) :: t()
   def new!(opts) do
@@ -39,6 +64,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
       :validate,
       :invalidate,
       :context,
+      :context_policy,
       :metadata
     ])
 
@@ -57,25 +83,40 @@ defmodule Obscura.Recognizer.PatternDefinition do
     }
 
     case validate_definition(definition) do
-      :ok -> definition
-      {:error, reason} -> raise ArgumentError, "invalid pattern definition: #{inspect(reason)}"
+      :ok ->
+        case Keyword.fetch(opts, :context_policy) do
+          :error ->
+            definition
+
+          {:ok, policy} ->
+            %{
+              definition
+              | context_policy: Label.new!(definition.context, policy),
+                patterns: Enum.map(definition.patterns, &Label.anchor/1)
+            }
+        end
+
+      {:error, reason} ->
+        raise ArgumentError, "invalid pattern definition: #{inspect(reason)}"
     end
   end
 
   @doc false
   @spec analyze(t(), String.t(), keyword()) ::
-          [Result.t()] | {:error, :invalid_callback_result}
+          [Result.t()] | {:error, :invalid_callback_result | :invalid_capture}
   def analyze(%__MODULE__{} = definition, text, opts) when is_binary(text) do
+    labels = Label.index(definition.context_policy, text)
+
     definition.patterns
     |> Enum.reduce_while({:ok, []}, fn pattern, {:ok, acc} ->
-      case scan_pattern(definition, pattern, text, opts) do
+      case scan_pattern(definition, pattern, text, opts, labels) do
         {:ok, results} -> {:cont, {:ok, [results | acc]}}
-        {:error, :invalid_callback_result} = error -> {:halt, error}
+        {:error, _reason} = error -> {:halt, error}
       end
     end)
     |> case do
       {:ok, results} -> results |> Enum.reverse() |> List.flatten()
-      {:error, :invalid_callback_result} = error -> error
+      {:error, _reason} = error -> error
     end
   end
 
@@ -103,6 +144,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
     cond do
       not is_list(definition.patterns) -> {:error, :invalid_patterns}
       not Enum.all?(definition.patterns, &valid_pattern?/1) -> {:error, :invalid_pattern}
+      not Enum.all?(definition.patterns, &PatternCapture.valid?/1) -> {:error, :invalid_capture}
       true -> :ok
     end
   end
@@ -133,40 +175,54 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   defp valid_pattern?(_pattern), do: false
 
-  defp scan_pattern(definition, pattern, text, opts) do
-    pattern.regex
-    |> Regex.scan(text, return: :index)
-    |> Enum.reduce_while({:ok, []}, fn [{start, match_length} | _captures], {:ok, acc} ->
-      value = binary_part(text, start, match_length)
+  defp scan_pattern(definition, pattern, text, opts, labels) do
+    pattern
+    |> PatternCapture.matches(text, labels)
+    |> Enum.reduce_while({:ok, []}, fn
+      {:invalid_capture, _label}, _acc ->
+        {:halt, {:error, :invalid_capture}}
 
-      case validation_result(definition, pattern, value) do
-        {:ok, score, validation, metadata} ->
-          result =
-            result(%{
-              definition: definition,
-              pattern: pattern,
-              text: text,
-              start: start,
-              end_offset: start + byte_size(value),
-              value: value,
-              score: score,
-              validation: validation,
-              validation_metadata: metadata,
-              opts: opts
-            })
+      {{start, match_length}, label}, {:ok, acc} ->
+        value = binary_part(text, start, match_length)
 
-          {:cont, {:ok, [result | acc]}}
+        case validate_match(definition, pattern, value, label) do
+          {:ok, score, validation, metadata} ->
+            result =
+              result(%{
+                definition: definition,
+                pattern: pattern,
+                text: text,
+                start: start,
+                end_offset: start + byte_size(value),
+                value: value,
+                score: score,
+                validation: validation,
+                validation_metadata: metadata,
+                opts: opts
+              })
 
-        {:error, :invalid_callback_result} = error ->
-          {:halt, error}
+            {:cont, {:ok, [result | acc]}}
 
-        :drop ->
-          {:cont, {:ok, acc}}
-      end
+          {:error, _reason} = error ->
+            {:halt, error}
+
+          :drop ->
+            {:cont, {:ok, acc}}
+        end
     end)
     |> case do
       {:ok, results} -> {:ok, Enum.reverse(results)}
-      {:error, :invalid_callback_result} = error -> error
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp validate_match(definition, pattern, value, nil),
+    do: validation_result(definition, pattern, value)
+
+  defp validate_match(definition, pattern, value, label) do
+    with {:ok, score, validation, metadata} <- validation_result(definition, pattern, value) do
+      evidence = %{context_label: label, context_matched: true, context_words: [label]}
+      {:ok, score, validation, Map.merge(metadata, evidence)}
     end
   end
 
@@ -229,7 +285,7 @@ defmodule Obscura.Recognizer.PatternDefinition do
 
   defp pattern_metadata(pattern, metadata) do
     pattern
-    |> Map.take([:requires_context, :context_min_score, :weak])
+    |> Map.take([:requires_context, :context_min_score, :weak, :capture])
     |> Map.merge(metadata)
   end
 

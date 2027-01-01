@@ -6,6 +6,8 @@ To add a detector, choose the simplest option that fits your data.
 - Match known values with a [deny list](#deny-lists).
 - Exclude specific values with an [allow list](#allow-lists).
 - Find identifiers with a predictable format using [inline patterns](#inline-patterns).
+- Keep labels and suffixes visible by [selecting a capture group](#selecting-a-capture-group).
+- Distinguish similar values by [requiring a label](#requiring-a-label).
 - Use a [custom module](#custom-modules) for more complex logic.
 
 ## Built-In Recognizers
@@ -454,6 +456,122 @@ Obscura.analyze("employee EMP-123456",
 ```
 
 Pattern definitions must use compiled regexes and explicit atom entities. Do not create atoms from external user data.
+
+## Selecting a capture group
+
+When a regex needs surrounding text to identify a value, set `capture` on
+the pattern to select just the sensitive part. Here the label distinguishes
+an employee ID from a six-digit order number.
+
+```elixir
+employee =
+  Obscura.Recognizer.PatternDefinition.new!(
+    name: :staff,
+    entity: :employee_id,
+    patterns: [
+      %{
+        name: :badge,
+        regex: ~r/\bEmployee ID[: ]+(?<value>[0-9]{6})\b/iu,
+        capture: "value",
+        score: 0.95
+      }
+    ]
+  )
+
+{:ok, result} =
+  Obscura.redact("Employee ID: 483921, order: 672184",
+    entities: [:employee_id],
+    recognizers: [employee]
+  )
+
+"Employee ID: [REDACTED], order: 672184" = result.text
+```
+
+Use a unique group name as a string or a positive, one-based group number.
+In this example `capture: 1` selects the same six digits. Omit `capture`
+to keep the entire match. Each pattern selects at most one group per match.
+Use separate patterns for different sensitive fields. Include other entity
+types you need in `:entities`.
+
+- All four stable profiles use the selected group's original UTF-8 byte
+  range for single and batch analysis, conflict resolution and redaction.
+  Validation hooks, allow lists, custom operators and reversible vaults
+  work with that value. A separate recognizer may still detect text
+  outside the group.
+- `new!/1` rejects unknown names, duplicate names for the selected group and
+  invalid indexes. An optional group that did not participate or matched
+  an empty string produces no finding. Make the group mandatory if every
+  match must be protected. A capture outside the full match (for example,
+  inside a lookbehind) or one that splits a UTF-8 character returns a
+  recognizer error before the value reaches validation.
+- A [required label](#requiring-a-label) must precede the **full regex
+  match**. For `Employee ID HR-483921`, a rule with `context: ["Employee ID"]`,
+  `context_policy: [require_label: true]`, the regex `~r/HR-(?<id>[0-9]{6})\b/`
+  and `capture: "id"` leaves `Employee ID HR-` visible. Keep the label out
+  of the regex when using this policy.
+
+## Requiring a label
+
+A six-digit employee ID can look exactly like an order number. If your
+application labels employee IDs in free text, require the label next to
+the value. A nearby word can otherwise apply to both numbers.
+
+```elixir
+employee =
+  Obscura.Recognizer.PatternDefinition.new!(
+    name: :staff,
+    entity: :employee_id,
+    patterns: [%{name: :numeric, regex: ~r/\b[0-9]{6}\b/u, score: 0.85}],
+    context: ["employee ID", "employee_id", "employee number", "staff ID"],
+    context_policy: [require_label: true, max_gap: 16]
+  )
+
+{:ok, result} =
+  Obscura.redact("Employee ID: 483921, order: 672184",
+    recognizers: [employee],
+    entities: [:employee_id],
+    operators: %{employee_id: %{type: :replace, value: "[EMPLOYEE_ID]"}}
+  )
+
+"Employee ID: [EMPLOYEE_ID], order: 672184" = result.text
+```
+
+This example requests only employee IDs. Include other entities you want
+to protect in the same call. The policy applies to every pattern in this
+definition, across all four stable profiles.
+
+- Each alias in `:context` is a literal, case-insensitive label. Include
+  punctuation and spelling variants explicitly. A letter, digit, combining
+  mark, underscore or hyphen immediately before the label blocks the match.
+- The label must precede the value on the same line. Separate them with
+  spaces or tabs, a single `:`, `=` or `#` with optional surrounding spaces
+  or tabs, or the word `is` surrounded by spaces or tabs. The entire
+  separator must fit in `:max_gap` bytes (a positive integer, default 16).
+- Obscura starts the value regex at the end of the separator, even when
+  the regex could also match part of the label. For example, an optional
+  department prefix can match `HR 483921` in `Employee ID HR 483921`
+  without consuming `ID` in `Employee ID 483921`. Regex anchors and
+  lookbehind still refer to the original document.
+- Obscura tries the complete separator first. In `Employee ID is HR 483921`,
+  the value starts at `HR`. If the pattern requires a department prefix,
+  `Employee ID IS 483921` can instead match `IS 483921` after the space.
+  The same retry lets `Ticket #483921` match a value that requires the
+  leading `#`. Each possible separator must fit within `:max_gap`.
+- Only the value (or the selected capture within it) goes to validation
+  callbacks and replacement operators.
+  The label stays visible. With `explain: true`, inspect
+  `result.explanation.metadata.context_label` on an analyzer result for
+  the configured alias. Ordinary score thresholds and allow lists still apply.
+
+Choose specific labels. A generic alias like `ID` can also match the end of
+`Order ID`. Unlabeled values and values on the next line stay visible to
+this rule. Use a separate definition for an unambiguous reserved format.
+For structured records, prefer a [field policy](structured-redaction.md#field-policies)
+when the key identifies the value.
+
+Omitting `:context_policy` keeps the existing
+[nearby-word behavior](context-enhancement.md#context-requirements).
+Request-level context words can affect scoring but cannot supply a missing label.
 
 ## Custom rules with stable profiles
 
