@@ -74,16 +74,9 @@ defmodule Obscura.Context.Label do
     for n <- sizes, n <= limit, do: start + n
   end
 
-  def scan(regex, text, positions) do
+  def scan(positions, match_at) do
     for {offsets, label} <- positions,
-        match = Enum.find_value(offsets, &match_at(regex, text, &1)),
+        match = Enum.find_value(offsets, match_at),
         do: {match, label}
-  end
-
-  defp match_at(regex, text, offset) do
-    case Regex.run(regex, text, offset: offset, return: :index, capture: :first) do
-      [{^offset, size} = match] when size > 0 -> match
-      _ -> nil
-    end
   end
 end

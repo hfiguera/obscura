@@ -174,6 +174,72 @@ defmodule Obscura.Profile.CustomRecognizersTest do
         end
       end
 
+      test "selects a named or numbered capture alongside built-ins in single and batch calls" do
+        for opts <- configurations(unquote(profile)), capture <- ["value", 2] do
+          employee =
+            PatternDefinition.new!(
+              name: :staff,
+              entity: :employee_id,
+              patterns: [
+                %{
+                  name: :row,
+                  regex: ~r/(Employee ID): (?<value>[0-9]{6}); status=active/u,
+                  capture: capture,
+                  score: 0.95
+                }
+              ]
+            )
+
+          prefix = "Zoë — Employee ID: "
+          text = prefix <> "483921; status=active, order: 672184, me@example.org"
+          options = opts ++ [entities: [:employee_id, :email], recognizers: [employee]]
+          assert {:ok, [hit, email]} = Obscura.analyze(text, options)
+          assert hit.text == "483921"
+          assert hit.byte_start == byte_size(prefix)
+          assert hit.byte_end == byte_size(prefix) + 6
+          assert hit.metadata.char_start == String.length(prefix)
+
+          assert {:ok, [[^hit, ^email], []]} =
+                   Obscura.analyze_many([text, "Employee ID: 483921; status=inactive"], options)
+
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == prefix <> "[REDACTED]; status=active, order: 672184, [EMAIL]"
+          assert [item, _] = result.items
+          assert {item.source_byte_start, item.source_byte_end} == {hit.byte_start, hit.byte_end}
+        end
+      end
+
+      test "anchors the full pattern after a required label and selects only its inner capture" do
+        employee =
+          PatternDefinition.new!(
+            name: :staff,
+            entity: :employee_id,
+            patterns: [
+              %{
+                name: :department,
+                regex: ~r/\b(?:[A-Z]{2}[ -])?(?<value>\d{6})\b/u,
+                capture: "value",
+                score: 0.95
+              }
+            ],
+            context: ["Employee ID"],
+            context_policy: [require_label: true]
+          )
+
+        for opts <- configurations(unquote(profile)) do
+          options = opts ++ [entities: [:employee_id], recognizers: [employee]]
+          text = "Employee ID 483921, Employee ID HR-672184, order: 483921"
+
+          assert {:ok, [[first, second], []]} =
+                   Obscura.analyze_many([text, "Order: HR-672184"], options)
+
+          assert [first.text, second.text] == ["483921", "672184"]
+          assert second.metadata.context_label == "Employee ID"
+          assert {:ok, result} = Obscura.redact(text, options)
+          assert result.text == "Employee ID [REDACTED], Employee ID HR-[REDACTED], order: 483921"
+        end
+      end
+
       test "extends a supported type in single and batch analysis" do
         extension = pattern(:internal_extension, :phone, ~r/\bext\. [0-9]{4}\b/)
         text = "Zoë: ext. 4321"

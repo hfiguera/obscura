@@ -274,8 +274,8 @@ defmodule Obscura.Analyzer.Engine do
 
   defp run_recognizer(%PatternDefinition{} = definition, text, options) do
     case PatternDefinition.analyze(definition, text, Options.to_keyword(options)) do
-      {:error, :invalid_callback_result} ->
-        callback_result_error(pattern_definition_name(definition))
+      {:error, reason} when reason in [:invalid_callback_result, :invalid_capture] ->
+        {:error, {:recognizer_failed, pattern_definition_name(definition), reason}}
 
       results ->
         validate_callback_results(results, text, pattern_definition_name(definition))
