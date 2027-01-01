@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from review import (CURRENT, HERE, check_05x, check_postal_controls, check_workers, review)
+from review import (PREVIOUS_POSTAL, HERE, check_05x, check_postal_controls, check_workers, review)
 
 
 class Release052Test(unittest.TestCase):
@@ -11,12 +11,12 @@ class Release052Test(unittest.TestCase):
         self.workers = json.loads((HERE / "rc052/worker-results.json").read_bytes())
         self.checks = json.loads((HERE / "rc052/verification.json").read_bytes())
 
-    def test_current_candidate(self):
-        result = review()
+    def test_postal_candidate(self):
+        result = review(PREVIOUS_POSTAL)
         self.assertEqual(result["release"], "v0.5.2")
         self.assertFalse(result["package_verified"])
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
-            review(package=CURRENT)
+            review(PREVIOUS_POSTAL, package=PREVIOUS_POSTAL)
 
     def test_output_drift_requires_review_even_if_the_totals_match(self):
         self.results["profiles"]["fast"]["datasets"]["gretel"]["prediction_changes"] += 1

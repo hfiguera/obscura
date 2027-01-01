@@ -1,3 +1,59 @@
+# Obscura 0.5.3 release review
+
+**Eligible with one existing advisory.** The tested archive passed the
+[release gate](../../docs/release-governance.md#verification).
+
+The change in this patch concerns calls that supply their own recognizers.
+With default options, all four profiles returned the same entity types,
+UTF-8 byte offsets and replacement ranges as v0.5.2. We checked 7,648
+documents and 320 controls per profile. Omitting the profile matched Fast.
+These results describe a replay of known inputs. They do not establish
+accuracy on new data.
+
+## Custom rules and compatibility
+
+We compared v0.5.2 (`2d0d661`) with the [package snapshot](rc053/verification.json)
+(`f2df656`). With offline models, all four profiles recognized an account
+alongside the requested detectors and kept Friday visible. A custom
+extension rule also redacted a phone extension. Single and batch results
+agreed, invalid recognizers returned errors, and turning off built-ins
+suppressed the automatic phone rule.
+
+The documented API, default profile and dependencies are unchanged.
+The patch restores the requested recognizers for supported calls. Callers
+that relied on ignored options or omitted model resources should review
+the [upgrade notes](../../RELEASE_NOTES.md#updating-from-052). Underlying
+serving options remain experimental.
+
+## Privacy and operators
+
+Each profile passed 779 operator cases and 352 synthetic privacy holdouts.
+The Fast differential found zero regressions in 24,576 cases. All 11,008
+callback isolation checks and 108 supplied cases passed.
+
+The existing Efficient reader advisory remains. On 688 synthetic cases,
+117 differed from Fast expectations, including 104 with additional values.
+The two Efficient versions produced identical traces. No callback received
+bytes outside the selected match. Review model boundaries before letting
+custom operators read sensitive fields.
+
+## Installation
+
+Both clean consumers verified the same archive SHA-256 on Elixir 1.17.3
+and 1.20.5. Production compilation, the CLI, seven doctests, two consumer
+tests and optional phone checks passed on each. The compatibility and
+optional suites ran across Elixir 1.17 through 1.20. See the
+[protocol](rc053/PROTOCOL.md), [replay steps](rc053/REPRODUCE.md),
+[aggregate results](rc053/results.json) and [release record](v0.5.3.json).
+
+## Latency
+
+On the 192-document panel, the median of two p95 measurements changed
+by +0.60% for Fast, −4.69% for Efficient, −1.99% for Balanced and +8.83%
+for Accurate. No profile crossed the 10% repeat threshold. Accurate
+varied between runs on both builds. These observations are specific to
+this hardware and workload.
+
 # Obscura 0.5.2 release review
 
 **Eligible for release with two advisories.** The tested archive passed
