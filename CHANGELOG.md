@@ -4,6 +4,12 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Run [custom recognizers](docs/recognizers.md#custom-rules-with-stable-profiles)
+  alongside Efficient, Balanced and Accurate detectors, as Fast already does.
+  Previously a profile could ignore a custom rule or lose model detections.
+  Review redaction output when upgrading, especially if you set
+  `built_ins: false`, which now consistently disables automatic built-in rules.
+
 ## 0.5.2
 
 - Recognize more labeled locations and postal address layouts in Fast and

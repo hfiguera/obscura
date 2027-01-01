@@ -125,6 +125,10 @@
     "NER Recognizer" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Custom Modules" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Inline Patterns" => [{:test, "test/obscura/documented_examples_test.exs"}],
+    "Custom rules with stable profiles" => [
+      {:opt_in, "test/obscura/profile/custom_recognizers_test.exs",
+       "The account example uses a prepared Efficient runtime with verified native assets."}
+    ],
     "Deny Lists" => [{:test, "test/obscura/documented_examples_test.exs"}],
     "Allow Lists" => [{:test, "test/obscura/documented_examples_test.exs"}]
   },

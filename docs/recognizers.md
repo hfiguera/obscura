@@ -455,6 +455,52 @@ Obscura.analyze("employee EMP-123456",
 
 Pattern definitions must use compiled regexes and explicit atom entities. Do not create atoms from external user data.
 
+## Custom rules with stable profiles
+
+Fast, Efficient, Balanced and Accurate accept per-call `:recognizers` in
+`Obscura.analyze/2`, `Obscura.analyze_many/2` and `Obscura.redact/2`.
+Custom modules and patterns run alongside the profile's detectors on the
+original text. Their matches use the same byte offsets and
+[conflict resolution](#conflict-resolution). Reusing a prepared runtime
+does not carry a rule into the next call.
+
+Suppose your application reserves numbers like `AB-24-10293` for accounts.
+To keep Friday visible, remove `:date_time` from the profile's entity list
+and add `:account`. This example assumes you have
+[installed Efficient](efficient.md#install-once-prepare-at-startup).
+
+```elixir
+{:ok, runtime} = Obscura.Profile.prepare(:efficient, offline: true)
+{:ok, profile} = Obscura.Profile.fetch(:efficient)
+
+account =
+  Obscura.Recognizer.PatternDefinition.new!(
+    name: :internal_account,
+    entity: :account,
+    patterns: [%{name: :account_id, regex: ~r/\bAB-[0-9]{2}-[0-9]{5}\b/, score: 0.99}]
+  )
+
+{:ok, result} =
+  Obscura.redact("Please call about AB-24-10293 on Friday.",
+    profile: runtime,
+    entities: [:account | List.delete(profile.supported_entities, :date_time)],
+    recognizers: [account],
+    operators: %{account: %{type: :replace, value: "[ACCOUNT]"}}
+  )
+
+"Please call about [ACCOUNT] on Friday." = result.text
+[%{entity: :account}] = result.items
+```
+
+Include each new entity in `:entities`. Supplying that option selects the
+entire set of types to scan. A rule that extends an existing type, such as
+`:phone` for internal extensions, runs whenever that type is selected.
+Give each pattern definition a distinct name. The registry keeps the first
+definition per name and the first registration per module.
+
+If other identifiers share your account format, use a
+[field policy](structured-redaction.md#field-policies) when the field is known.
+
 ## Pattern Validation And Invalidation
 
 `Obscura.Recognizer.PatternDefinition` supports Presidio-inspired validation hooks:
