@@ -4,12 +4,16 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.5.4
+
 - Custom patterns can [select one regex capture group](docs/recognizers.md#selecting-a-capture-group)
   by name or number. This keeps surrounding text visible and limits
   validation, replacement and reversible storage to the selected value.
 - Custom patterns can [require a preceding label](docs/recognizers.md#requiring-a-label)
   on the same line. This lets an application hide a labeled employee ID
-  while keeping an adjacent order number visible. Existing rules are unchanged.
+  while keeping an adjacent order number visible.
+- Reduce repeated work when loading Tiktoken encodings and merging token
+  pairs. The tokenizer still returns the same token IDs and byte offsets.
 
 ## 0.5.3
 

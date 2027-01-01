@@ -1,3 +1,25 @@
+# Obscura 0.5.4
+
+A custom rule can now turn `Employee ID: 483921, order: 672184` into
+`Employee ID: [REDACTED], order: 672184` in any stable profile.
+[Require a label](docs/recognizers.md#requiring-a-label) to distinguish
+similar values on the same line. [Select a capture group](docs/recognizers.md#selecting-a-capture-group)
+by name or number to pass only the sensitive value to validators,
+operators and reversible storage. Tiktoken also reuses loaded encodings
+and reduces work during tokenization.
+
+## Updating from 0.5.3
+
+Run `mix deps.update obscura` if your constraint permits 0.5.4.
+The default profile, model assets and minimum Elixir version are unchanged.
+Without these options, patterns still select the full match and context
+remains a hint. If you used `capture` for your own metadata in pattern
+maps, rename that key before upgrading.
+
+When combining both options, keep the label outside the regex. The label
+must precede the full match. An empty or unmatched optional group produces
+no finding, so make the selected group mandatory for required redactions.
+
 # Obscura 0.5.3
 
 Custom recognizers now run alongside the detectors in all four stable
