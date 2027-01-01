@@ -4,6 +4,8 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+## 0.5.3
+
 - Run [custom recognizers](docs/recognizers.md#custom-rules-with-stable-profiles)
   alongside Efficient, Balanced and Accurate detectors, as Fast already does.
   Previously a profile could ignore a custom rule or lose model detections.
