@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from benchmark import (DATASETS, ENTITIES, PROFILES, compare, latency, location,
+from benchmark import (DATASETS, ENTITIES, PROFILES, latency, location,
                        mix, paired, read)
 
 VERSIONS = ("release", "original", "new")
