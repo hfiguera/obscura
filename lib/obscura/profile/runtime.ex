@@ -86,6 +86,12 @@ defmodule Obscura.Profile.Runtime do
       "efficient" ->
         configure_product(:efficient, opts)
 
+      "balanced" ->
+        configure_product(:balanced, opts)
+
+      "accurate" ->
+        configure_product(:accurate, opts)
+
       _implementation_profile ->
         {:ok, opts}
     end
@@ -188,12 +194,7 @@ defmodule Obscura.Profile.Runtime do
   end
 
   defp configure_runtime(runtime, opts) do
-    overrides = Keyword.delete(opts, :profile)
-
-    analyzer_options =
-      runtime.analyzer_options
-      |> Keyword.merge(overrides)
-      |> scope_runtime_recognizers(runtime)
+    analyzer_options = runtime_options(runtime, Keyword.delete(opts, :profile))
 
     {:ok,
      analyzer_options
@@ -201,26 +202,38 @@ defmodule Obscura.Profile.Runtime do
      |> Keyword.put(:profile_runtime, runtime)}
   end
 
-  defp scope_runtime_recognizers(opts, %__MODULE__{profile: :balanced} = runtime) do
-    {:ok, descriptor} = Profile.fetch(:balanced)
-    dynamic = balanced_options(descriptor, runtime.resources.primary, opts)
-    Keyword.put(opts, :recognizers, Keyword.fetch!(dynamic, :recognizers))
-  end
+  defp runtime_options(%__MODULE__{profile: name} = runtime, overrides)
+       when name in [:efficient, :spacy_cpu, :balanced, :accurate] do
+    # Rebuild the model list for this request's entities. Only the caller's
+    # recognizers should be added to it, never the previous model selection.
+    opts =
+      runtime.analyzer_options
+      |> Keyword.delete(:recognizers)
+      |> Keyword.merge(overrides)
 
-  defp scope_runtime_recognizers(opts, %__MODULE__{profile: :accurate} = runtime) do
-    {:ok, descriptor} = Profile.fetch(:accurate)
-    dynamic = accurate_options(descriptor, runtime.resources, opts)
-    Keyword.put(opts, :recognizers, Keyword.fetch!(dynamic, :recognizers))
-  end
-
-  defp scope_runtime_recognizers(opts, %__MODULE__{profile: name} = runtime)
-       when name in [:efficient, :spacy_cpu] do
     {:ok, descriptor} = Profile.fetch(name)
-    dynamic = spacy_options(descriptor, runtime.resources.spacy, opts)
-    Keyword.put(opts, :recognizers, Keyword.fetch!(dynamic, :recognizers))
+
+    dynamic =
+      case name do
+        :balanced -> balanced_options(descriptor, runtime.resources.primary, opts)
+        :accurate -> accurate_options(descriptor, runtime.resources, opts)
+        _ -> spacy_options(descriptor, runtime.resources.spacy, opts)
+      end
+
+    merge_profile_options(dynamic, opts)
   end
 
-  defp scope_runtime_recognizers(opts, _runtime), do: opts
+  defp runtime_options(runtime, overrides), do: Keyword.merge(runtime.analyzer_options, overrides)
+
+  defp merge_profile_options(defaults, opts) do
+    scoped = Keyword.fetch!(defaults, :recognizers)
+    # The registry expands an explicit :default even when built-ins are off.
+    scoped = if opts[:built_ins] == false, do: List.delete(scoped, :default), else: scoped
+
+    defaults
+    |> Keyword.merge(opts)
+    |> Keyword.put(:recognizers, scoped ++ List.wrap(opts[:recognizers]))
+  end
 
   defp configure_product(:fast, opts) do
     {:ok, Keyword.put(opts, :profile, :fast)}
@@ -231,13 +244,11 @@ defmodule Obscura.Profile.Runtime do
 
     with :ok <- require_reusable_serving(name, :spacy_serving, serving),
          {:ok, descriptor} <- Profile.fetch(name) do
-      dynamic = spacy_options(descriptor, serving, opts)
-
       {:ok,
-       dynamic
-       |> Keyword.merge(opts)
-       |> Keyword.put(:profile, name)
-       |> Keyword.put(:recognizers, Keyword.fetch!(dynamic, :recognizers))}
+       descriptor
+       |> spacy_options(serving, opts)
+       |> merge_profile_options(opts)
+       |> Keyword.put(:profile, name)}
     end
   end
 
@@ -249,7 +260,7 @@ defmodule Obscura.Profile.Runtime do
       {:ok,
        descriptor
        |> balanced_options(serving, opts)
-       |> Keyword.merge(opts)
+       |> merge_profile_options(opts)
        |> Keyword.put(:profile, :balanced)}
     end
   end
@@ -265,7 +276,7 @@ defmodule Obscura.Profile.Runtime do
       {:ok,
        descriptor
        |> accurate_options(%{primary: primary, location: location}, opts)
-       |> Keyword.merge(opts)
+       |> merge_profile_options(opts)
        |> Keyword.put(:profile, :accurate)}
     end
   end

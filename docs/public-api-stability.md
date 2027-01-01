@@ -329,6 +329,12 @@ Core stable options and defaults are:
 | `:phone_parser` / `:phone_validator` / `:phone_regions` | optional phone policy, including [`:hybrid`](recognizers.md#hybrid-mode) for Fast and Efficient | disabled / `[]` |
 | `:telemetry` | boolean | `true` |
 
+On all four stable profiles, per-call [custom recognizers](recognizers.md#custom-rules-with-stable-profiles)
+extend the profile's detectors for the requested entities. New entity
+types must be listed in `:entities`. Setting `built_ins: false` disables
+automatic built-in rules. Explicitly adding `:default` to `:recognizers`
+enables them again.
+
 Low-level `:ner`, serving, NLP-engine, and model-routing options are
 experimental. Stable prepared profiles are the supported application path.
 

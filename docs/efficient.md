@@ -75,6 +75,11 @@ runtime with `Obscura.Profile.Preparer.await(MyApp.Efficient)`. Stopping the
 preparer stops its native workers. A directly prepared runtime belongs to its
 caller unless `:runtime_owner` is supplied; keep that owner alive.
 
+Pass application-specific patterns or modules in `:recognizers` when
+calling the analyzer or redactor. See [custom rules with stable
+profiles](recognizers.md#custom-rules-with-stable-profiles) for an example
+that hides an account number and keeps the day visible in one call.
+
 ## Frozen contract
 
 | Area | Contract |
