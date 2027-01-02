@@ -45,7 +45,10 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp validate_or_prepare(descriptor, opts) do
-    opts = if descriptor.name in [:efficient, :spacy_cpu], do: opts, else: runtime_options(opts)
+    opts =
+      if descriptor.name in [:efficient, :spacy_cpu],
+        do: opts,
+        else: runtime_options(descriptor.name, opts)
 
     if Keyword.get(opts, :prepare, false) do
       case Profile.prepare(descriptor.name, Keyword.take(opts, Profile.Options.keys(:prepare))) do
@@ -75,13 +78,8 @@ defmodule Obscura.Profile.Preflight do
   defp normalize_backend(%Profile{backend_policy: :native_cpu}, _opts),
     do: {:ok, SpacyAssets.backend()}
 
-  defp normalize_backend(_descriptor, opts) do
-    value =
-      Keyword.get(opts, :real_model_backend) ||
-        Keyword.get(opts, :backend) ||
-        System.get_env("OBSCURA_REAL_MODEL_BACKEND")
-
-    case Backend.normalize(value) do
+  defp normalize_backend(descriptor, opts) do
+    case Backend.normalize(Profile.Options.backend(descriptor.name, opts)) do
       {:ok, backend} -> {:ok, backend}
       {:error, reason} -> {:error, backend_diagnostic(reason)}
     end
@@ -97,7 +95,7 @@ defmodule Obscura.Profile.Preflight do
   defp validate_backend(_descriptor, :binary, opts), do: require_module(Nx, :nx, :binary, opts)
   defp validate_backend(_descriptor, :exla, opts), do: require_module(EXLA, :exla, :exla, opts)
 
-  defp validate_backend(%Profile{name: name}, :emlx, opts) when name in [:balanced, :accurate] do
+  defp validate_backend(_descriptor, :emlx, opts) do
     with :ok <- require_module(EMLX, :emlx, :emlx, opts),
          :ok <- require_module(EMLX.Backend, :emlx, :emlx, opts) do
       if opts[:emlx_queues],
@@ -105,11 +103,6 @@ defmodule Obscura.Profile.Preflight do
         else: :ok
     end
   end
-
-  defp validate_backend(_descriptor, :emlx, _opts),
-    do:
-      {:error,
-       backend_diagnostic({:unsupported_real_model_backend, [:default, :binary, :exla, :emily]})}
 
   defp validate_backend(_descriptor, :emily, opts) do
     with :ok <- require_module(Emily, :emily, :emily, opts),
@@ -214,7 +207,7 @@ defmodule Obscura.Profile.Preflight do
   defp failure_report(profile, diagnostic, opts) do
     case Profile.fetch(profile) do
       {:ok, descriptor} ->
-        backend = effective_backend(opts)
+        backend = Profile.Options.backend(descriptor.name, opts)
 
         %{
           build_report(descriptor, backend, %{}, Diagnostic.to_map(diagnostic), opts)
@@ -254,7 +247,7 @@ defmodule Obscura.Profile.Preflight do
 
     %{
       backend: backend,
-      backend_source: backend_source(opts),
+      backend_source: backend_source(descriptor.name, opts),
       emily_device:
         Keyword.get(opts, :emily_device, System.get_env("OBSCURA_EMILY_DEVICE", "gpu")),
       fallback_policy:
@@ -289,23 +282,16 @@ defmodule Obscura.Profile.Preflight do
 
   defp queue_configuration(config, _other), do: config
 
-  defp runtime_options(opts) do
+  defp runtime_options(profile, opts) do
     opts
     |> Keyword.put_new(:checkpoint, checkpoint(opts))
-    |> Keyword.put_new(:real_model_backend, effective_backend(opts))
+    |> Keyword.put_new(:real_model_backend, Profile.Options.backend(profile, opts))
   end
 
-  defp effective_backend(opts) do
-    Keyword.get(opts, :real_model_backend) ||
-      Keyword.get(opts, :backend) ||
-      System.get_env("OBSCURA_REAL_MODEL_BACKEND") ||
-      :default
-  end
-
-  defp backend_source(opts) do
+  defp backend_source(profile, opts) do
     cond do
       Keyword.has_key?(opts, :real_model_backend) or Keyword.has_key?(opts, :backend) -> :option
-      System.get_env("OBSCURA_REAL_MODEL_BACKEND") not in [nil, ""] -> :environment
+      Profile.Options.backend(profile, opts) not in [:default, ""] -> :environment
       true -> :default
     end
   end
@@ -352,7 +338,7 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp warnings(%Profile{name: :openmed_pii}, opts) do
-    fallback_warning(opts) ++
+    fallback_warning(opts, :openmed_pii) ++
       [
         "This profile is experimental and is not a general-purpose recommendation.",
         "OpenMed checkpoint licensing and Python-reference parity must be reviewed for the deployment."
@@ -386,12 +372,12 @@ defmodule Obscura.Profile.Preflight do
       not Keyword.get(opts, :offline, false)
   end
 
-  defp fallback_warning(opts) do
+  defp fallback_warning(opts, profile \\ :default) do
     fallback =
       Keyword.get(opts, :emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise"))
 
     cond do
-      Backend.normalize(effective_backend(opts)) == {:ok, :emlx} ->
+      Backend.normalize(Profile.Options.backend(profile, opts)) == {:ok, :emlx} ->
         ["EMLX is experimental and requires an Apple Silicon GPU."]
 
       to_string(fallback) == "raise" ->

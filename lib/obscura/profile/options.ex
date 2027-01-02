@@ -27,6 +27,18 @@ defmodule Obscura.Profile.Options do
   def keys(:runtime), do: @runtime
   def keys(:preflight), do: @preflight
 
+  @spec backend(atom(), keyword()) :: term()
+  def backend(:openmed_pii, opts) do
+    opts[:backend] || opts[:real_model_backend] ||
+      System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") ||
+      backend(:default, opts)
+  end
+
+  def backend(_, opts) do
+    opts[:real_model_backend] || opts[:backend] || System.get_env("OBSCURA_REAL_MODEL_BACKEND") ||
+      :default
+  end
+
   @spec validate(term(), atom()) :: :ok | {:error, Diagnostic.t()}
   def validate(opts, scope) do
     with :ok <- Options.validate(opts, keys(scope)),

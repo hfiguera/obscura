@@ -163,7 +163,7 @@ OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 
 | Suite | Required local assets and runtime |
 | --- | --- |
-| `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), `emily` or `binary`. |
+| `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), `emily`, experimental `emlx` or `binary`. |
 | `privacy_filter_parity` | Python-original layout in `OBSCURA_PRIVACY_FILTER_CHECKPOINT` or `.cache/privacy-filter/openai-original`. Use `emily` (default) or `binary`. |
 | `gliner_ortex` | `OBSCURA_GLINER_ORTEX=1` for tensor checks. |
 | `gliner_knowledgator` | Ortex and `OBSCURA_GLINER_MODEL_DIR` for the base model. |

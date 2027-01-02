@@ -124,11 +124,11 @@
     {
       "id": "emlx_backend",
       "status": "experimental",
-      "profiles": ["balanced", "accurate"],
+      "profiles": ["balanced", "accurate", "openmed_pii"],
       "dependencies": [
         {"name": "emlx", "requirement": "~> 0.6.0", "kind": "conditional_dev_test"}
       ],
-      "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_EMLX_MODEL"],
+      "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_PRIVACY_FILTER_BACKEND", "OBSCURA_EMLX_MODEL"],
       "platforms": ["macOS Apple Silicon"],
       "backends": ["emlx_gpu"],
       "network_during_setup": true,
@@ -189,8 +189,8 @@
         {"name": "safetensors", "requirement": "~> 0.2.0", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_EVAL_PRIVACY_FILTER_NATIVE", "OBSCURA_PRIVACY_FILTER_BACKEND", "OBSCURA_PRIVACY_FILTER_CHECKPOINT", "OBSCURA_PRIVACY_FILTER_MODEL_ID"],
-      "platforms": ["Nx BinaryBackend hosts", "EXLA-supported hosts", "macOS Apple Silicon with Emily"],
-      "backends": ["binary", "exla", "emily"],
+      "platforms": ["Nx BinaryBackend hosts", "EXLA-supported hosts", "macOS Apple Silicon with Emily or EMLX"],
+      "backends": ["binary", "exla", "emily", "emlx"],
       "network_during_setup": true,
       "network_during_inference": false,
       "setup_command": "mix obscura.privacy_filter.setup --repo OpenMed/privacy-filter-nemotron-v2 --checkpoint .cache/privacy-filter/openmed-nemotron-v2",

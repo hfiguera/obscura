@@ -13,16 +13,20 @@ defmodule MLXComparison do
     profile = String.to_existing_atom(name)
     backend = String.to_existing_atom(System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND"))
     workers = String.to_integer(count)
-    true = profile in [:balanced, :accurate] and workers in [1, 4] and backend in [:emily, :emlx]
+
+    true =
+      profile in [:balanced, :accurate, :openmed_pii] and workers in [1, 4] and
+        backend in [:emily, :emlx]
 
     {:ok, descriptor} = Obscura.Profile.fetch(profile)
     {all, subset, selections} = corpus(profile)
     samples = if mode == "sample", do: subset, else: all
 
     {prep_us, roles, opts} = prepare(profile, backend, [])
+    trim_cache(profile, backend)
     {first_us, {:ok, _}} = :timer.tc(fn -> Obscura.analyze("Alice works in Paris.", opts) end)
-    # Exercise both the primary recognizer and the conditional location cascade.
-    batch(Enum.take(subset, 32), workers, :redact, opts)
+    # Warm both public APIs before the measured batches.
+    batch(Enum.take(subset, 32), workers, :redact, opts, backend)
     true = memory(backend).active > 0
     IO.inspect({profile, backend, workers, :ready, prep_us, first_us})
     {analysis, spans} = measure(samples, workers, :analyze, opts, backend)
@@ -61,6 +65,8 @@ defmodule MLXComparison do
       otp: System.otp_release(),
       schedulers: System.schedulers_online(),
       selections: selections,
+      mode: mode,
+      cache_trim_threshold: if(profile == :openmed_pii, do: cache_threshold()),
       prepare_us: prep_us,
       first_analysis_us: first_us,
       analysis: analysis,
@@ -71,8 +77,18 @@ defmodule MLXComparison do
       redaction_sha256: hash(outputs)
     }
 
+    if profile == :openmed_pii do
+      File.write!(
+        output <> ".pairs",
+        JSON.encode!(%{
+          spans: Enum.map(normalized, &hash/1),
+          redactions: Enum.map(outputs, &hash/1)
+        })
+      )
+    end
+
     # Align confidences by document, entity and offsets for paired numeric checks.
-    if workers == 4 do
+    if workers == 4 and profile != :openmed_pii do
       scores =
         for matches <- spans,
             {_, _, _, score} <-
@@ -105,7 +121,7 @@ defmodule MLXComparison do
     {:ok, sampler} = ResourceSampler.start_link(interval: 50)
     reset(backend)
     {g0, w0, _} = :erlang.statistics(:garbage_collection)
-    {elapsed, data} = :timer.tc(fn -> batch(rows, workers, api, opts) end)
+    {elapsed, data} = :timer.tc(fn -> batch(rows, workers, api, opts, backend) end)
     {g1, w1, _} = :erlang.statistics(:garbage_collection)
     mlx = memory(backend)
     sampler_data = ResourceSampler.snapshot(sampler)
@@ -131,9 +147,10 @@ defmodule MLXComparison do
     {metrics, results}
   end
 
-  defp batch(rows, workers, api, opts) do
+  defp batch(rows, workers, api, opts, backend) do
     true = rem(length(rows), workers) == 0
     parent = self()
+    profile = opts[:profile].profile
 
     tasks =
       for i <- 0..(workers - 1) do
@@ -146,6 +163,7 @@ defmodule MLXComparison do
             :start ->
               Enum.map(shard, fn {_, row} ->
                 {us, {:ok, result}} = :timer.tc(Obscura, api, [row.text, opts])
+                trim_cache(profile, backend)
                 {us, compact(api, result)}
               end)
           end

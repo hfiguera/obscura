@@ -95,7 +95,9 @@
     "Experimental EMLX on Apple Silicon" => [
       {:test, "test/obscura/profile/preflight_test.exs"},
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
-       "Requires Apple Silicon, EMLX and cached model assets for offline GPU inference."}
+       "Requires Apple Silicon, EMLX and cached model assets for offline GPU inference."},
+      {:opt_in, "test/obscura/privacy_filter/real_model_test.exs",
+       "Requires Apple Silicon, EMLX and a native Privacy Filter checkpoint."}
     ],
     "EXLA" => [
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",

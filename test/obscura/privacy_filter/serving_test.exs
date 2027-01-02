@@ -229,6 +229,66 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert_receive {:backend, EXLA.Backend}
   end
 
+  test "EMLX pins the native backend and compiler to GPU and honors the filter environment" do
+    with_env(%{"OBSCURA_PRIVACY_FILTER_BACKEND" => "emlx"}, fn ->
+      assert {:ok, serving} =
+               Serving.build(
+                 config: config(),
+                 dependency_checker: fn _ -> true end,
+                 application_starter: fn :emlx -> {:ok, [:emlx]} end,
+                 nx_backend_setter: &send(self(), {:backend, &1}),
+                 nx_defn_options_setter: &send(self(), {:compiler, &1})
+               )
+
+      assert_receive {:backend, {EMLX.Backend, device: :gpu}}
+      assert_receive {:compiler, [compiler: EMLX, device: :gpu]}
+      assert serving.backend == :emlx
+
+      assert %{
+               requested_backend: :emlx,
+               actual_backend: :emlx,
+               actual_device: :gpu,
+               backend_source: :env,
+               fallback_occurred: false
+             } = serving.backend_metadata
+
+      assert {:ok, report} =
+               Obscura.Profile.preflight(:openmed_pii,
+                 privacy_filter_serving: serving,
+                 module_checker: fn _ -> true end,
+                 dependency_checker: fn _ -> true end
+               )
+
+      assert %{backend: :emlx, backend_source: :environment} = report.effective_configuration
+      assert Enum.any?(report.warnings, &String.contains?(&1, "EMLX is experimental"))
+      assert {:ok, %{backend: :default}} = Serving.build(config: config(), backend: :default)
+    end)
+  end
+
+  test "EMLX fails explicitly for unsupported layouts, missing dependencies and unavailable GPU" do
+    opts = [config: config(), backend: :emlx]
+
+    assert {:error, {:unsupported_privacy_filter_backend, supported}} =
+             Serving.build([layout: :python_original] ++ opts)
+
+    refute :emlx in supported
+
+    for module <- [EMLX, EMLX.Backend] do
+      assert {:error, {:missing_optional_dependency, :emlx}} =
+               Serving.build([dependency_checker: &(&1 != module)] ++ opts)
+    end
+
+    assert {:error, {:backend_configuration_failed, :emlx, _}} =
+             Serving.build(
+               opts ++
+                 [
+                   dependency_checker: fn _ -> true end,
+                   application_starter: fn :emlx -> {:ok, [:emlx]} end,
+                   nx_backend_setter: fn _ -> raise "no GPU" end
+                 ]
+             )
+  end
+
   test "build configures explicit Emily backend before runtime use" do
     parent = self()
 
@@ -368,7 +428,8 @@ defmodule Obscura.PrivacyFilter.ServingTest do
   end
 
   test "build rejects unsupported privacy-filter backend names" do
-    assert {:error, {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emily]}} =
+    assert {:error,
+            {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emily, :emlx]}} =
              Serving.build(config: config(), backend: :other)
   end
 

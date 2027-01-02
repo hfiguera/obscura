@@ -329,7 +329,7 @@ defmodule Obscura.Profile do
        category: :openmed_pii,
        recognizer_mode: :model_only,
        required_dependencies: [:nx, :safetensors],
-       optional_dependencies: [:emily, :exla],
+       optional_dependencies: [:emily, :exla, :emlx],
        required_assets: [:privacy_filter_serving, :checkpoint],
        default_models: [:openmed_privacy_filter_nemotron_v2]
      )}

@@ -100,8 +100,9 @@ benchmarking. It is not yet Obscura's universal production backend promise.
 
 ### Experimental EMLX on Apple Silicon
 
-Applications can add `{:emlx, "~> 0.6.0"}` alongside Nx and Bumblebee for
-`:balanced` and `:accurate`. EMLX compiles native code and downloads libmlx
+Applications can add `{:emlx, "~> 0.6.0"}` alongside Nx and the profile's
+model dependencies. Use Bumblebee for `:balanced` and `:accurate`, or
+Safetensors for `:openmed_pii`. EMLX compiles native code and downloads libmlx
 during setup. The default EMLX 0.6.0 archive requires macOS 26.2 or newer.
 The upstream compatibility build for older systems is untested here.
 
@@ -121,13 +122,30 @@ Obscura.analyze("Alice lives in Paris.", profile: runtime)
 
 This path sets both the Nx tensor backend and EMLX compiler to `:gpu`.
 Emily fallback and device options do not apply. Use one backend per VM.
-Preparation changes Nx global defaults. Keep the default fixed sequence
+Preparation changes Nx global defaults. For NER, keep the default fixed sequence
 length to limit compilation and cache growth. EMLX 0.6.0 leaves its compile
 cache unbounded by default. Applications that vary input shapes can configure
-`EMLX.CompileCache` limits. The experiment covers NER only.
-Privacy Filter and GLiNER retain their own backend choices.
+`EMLX.CompileCache` limits.
 
-For concurrent callers, try adding `emlx_queues: 2` to the preparation
+For native Privacy Filter, prepare `:openmed_pii` with `backend: :emlx` and
+`checkpoint: path`. The OpenMed decoder, sequence buckets and scoring policy
+stay unchanged. The Python-original checkpoint layout is unsupported on EMLX.
+With a local OpenMed checkpoint, run the following in this checkout.
+
+```sh
+export OBSCURA_PRIVACY_FILTER_BACKEND=emlx
+export OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2
+mix deps.get
+mix obscura.profile.check --profile openmed_pii --backend emlx --prepare --offline
+mix test.experimental --suite privacy_filter
+```
+
+Large OpenMed windows can use tens of GiB of live MLX buffers. Start with one
+caller and measure memory on representative inputs before adding concurrency.
+See the [OpenMed comparison](../eval/mlx/README.md#native-privacy-filter)
+for the workload and allocator settings.
+
+For concurrent NER callers, try adding `emlx_queues: 2` to the preparation
 options above. Both `obscura.profile.check` and `obscura.profile.prepare`
 accept `--emlx-queues 2`. Omitting this option uses the current EMLX queue,
 normally the default GPU queue. The experimental option accepts one to four

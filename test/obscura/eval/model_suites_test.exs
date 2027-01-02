@@ -49,6 +49,15 @@ defmodule Obscura.Eval.ModelSuitesTest do
     end
   end
 
+  test "only native Privacy Filter accepts experimental EMLX" do
+    env = %{"OBSCURA_PRIVACY_FILTER_BACKEND" => "emlx"}
+    assert :emlx = ModelSuites.privacy_backend!(:privacy_filter, env)
+
+    assert_raise Mix.Error, ~r/OBSCURA_PRIVACY_FILTER_BACKEND/, fn ->
+      ModelSuites.privacy_backend!(:privacy_filter_parity, env)
+    end
+  end
+
   test "unsupported or ambiguous selections cannot silently run the default suite" do
     assert_raise Mix.Error, ~r/--profile/, fn ->
       ModelSuites.select!(:integration, ["--profile", "fast"])

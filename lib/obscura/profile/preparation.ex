@@ -40,7 +40,7 @@ defmodule Obscura.Profile.Preparation do
       progress: Keyword.get(opts, :progress),
       stage_observer: Keyword.get(opts, :stage_observer),
       telemetry: Keyword.get(opts, :telemetry, true),
-      backend: safe_backend(opts)
+      backend: safe_backend(descriptor.name, opts)
     }
 
     with :ok <- boolean_option(:allow_download, config.allow_download),
@@ -657,11 +657,8 @@ defmodule Obscura.Profile.Preparation do
   defp callback_option(_key, value) when is_function(value, 1), do: :ok
   defp callback_option(key, value), do: {:error, {:invalid_option, key, value}}
 
-  defp safe_backend(opts) do
-    value =
-      Keyword.get(opts, :real_model_backend) ||
-        Keyword.get(opts, :backend) ||
-        System.get_env("OBSCURA_REAL_MODEL_BACKEND")
+  defp safe_backend(profile, opts) do
+    value = Profile.Options.backend(profile, opts)
 
     case Backend.normalize(value) do
       {:ok, backend} -> backend
