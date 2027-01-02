@@ -154,7 +154,7 @@ defmodule Obscura.Spacy.Serving do
 
     result =
       receive do
-        {^port, {:data, {:eol, line}}} -> Jason.decode(line)
+        {^port, {:data, {:eol, line}}} -> JSON.decode(line)
         {^port, _} -> {:error, :native_startup_failed}
         {:EXIT, ^port, _} -> {:error, :native_startup_failed}
       after
@@ -252,7 +252,7 @@ defmodule Obscura.Spacy.Serving do
   end
 
   defp send_request(port, text) when is_binary(text) and byte_size(text) <= @max_bytes do
-    String.valid?(text) and Port.command(port, [Jason.encode!(%{text: text}), "\n"])
+    String.valid?(text) and Port.command(port, [JSON.encode_to_iodata!(%{text: text}), "\n"])
   rescue
     _ -> false
   end
@@ -328,7 +328,7 @@ defmodule Obscura.Spacy.Serving do
   end
 
   defp handle_response(state, id, from, line) do
-    case Jason.decode(line) do
+    case JSON.decode(line) do
       {:ok, %{"error" => _}} ->
         {:noreply, discard(state, id, :spacy_inference_failed)}
 

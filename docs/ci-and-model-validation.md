@@ -5,13 +5,12 @@ accelerator validation.
 
 ## Supported Runtime Matrix
 
-Obscura supports Elixir 1.17 and later. Pull-request CI validates every accepted
+Obscura supports Elixir 1.18 and later. Pull-request CI validates every accepted
 Elixir minor with one representative Erlang/OTP generation:
 
 | Lane | Elixir | Erlang/OTP | Purpose |
 | --- | --- | --- | --- |
-| Minimum | 1.17.3 | 27.3.4.15 | Compatibility gate and unpacked Hex-package validation |
-| Intermediate | 1.18.4 | 27.3.4.15 | Compatibility gate |
+| Minimum | 1.18.4 | 27.3.4.15 | Compatibility gate and unpacked Hex-package validation |
 | Intermediate | 1.19.5 | 28.5 | Compatibility gate |
 | Current | 1.20.5 | 29.2.1 | Complete dependency-light quality and evidence gates |
 
@@ -20,11 +19,10 @@ pins in `ci.yml`, `optional-compatibility.yml`, `pages.yml`, and
 `model-validation.yml` together. Run `mix test test/obscura/ci_toolchain_test.exs`
 to check them against the development toolchain.
 
-Elixir 1.17 officially supports OTP 25 through 27. OTP 27 is used for the
-minimum lane because it is the newest supported OTP generation for that Elixir
-release. Elixir 1.18 remains on OTP 27, Elixir 1.19 advances to OTP 28, and the
+Elixir 1.18 is the first release with the built-in `JSON` module. The
+minimum lane pairs it with OTP 27, Elixir 1.19 runs on OTP 28, and the
 current Elixir 1.20 lane uses OTP 29. Scheduled optional-dependency
-compatibility runs on all four pairs. Pages and controlled accelerator
+compatibility runs on all three pairs. Pages and controlled accelerator
 workflows remain on the current pair; those jobs validate publication or
 provisioned infrastructure rather than package compatibility.
 
@@ -37,8 +35,7 @@ same result.
 
 Compatibility lanes set `OBSCURA_COMPATIBILITY_RUNTIME=1` to omit current-only
 lint, type-analysis, and Syntect documentation tooling from the project
-dependency graph. Elixir versions below 1.18 omit those tools automatically for
-local development. The compatibility graph retains all runtime dependencies,
+dependency graph. The compatibility graph retains all runtime dependencies,
 ordinary test dependencies, Phoenix integration tests, and optional
 Nx/Bumblebee contracts. The omitted tools are not dependencies of downstream
 Obscura applications.
@@ -230,7 +227,7 @@ this document describes their intended boundaries and local reproduction.
 
 | Workflow | Trigger | Runner | Local command |
 | --- | --- | --- | --- |
-| `ci.yml` | pull requests and pushes to `main` | GitHub-hosted Ubuntu, Elixir 1.17 through 1.20 with representative OTP generations | `mix ci.compatibility` and `mix ci.base` |
+| `ci.yml` | pull requests and pushes to `main` | GitHub-hosted Ubuntu, Elixir 1.18 through 1.20 with representative OTP generations | `mix ci.compatibility` and `mix ci.base` |
 | `optional-compatibility.yml` | weekly and manual | GitHub-hosted Ubuntu, all supported Elixir minors | `mix ci.optional` |
 | `model-validation.yml` Apple | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-metal]` | `mix ci.real_model_smoke` with Emily environment |
 | `model-validation.yml` EXLA | weekly/manual when enabled | `[self-hosted, Linux, X64, obscura-exla]` | `mix ci.real_model_smoke` with EXLA environment |

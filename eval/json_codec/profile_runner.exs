@@ -9,9 +9,9 @@ defmodule CodecProfile do
   def run(codec, workers, path, mode) when codec in ["Jason", "JSON"] and workers in [1, 4] do
     source = "lib/obscura/spacy/serving.ex"
     body = File.read!(source)
-    3 = length(Regex.scan(~r/Jason\./, body))
+    3 = length(Regex.scan(~r/JSON\./, body))
     Code.put_compiler_option(:ignore_module_conflict, true)
-    variant = String.replace(body, "Jason.", codec <> ".")
+    variant = String.replace(body, "JSON.", codec <> ".")
 
     variant =
       if mode == "copy" do

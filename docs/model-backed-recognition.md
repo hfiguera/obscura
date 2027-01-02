@@ -184,9 +184,14 @@ the original buffer through other references.
 
 When a separate Task loops over `Obscura.redact/2`, the calling application
 owns the batch. Detach shared input strings **before** starting that Task.
-For example, if you decode a JSON array of strings with Jason, you can use
-`Jason.decode!(payload, strings: :copy)`. For already decoded inputs, copy
-only the slices that reference a larger buffer:
+When decoding a JSON array of strings, copy the strings and check that
+the decoder consumed the entire input.
+
+```elixir
+{texts, nil, ""} = JSON.decode(payload, nil, string: &:binary.copy/1)
+```
+
+For already decoded inputs, copy only the slices that reference a larger buffer:
 
 ```elixir
 worker_texts =

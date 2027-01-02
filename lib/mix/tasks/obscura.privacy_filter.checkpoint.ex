@@ -32,7 +32,7 @@ defmodule Mix.Tasks.Obscura.PrivacyFilter.Checkpoint do
            metadata_only: not Keyword.get(opts, :materialize, false)
          ) do
       {:ok, summary} ->
-        Mix.shell().info(Jason.encode!(summary, pretty: true))
+        Mix.shell().info(JSON.encode!(summary))
 
       {:error, reason} ->
         Mix.raise("Privacy-filter checkpoint validation failed: #{CLI.format_error(reason)}")

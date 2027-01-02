@@ -4,6 +4,11 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Require Elixir 1.18 or later. The library and packaged Mix tasks use the
+  built-in `JSON` module. Add Jason explicitly if your application relied on
+  Obscura to install it. CLI JSON and installation receipts now use compact
+  formatting. JSON parsing errors use native reasons or `JSON.DecodeError`.
+
 - Check built-in location matches against adjacent address fields in all
   four profiles. Withhold ambiguous matches from callbacks, masks,
   hashes and vaults when a boundary is recognized. See the

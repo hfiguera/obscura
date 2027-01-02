@@ -111,7 +111,7 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
     }
 
     if Keyword.get(opts, :json, false) do
-      Mix.shell().info(Jason.encode!(record))
+      Mix.shell().info(JSON.encode!(record))
     else
       models = Enum.map_join(record.models, ", ", &to_string/1)
 
@@ -124,7 +124,7 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
   end
 
   defp render_progress(event, true) do
-    Mix.shell().info(Jason.encode!(Map.put(event, :type, :progress)))
+    Mix.shell().info(JSON.encode!(Map.put(event, :type, :progress)))
   end
 
   defp render_progress(%{event: :asset_license_notice} = event, false) do
@@ -151,7 +151,7 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
 
   defp render_result(status, profile, metadata, diagnostic, true) do
     Mix.shell().info(
-      Jason.encode!(%{
+      JSON.encode!(%{
         type: :result,
         status: status,
         profile: profile,

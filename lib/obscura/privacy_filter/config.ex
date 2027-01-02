@@ -97,13 +97,11 @@ defmodule Obscura.PrivacyFilter.Config do
 
   @spec from_file(Path.t(), keyword()) :: {:ok, t()} | {:error, term()}
   def from_file(path, opts \\ []) when is_binary(path) and is_list(opts) do
-    with {:ok, contents} <- File.read(path),
-         {:ok, payload} <- Jason.decode(contents) do
-      from_map(payload, Keyword.put(opts, :context, path))
-    else
-      {:error, %Jason.DecodeError{} = error} -> {:error, {:invalid_json, error}}
-      {:error, reason} -> {:error, reason}
+    with {:ok, contents} <- File.read(path) do
+      from_map(JSON.decode!(contents), Keyword.put(opts, :context, path))
     end
+  rescue
+    error in JSON.DecodeError -> {:error, {:invalid_json, error}}
   end
 
   @spec from_map(map(), keyword()) :: {:ok, t()} | {:error, term()}

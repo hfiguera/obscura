@@ -10,6 +10,13 @@ end
 
 Mix.install([{:obscura, path: package_dir}])
 
+if Code.ensure_loaded?(Jason) do
+  raise "The base Hex package must work without Jason"
+end
+
+{:ok, _} = Obscura.Capabilities.load()
+{:ok, _} = Obscura.Capabilities.load_assets()
+
 {manifest, _} = Code.eval_file(Path.join(package_dir, "priv/obscura/public_api.exs"))
 
 tasks =

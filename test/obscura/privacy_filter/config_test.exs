@@ -3,6 +3,16 @@ defmodule Obscura.PrivacyFilter.ConfigTest do
 
   alias Obscura.PrivacyFilter.Config
 
+  @tag :tmp_dir
+  test "returns a tagged error for trailing data after JSON", %{tmp_dir: dir} do
+    path = Path.join(dir, "input.json")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    assert {:error, :enoent} = Config.from_file(path)
+    File.write!(path, "{} trailing")
+    assert {:error, {:invalid_json, %JSON.DecodeError{}}} = Config.from_file(path)
+  end
+
   test "parses internal privacy-filter config shape" do
     assert {:ok, config} = Config.from_map(internal_config())
     assert config.model_type == "privacy_filter"

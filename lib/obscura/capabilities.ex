@@ -87,7 +87,7 @@ defmodule Obscura.Capabilities do
     path = Application.app_dir(:obscura, "priv/#{file}")
 
     with {:ok, body} <- File.read(path),
-         {:ok, manifest} <- Jason.decode(body) do
+         {:ok, manifest} <- JSON.decode(body) do
       {:ok, manifest}
     else
       {:error, reason} -> {:error, {:invalid_capability_manifest, path, reason}}

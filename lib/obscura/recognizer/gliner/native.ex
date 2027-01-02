@@ -286,7 +286,7 @@ defmodule Obscura.Recognizer.GLiNER.Native do
 
   defp validate_manifest(paths, opts) do
     with {:ok, binary} <- File.read(paths.manifest_path),
-         {:ok, manifest} <- Jason.decode(binary),
+         manifest = JSON.decode!(binary),
          :ok <- validate_manifest_contract(manifest),
          :ok <-
            maybe_validate_file_hash(manifest, ["weights", "sha256"], paths.weights_path, opts),
@@ -309,10 +309,9 @@ defmodule Obscura.Recognizer.GLiNER.Native do
          sha256: sha256_binary(binary),
          weights_sha256: get_in(manifest, ["weights", "sha256"])
        }}
-    else
-      {:error, %Jason.DecodeError{} = error} -> {:error, {:invalid_gliner_native_manifest, error}}
-      {:error, reason} -> {:error, reason}
     end
+  rescue
+    error in JSON.DecodeError -> {:error, {:invalid_gliner_native_manifest, error}}
   end
 
   defp validate_manifest_contract(manifest) do

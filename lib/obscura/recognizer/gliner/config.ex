@@ -57,7 +57,7 @@ defmodule Obscura.Recognizer.GLiNER.Config do
   @spec from_model_config_file(String.t(), t()) :: {:ok, t()} | {:error, term()}
   def from_model_config_file(path, %__MODULE__{} = config) do
     with {:ok, binary} <- File.read(path),
-         {:ok, decoded} <- Jason.decode(binary),
+         decoded = JSON.decode!(binary),
          {:ok, spec} <- ModelRegistry.fetch(config.model),
          :ok <- validate_model_config(decoded, spec) do
       {:ok,
@@ -69,10 +69,9 @@ defmodule Obscura.Recognizer.GLiNER.Config do
            class_token_index: Map.get(decoded, "class_token_index"),
            embed_ent_token: Map.get(decoded, "embed_ent_token", true)
        }}
-    else
-      {:error, %Jason.DecodeError{} = error} -> {:error, {:invalid_gliner_config_json, error}}
-      {:error, reason} -> {:error, reason}
     end
+  rescue
+    error in JSON.DecodeError -> {:error, {:invalid_gliner_config_json, error}}
   end
 
   defp validate_model_config(config, spec) do

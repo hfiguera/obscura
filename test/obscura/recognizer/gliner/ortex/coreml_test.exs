@@ -3,6 +3,16 @@ defmodule Obscura.Recognizer.GLiNER.Ortex.CoreMLTest do
 
   alias Obscura.Recognizer.GLiNER.Ortex.CoreML
 
+  @tag :tmp_dir
+  test "returns a tagged error for trailing data after JSON", %{tmp_dir: dir} do
+    path = Path.join(dir, "input.json")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    File.write!(path, "[] trailing")
+    assert {:error, {:invalid_onnx_profile, message}} = CoreML.summarize_profile(path)
+    assert is_binary(message)
+  end
+
   test "defaults request MLProgram with CPU and GPU compute units" do
     assert {:ok, options} = CoreML.validate_options([])
 

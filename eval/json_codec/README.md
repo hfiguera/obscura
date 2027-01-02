@@ -91,7 +91,7 @@ Two controls help interpret the end-to-end results.
   after forcing GC. A shared buffer is counted once, using the unique binary
   identifiers returned by `Process.info/2`. Neither peak RSS nor the total
   volume of allocations can be inferred from these retained bytes.
-- `batch.exs` leaves the production worker protocol on Jason defaults.
+- `batch.exs` leaves the production worker protocol on native JSON defaults.
   Only the decoder for the incoming redaction batch varies. A single
   prepared worker serves eight balanced timing rounds and four separate
   GC tracing rounds. Timings are per public API call. GC measurements
@@ -115,7 +115,9 @@ baseline revision or working tree. Everything else, including the loader,
 stays fixed. The measured path is `Obscura.redact/2`, which exercises the
 serving pool and anonymizer. It does not use the vaults. Jason decodes the
 same compact array once before timing with default string handling so
-borrowed inputs reach both versions.
+borrowed inputs reach both versions. The default baseline uses Jason for
+worker messages. To isolate the native JSON migration from the earlier
+allocation optimizations, use `67b80fb` as the baseline.
 
 Each fresh VM runs one caller per worker, warms up for ten seconds and
 measures five minutes. The one-worker pair runs baseline first and the

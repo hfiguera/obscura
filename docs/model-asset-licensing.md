@@ -31,7 +31,7 @@ Versions are the versions resolved by the release worktree.
 
 | Dependency | Version | Use | Declared license | Decision |
 | --- | --- | --- | --- | --- |
-| `jason` | 1.4.5 | Base JSON handling | Apache-2.0 | Approved |
+| `jason` | 1.4.5 | Repository tooling and optional model dependencies | Apache-2.0 | Approved |
 | `telemetry` | 1.4.2 | Base telemetry | Apache-2.0 | Approved |
 | `plug` | 1.20.3 | Optional Plug integration | Apache-2.0 | Approved |
 | `nx` | 0.12.1 | Optional tensor runtime | Apache-2.0 | Approved |

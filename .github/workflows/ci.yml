@@ -34,16 +34,10 @@ jobs:
             elixir: 1.19.5
             command: mix ci.compatibility
             compatibility_runtime: "1"
-          - name: Elixir 1.18 / OTP 27 compatibility
-            lane: elixir-1-18
-            otp: 27.3.4.15
-            elixir: 1.18.4
-            command: mix ci.compatibility
-            compatibility_runtime: "1"
-          - name: Minimum Elixir 1.17 / OTP 27 compatibility
+          - name: Minimum Elixir 1.18 / OTP 27 compatibility
             lane: minimum
             otp: 27.3.4.15
-            elixir: 1.17.3
+            elixir: 1.18.4
             command: mix ci.compatibility
             compatibility_runtime: "1"
     env:
