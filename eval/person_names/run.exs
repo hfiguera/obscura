@@ -77,8 +77,7 @@ defmodule PersonBenchmark do
     cue =
       ~r/\b(?:full\s+name|name\s+is|follow\s+up\s+with|assistant\s+to|calls?\s+me|says|starring)\b/iu
 
-    for row <- Jason.decode!(bytes, strings: :copy),
-        selection == :all or Regex.match?(cue, row["text"]) do
+    for row <- Jason.decode!(bytes), selection == :all or Regex.match?(cue, row["text"]) do
       spans =
         for span <- row["expected"] do
           %{entity: span["entity"], byte_start: span["byte_start"], byte_end: span["byte_end"]}
