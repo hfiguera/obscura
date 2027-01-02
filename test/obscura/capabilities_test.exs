@@ -19,6 +19,15 @@ defmodule Obscura.CapabilitiesTest do
     assert assets != []
   end
 
+  test "Plug is an optional integration independent of detection profiles" do
+    assert {:ok, base} = Capabilities.fetch(:base_deterministic)
+    assert [%{"name" => "telemetry", "kind" => "required"}] = base["dependencies"]
+
+    assert {:ok, plug} = Capabilities.fetch(:plug)
+    assert [%{"name" => "plug", "kind" => "optional"}] = plug["dependencies"]
+    assert plug["profiles"] == []
+  end
+
   test "every stable profile has capabilities and model-backed aliases have assets" do
     for profile <- Profile.names() do
       assert {:ok, [_ | _]} = Capabilities.for_profile(profile)

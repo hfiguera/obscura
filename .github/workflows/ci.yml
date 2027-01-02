@@ -93,3 +93,4 @@ jobs:
           mix hex.build --unpack --output "$package_dir"
           cd "$RUNNER_TEMP"
           MIX_ENV=prod elixir "$GITHUB_WORKSPACE/scripts/verify_hex_package.exs" "$package_dir"
+          MIX_ENV=prod elixir "$GITHUB_WORKSPACE/scripts/verify_hex_package.exs" "$package_dir" --with-plug

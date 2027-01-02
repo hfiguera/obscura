@@ -75,7 +75,16 @@ its existing defaults.
 
 ## Plug-Compatible Helper
 
-`Obscura.Phoenix.Plug` depends on Plug, not Phoenix. It can be mounted in Phoenix or any Plug pipeline.
+`Obscura.Phoenix.Plug` works in Phoenix and standalone Plug pipelines.
+Both this helper and `Obscura.Phoenix.Logger` require the optional Plug
+dependency. Phoenix already brings in Plug. If your application relied on
+Obscura to install it, add `{:plug, "~> 1.16"}` to your dependencies in
+`mix.exs` and run `mix deps.get`.
+
+Without Plug, `Obscura.Phoenix.Plug.init/1` and `call/2` raise
+`ArgumentError`, and `Obscura.Phoenix.Logger.start_link/1` returns
+`{:error, {:missing_optional_dependency, :plug}}`. The standalone
+`Obscura.Logger` helpers work without Plug.
 
 The Plug validates its mode, fields, assign name, telemetry flag, and
 declarative redaction configuration during `init/1`, before the application

@@ -7,8 +7,7 @@
       "status": "stable",
       "profiles": ["efficient", "fast", "balanced", "accurate", "hybrid_gliner_urchade", "spacy_cpu"],
       "dependencies": [
-        {"name": "telemetry", "requirement": "~> 1.3", "kind": "required"},
-        {"name": "plug", "requirement": "~> 1.16", "kind": "required"}
+        {"name": "telemetry", "requirement": "~> 1.3", "kind": "required"}
       ],
       "environment_variables": [],
       "platforms": ["all supported Erlang/Elixir platforms"],
@@ -21,6 +20,25 @@
       "cache_location": null,
       "cleanup_command": null,
       "failure_codes": ["unknown_profile", "unsupported_entities"]
+    },
+    {
+      "id": "plug",
+      "status": "optional",
+      "profiles": [],
+      "dependencies": [
+        {"name": "plug", "requirement": "~> 1.16", "kind": "optional"}
+      ],
+      "environment_variables": [],
+      "platforms": ["all platforms supported by Plug"],
+      "backends": ["beam"],
+      "network_during_setup": true,
+      "network_during_inference": false,
+      "setup_command": "add :plug to the host application's dependencies",
+      "readiness_command": "mix run -e 'IO.inspect(Code.ensure_loaded?(Plug.Conn))'",
+      "smoke_command": "mix run -e 'Obscura.Phoenix.Plug.init([])'",
+      "cache_location": "Hex dependency cache",
+      "cleanup_command": "mix deps.clean plug",
+      "failure_codes": ["missing_optional_dependency"]
     },
     {
       "id": "parser_backed_phone",
