@@ -87,6 +87,7 @@ defmodule Obscura.Eval.ModelSuites do
     end
 
     case privacy_backend!(tag, env) do
+      :emlx -> require_modules!([EMLX, EMLX.Backend], "OBSCURA_PRIVACY_FILTER_BACKEND=emlx")
       :emily -> emily!()
       :exla -> exla!()
       :binary -> :ok
@@ -176,6 +177,7 @@ defmodule Obscura.Eval.ModelSuites do
     case Map.get(env, "OBSCURA_PRIVACY_FILTER_BACKEND", default) do
       "binary" -> :binary
       "emily" -> :emily
+      "emlx" when tag == :privacy_filter -> :emlx
       "exla" when tag == :privacy_filter -> :exla
       _ -> Mix.raise("Unsupported OBSCURA_PRIVACY_FILTER_BACKEND for #{tag}.")
     end

@@ -1,6 +1,6 @@
 # Emily and experimental EMLX on Apple Silicon
 
-This is a local comparison for `:balanced` and `:accurate`. The experimental
+This compares `:balanced`, `:accurate` and [native Privacy Filter](#native-privacy-filter) locally. The experimental
 results have no effect on release gates. Run on a quiet Apple Silicon Mac
 with Python 3, the [optional dependencies](../../docs/optional-dependencies-and-assets.md),
 and both [models cached](../../docs/hybrid-setup.md). Use the repository's
@@ -23,7 +23,7 @@ To repeat one cell, use the same directory or a new directory that exists.
 OBSCURA_REAL_MODEL_BACKEND=emlx mix run eval/mlx/compare.exs balanced 4 eval/reports/mlx_comparison/emlx-balanced-4.json
 ```
 
-## Workload
+## NER workload
 
 - Prepare offline with batch size 1 and sequence length 128. Both profiles
   use TNER. Accurate also loads Jean-Baptiste for the conditional location
@@ -124,3 +124,66 @@ OBSCURA_REAL_MODEL_BACKEND=emlx mix run eval/mlx/soak.exs accurate 4 300 eval/re
   peaks can miss transient spikes. Memory measures overlap. MLX cached
   memory can temporarily exceed its target. The results are single-run
   measurements for local investigation, separate from release soak gates.
+
+## Native Privacy Filter
+
+Run the experimental `:openmed_pii` comparison on an Apple Silicon host with
+ample unified memory. Review the [model terms](../../docs/model-asset-licensing.md)
+before acquiring OpenMed. The setup command downloads about 2.8 GB. Skip it
+if the pinned checkpoint is already present.
+
+```sh
+export OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2
+mix obscura.privacy_filter.setup --repo OpenMed/privacy-filter-nemotron-v2 --revision 968247329d18998cc7d5338b941b52f1b2a9abd9 --checkpoint "$OBSCURA_PRIVACY_FILTER_CHECKPOINT" --download-timeout 900000
+OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get
+OBSCURA_REAL_MODEL_BACKEND=emlx mix deps.get
+sh eval/mlx/openmed.sh
+python3 -B eval/mlx/summary.py eval/reports/mlx_openmed openmed_pii
+```
+
+Each of the four runs verifies the config and weight digests, native layout,
+embedding backend, GPU metadata and default OpenMed policy. Use one or four
+concurrent callers sharing a prepared runtime and the default GPU queue.
+Both analysis and redaction use the same 192 length-stratified documents
+from the three locked datasets described above. Score the analysis outputs
+against the labels. Compare span and redacted output fingerprints by document
+and check that worker count preserves results for each backend. The default
+OpenMed score is fixed at 1.0, so these checks cannot establish numeric
+equivalence between the underlying logits.
+
+Both VMs clear reusable MLX buffers after preparation and between measured
+requests when cached memory exceeds 8 GiB. The check and cleanup count toward
+throughput and sit outside the individual API latency timer. The threshold
+does not limit live or peak memory. The library never clears the cache on
+behalf of the caller. On unified memory, report MLX peak live allocations,
+end-of-phase cache and sampled process RSS separately. These runs measure a
+fixed sample under this cache policy. They do not test unrestricted caches,
+long-term stability or Python-original parity.
+
+### OpenMed measurements
+
+These local measurements used an M4 Max with 128 GiB of unified memory,
+macOS 27.2.1, Elixir 1.20.5, OTP 29, Nx 1.1.0, Emily 1.4.0 and EMLX 0.6.0.
+The one-worker runs each used one pass. The four-worker runs used two passes
+in opposite backend order. Throughput divides total requests by total timed
+seconds. The memory columns show the highest peak across both APIs and all
+passes for that row.
+
+| Workers | Backend | Analyze req/s | Redact req/s | Live MLX GiB | RSS GiB | Strict F1 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Emily | 2.73 | 2.69 | 28.27 | 2.87 | 0.5458 |
+| 1 | EMLX | 2.39 | 2.38 | 28.84 | 2.86 | 0.5471 |
+| 4 | Emily | 4.02 | 3.55 | 29.09 | 3.01 | 0.5458 |
+| 4 | EMLX | 3.98 | 4.16 | 28.79 | 3.02 | 0.5471 |
+
+With four workers the analysis lead switched between passes. Emily processed
+3.87 and 4.19 documents/s and EMLX processed 3.58 and 4.49. EMLX led on
+redaction in both passes (3.84 and 4.54 vs 3.19 and 4.00). Its VM averaged
+106 collections per analysis and 102 per redaction, compared with 86 and 82
+for Emily. These short runs show substantial variation.
+
+Results were stable within each backend. The two backends agreed on spans
+and redacted text for 191 of 192 documents. EMLX recovered one additional
+labeled location in a generated address, verified in two separate replays
+per backend. That changes true positives from 310 to 311, with 292 false
+positives on both. This sample gives little evidence of an accuracy advantage.

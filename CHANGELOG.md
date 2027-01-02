@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Enable opt-in experimental EMLX GPU inference for native Privacy Filter
+  and `:openmed_pii` on Apple Silicon. Use `backend: :emlx` with a local
+  OpenMed checkpoint. The default backend is unchanged.
+
 - Add an opt-in experimental EMLX GPU backend for `:balanced` and `:accurate`
   on Apple Silicon. Concurrent callers can share GPU command queues with
   `emlx_queues: 2`. Existing backend selections and dependencies stay unchanged.

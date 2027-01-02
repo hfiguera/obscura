@@ -23,9 +23,9 @@ defmodule Obscura.PrivacyFilter.Serving do
   alias Obscura.PrivacyFilter.Viterbi
   alias Obscura.PrivacyFilter.Viterbi.Calibration
   alias Obscura.PrivacyFilter.Weights
+  alias Obscura.Recognizer.NER.Backend
   alias Obscura.Serving.StageTiming
 
-  @supported_backends [:default, :binary, :exla, :emily]
   @supported_emily_fallback_modes [:silent, :warn, :raise]
   @supported_emily_devices [:gpu, :cpu]
   @supported_logprob_conversions [:reference, :raw_logits]
@@ -320,7 +320,7 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   defp configure_backend(opts) do
     selected_backend(opts)
-    |> normalize_backend()
+    |> Backend.normalize()
     |> case do
       {:ok, :default} ->
         {:ok, backend_config(:default, opts)}
@@ -347,8 +347,11 @@ defmodule Obscura.PrivacyFilter.Serving do
       {:ok, :emily} ->
         configure_emily_backend(opts)
 
-      {:error, reason} ->
-        {:error, reason}
+      {:ok, :emlx} ->
+        configure_emlx_backend(opts)
+
+      {:error, {:unsupported_real_model_backend, supported}} ->
+        {:error, {:unsupported_privacy_filter_backend, supported}}
     end
   end
 
@@ -359,24 +362,19 @@ defmodule Obscura.PrivacyFilter.Serving do
       :default
   end
 
-  defp normalize_backend(""), do: {:ok, :default}
-  defp normalize_backend(:default), do: {:ok, :default}
-  defp normalize_backend(:binary), do: {:ok, :binary}
-  defp normalize_backend(:exla), do: {:ok, :exla}
-  defp normalize_backend(:emily), do: {:ok, :emily}
+  defp configure_emlx_backend(opts) do
+    # Only the native checkpoint is supported. Check before changing global Nx defaults.
+    with {:ok, :native} <- normalize_layout(opts),
+         {:ok, _configured} <- Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
+      {:ok, backend_config(:emlx, opts)}
+    else
+      {:ok, :python_original} ->
+        {:error, {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emily]}}
 
-  defp normalize_backend(value) when is_binary(value) do
-    case value |> String.downcase() |> String.replace("-", "_") do
-      "default" -> {:ok, :default}
-      "binary" -> {:ok, :binary}
-      "exla" -> {:ok, :exla}
-      "emily" -> {:ok, :emily}
-      _other -> {:error, {:unsupported_privacy_filter_backend, @supported_backends}}
+      {:error, reason} ->
+        {:error, reason}
     end
   end
-
-  defp normalize_backend(_other),
-    do: {:error, {:unsupported_privacy_filter_backend, @supported_backends}}
 
   defp configure_emily_backend(opts) do
     emily = Module.concat(["Emily"])
@@ -430,6 +428,7 @@ defmodule Obscura.PrivacyFilter.Serving do
   end
 
   defp configured_device(:binary, _opts), do: :cpu
+  defp configured_device(:emlx, _opts), do: :gpu
   defp configured_device(:emily, opts), do: Keyword.get(opts, :emily_device, :gpu)
   defp configured_device(:exla, opts), do: Keyword.get(opts, :exla_device, :unknown)
   defp configured_device(:default, _opts), do: :unknown

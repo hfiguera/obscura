@@ -169,6 +169,7 @@ defmodule Obscura.MixProject do
 
   defp emlx_deps do
     if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emlx" or
+         System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") == "emlx" or
          System.get_env("OBSCURA_EMLX_MODEL") == "1" do
       [{:emlx, "~> 0.6.0", only: [:dev, :test], optional: true}]
     else

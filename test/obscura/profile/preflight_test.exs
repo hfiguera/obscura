@@ -57,8 +57,24 @@ defmodule Obscura.Profile.PreflightTest do
 
     assert Enum.any?(report.warnings, &String.contains?(&1, "EMLX is experimental"))
 
-    assert {:error, %Diagnostic{code: :unsupported_backend}, _} =
-             Profile.preflight(:openmed_pii, backend: :emlx)
+    assert {:error, %Diagnostic{code: :backend_unavailable, dependency: :emlx}, _} =
+             Profile.preflight(:openmed_pii,
+               backend: :emlx,
+               module_checker: &(&1 != EMLX.Backend)
+             )
+
+    assert {:ok, openmed} =
+             Profile.preflight(:openmed_pii,
+               backend: :emlx,
+               module_checker: &(&1 != EMLX.CommandQueue),
+               dependency_checker: fn _ -> true end,
+               privacy_filter_serving: :prepared
+             )
+
+    assert :emlx in openmed.requirements.optional_dependencies
+
+    assert %{backend: :emlx, emlx_device: :gpu, fallback_policy: :raise} =
+             openmed.effective_configuration
   end
 
   test "queue bounds and incompatible backends fail before any model setup" do

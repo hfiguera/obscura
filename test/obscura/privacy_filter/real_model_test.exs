@@ -8,7 +8,9 @@ defmodule Obscura.PrivacyFilter.RealModelTest do
   @reference "eval/privacy_filter/fixtures/python_original_runtime_reference.json"
   @text "Ada Lovelace can be reached at ada@example.com or 415-555-0199."
   @person {:person, "Ada Lovelace", 0, 12}
-  @contacts [@person, {:email, "ada@example.com", 31, 46}, {:phone, "415-555-0199", 50, 62}]
+  @email_phone [{:email, "ada@example.com", 31, 46}, {:phone, "415-555-0199", 50, 62}]
+  @contacts [@person | @email_phone]
+  @split_contacts [{:person, "Ada", 0, 3}, {:person, "Lovelace", 4, 12} | @email_phone]
   @redacted "[REDACTED] can be reached at [REDACTED] or [REDACTED]."
 
   @tag :experimental
@@ -27,7 +29,14 @@ defmodule Obscura.PrivacyFilter.RealModelTest do
                discard_overlapping_spans: true
              )
 
-    assert_flow(serving, @contacts, @redacted)
+    # OpenMed labels first and last names separately. Both map to :person.
+    classes = serving.config.ner_class_names
+
+    if "B-first_name" in classes and "B-last_name" in classes do
+      assert_flow(serving, @split_contacts, "[REDACTED] " <> @redacted)
+    else
+      assert_flow(serving, @contacts, @redacted)
+    end
   end
 
   test "recorded model logits protect all three contacts and preserve surrounding text" do

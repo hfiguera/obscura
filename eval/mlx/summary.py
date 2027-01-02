@@ -14,7 +14,13 @@ def load(folder, profile, workers, backend):
     row = json.loads(path.read_text())
     if (row["profile"], row["workers"], row["backend"]) != (profile, workers, backend):
         raise ValueError(f"Wrong run identity in {path}")
-    if [row[a]["requests"] for a in ACTIONS] != [2648, 192]:
+    if profile == "openmed_pii":
+        if row["mode"] != "sample" or row["cache_trim_threshold"] != 8 * 1024**3:
+            raise ValueError(f"Unexpected OpenMed configuration in {path}")
+        expected = [192, 192]
+    else:
+        expected = [2648, 192]
+    if [row[a]["requests"] for a in ACTIONS] != expected:
         raise ValueError(f"Incomplete workload in {path}")
     return row
 
@@ -54,10 +60,35 @@ def score_drift(folder, profile, rows):
     }
 
 
-def main(folder):
+def compare_openmed(folder, rows):
+    check(rows, "models")
+    result = {"accuracy": {}, "changed_documents": {}}
+    pairs = []
+    for backend in BACKENDS:
+        runs = [r for r in rows if r["backend"] == backend]
+        check(runs, "spans_sha256", "accuracy", "redaction_sha256", "scores_sha256")
+        result["accuracy"][backend] = accuracy(runs[0])
+        paths = [folder / f"{backend}-openmed_pii-{w}.json.pairs" for w in (1, 4)]
+        first, second = [json.loads(p.read_text()) for p in paths]
+        if first != second:
+            raise ValueError(f"Inconsistent predictions across {backend} worker counts")
+        pairs.append(first)
+
+    for key in ("spans", "redactions"):
+        a, b = [p[key] for p in pairs]
+        if len(a) != 192 or len(b) != 192:
+            raise ValueError(f"Incomplete paired {key} fingerprints")
+        result["changed_documents"][key] = sum(x != y for x, y in zip(a, b))
+    if result["changed_documents"]["spans"] == 0:
+        check(rows, "spans_sha256", "accuracy")
+    print("openmed_pii", result)
+    return {**result, "runs": rows}
+
+
+def main(folder, profiles=PROFILES):
     runs = [
         load(folder, profile, workers, backend)
-        for profile in PROFILES for workers in (1, 4) for backend in BACKENDS
+        for profile in profiles for workers in (1, 4) for backend in BACKENDS
     ]
     check(runs, "selections", "schedulers", "elixir", "otp")
     for backend in BACKENDS:
@@ -67,17 +98,20 @@ def main(folder):
             raise ValueError(f"Mismatched {dep} version")
 
     summary = {}
-    for profile in PROFILES:
+    for profile in profiles:
         rows = [r for r in runs if r["profile"] == profile]
-        check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256")
-        for backend in BACKENDS:
-            check([r for r in rows if r["backend"] == backend], "scores_sha256")
-        summary[profile] = {
-            "accuracy": accuracy(rows[0]),
-            "score_drift": score_drift(folder, profile, rows),
-            "runs": rows,
-        }
-        print(profile, summary[profile]["accuracy"], summary[profile]["score_drift"])
+        if profile == "openmed_pii":
+            summary[profile] = compare_openmed(folder, rows)
+        else:
+            check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256")
+            for backend in BACKENDS:
+                check([r for r in rows if r["backend"] == backend], "scores_sha256")
+            summary[profile] = {
+                "accuracy": accuracy(rows[0]),
+                "score_drift": score_drift(folder, profile, rows),
+                "runs": rows,
+            }
+            print(profile, summary[profile]["accuracy"], summary[profile]["score_drift"])
         for action in ACTIONS:
             print(action, "callers backend req/s delta p50_ms p95_ms p99_ms RSS_MiB MLX_MiB BEAM_MiB GC/req")
             for row in rows:
@@ -93,4 +127,9 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    if len(sys.argv) == 2:
+        main(Path(sys.argv[1]))
+    elif sys.argv[2:] == ["openmed_pii"]:
+        main(Path(sys.argv[1]), ("openmed_pii",))
+    else:
+        raise SystemExit("usage: summary.py DIRECTORY [openmed_pii]")
