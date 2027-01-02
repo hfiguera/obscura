@@ -1,5 +1,18 @@
 # Unreleased
 
+## Optional Plug dependency
+
+Obscura now requires only Telemetry for its core API. Applications using
+`Obscura.Phoenix.Plug` or `Obscura.Phoenix.Logger` need Plug at runtime.
+If Phoenix or another dependency already supplies a compatible version,
+the existing pipeline and supervision configuration continue to work.
+If you relied on Obscura to install Plug, add `{:plug, "~> 1.16"}` to
+`deps/0` in `mix.exs`, run `mix deps.get`, and rebuild your release.
+
+Without Plug, [the HTTP integrations](docs/logger-and-plug.md#plug-compatible-helper)
+reject initialization. Analysis, redaction, and `Obscura.Logger` work
+without Plug.
+
 ## Location operators across profiles
 
 A place name in another field can be a security answer. All four profiles

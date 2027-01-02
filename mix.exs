@@ -77,7 +77,7 @@ defmodule Obscura.MixProject do
   defp deps do
     base_deps = [
       {:telemetry, "~> 1.3"},
-      {:plug, "~> 1.16"},
+      {:plug, "~> 1.16", optional: true},
       {:stream_data, "~> 1.4", only: :test},
       {:phoenix, "~> 1.8", only: :test, runtime: false},
       {:nx, "~> 1.1", optional: true},
@@ -279,6 +279,8 @@ defmodule Obscura.MixProject do
       Nx.Tensor,
       Ortex,
       Ortex.Serving,
+      Plug.Conn,
+      Plug.Conn.Status,
       Safetensors,
       Safetensors.FileTensor,
       Tokenizers.Encoding,

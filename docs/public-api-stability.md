@@ -462,9 +462,11 @@ attached.
 ## Optional Dependencies And Assets
 
 Obscura requires Elixir 1.18 or later and uses the built-in `JSON` module.
-Its required runtime dependencies are Telemetry and Plug. Jason is used by
+Telemetry is its only required external runtime dependency. Jason is used by
 repository tooling and may also be pulled in by optional dependencies.
 The `:fast` profile needs no model dependency or asset.
+[HTTP request redaction and Phoenix request logging](logger-and-plug.md#plug-compatible-helper)
+require the optional `plug` dependency.
 
 - parser-backed phone validation uses optional `ex_phone_number`;
 - broad NER uses optional Nx, Bumblebee, an explicit backend, tokenizers, and

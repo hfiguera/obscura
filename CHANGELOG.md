@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Make Plug optional. Applications that relied on Obscura to install Plug
+  for HTTP request redaction or Phoenix request logging should
+  [declare it directly](RELEASE_NOTES.md#optional-plug-dependency).
+
 - Require Elixir 1.18 or later. The library and packaged Mix tasks use the
   built-in `JSON` module. Add Jason explicitly if your application relied on
   Obscura to install it. CLI JSON and installation receipts now use compact

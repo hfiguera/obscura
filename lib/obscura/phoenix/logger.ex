@@ -61,6 +61,8 @@ defmodule Obscura.Phoenix.Logger do
   @doc """
   Starts the telemetry handler.
 
+  Returns `{:error, {:missing_optional_dependency, :plug}}` if Plug is unavailable.
+
   Options:
 
     * `:assign` - connection assign populated by `Obscura.Phoenix.Plug`;
@@ -81,7 +83,11 @@ defmodule Obscura.Phoenix.Logger do
   """
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts \\ []) do
-    PhoenixLog.start_link(__MODULE__, opts, @allowed_options)
+    if Code.ensure_loaded?(ConnStatus) do
+      PhoenixLog.start_link(__MODULE__, opts, @allowed_options)
+    else
+      {:error, {:missing_optional_dependency, :plug}}
+    end
   end
 
   @doc false

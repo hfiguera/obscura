@@ -76,9 +76,11 @@ mix ci.compatibility
 
 ### Hex package check
 
-The minimum runtime lane installs the unpacked Hex package in isolation.
-It checks that evaluation and fixture code and contributor Mix tasks are
-absent, loads the packaged commands, then exercises analysis and redaction.
+The minimum runtime lane installs the unpacked Hex package in two isolated
+consumers. One checks core functionality and missing-dependency errors
+without Plug. The other checks request redaction and logger startup with Plug.
+Both check that evaluation code, fixtures and contributor Mix tasks are
+absent, load the packaged commands, then exercise analysis and redaction.
 To repeat the check from the repository root, run the following commands.
 
 ```sh
@@ -86,6 +88,7 @@ root="$PWD"
 work=$(mktemp -d)
 mix hex.build --unpack --output "$work/package"
 (cd "$work" && MIX_ENV=prod elixir "$root/scripts/verify_hex_package.exs" "$work/package")
+(cd "$work" && MIX_ENV=prod elixir "$root/scripts/verify_hex_package.exs" "$work/package" --with-plug)
 ```
 
 ## Tier 2: Optional Compatibility

@@ -2,6 +2,9 @@ defmodule Obscura.Phoenix.Plug do
   @moduledoc """
   Plug-compatible request sanitization helper.
 
+  Requires the optional `:plug` dependency. Initialization raises
+  `ArgumentError` if Plug is unavailable.
+
   Integration options are validated and normalized by `init/1`. Invalid modes,
   fields, assign names, telemetry flags, and declarative redaction options fail
   during Plug initialization. Assign and replace modes reject dry runs so
@@ -11,8 +14,6 @@ defmodule Obscura.Phoenix.Plug do
   Include `:req_headers` explicitly to redact headers such as `cookie` and
   `x-api-key`. Exact field policies take precedence.
   """
-
-  import Plug.Conn
 
   alias Obscura.Internal.LogSafety
   alias Obscura.Internal.Options
@@ -28,6 +29,8 @@ defmodule Obscura.Phoenix.Plug do
   @doc false
   @spec init(keyword()) :: keyword()
   def init(opts) do
+    ensure_plug!()
+
     case normalize_options(opts) do
       {:ok, normalized} ->
         normalized
@@ -41,6 +44,9 @@ defmodule Obscura.Phoenix.Plug do
   @doc false
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, [{@initialized_option, true} | _rest] = opts) do
+    # Pipelines can initialize options at compile time, outside the release.
+    ensure_plug!()
+
     Options.validate!(
       opts,
       [@initialized_option | @integration_options] ++ RedactionOptions.keys(:structured)
@@ -50,6 +56,13 @@ defmodule Obscura.Phoenix.Plug do
   end
 
   def call(conn, opts), do: call(conn, init(opts))
+
+  defp ensure_plug! do
+    unless Code.ensure_loaded?(Plug.Conn) do
+      raise ArgumentError,
+            ~s(Obscura.Phoenix.Plug requires Plug. Add {:plug, "~> 1.16"} to your dependencies in mix.exs.)
+    end
+  end
 
   defp do_call(conn, opts) do
     start = System.monotonic_time()
@@ -102,7 +115,7 @@ defmodule Obscura.Phoenix.Plug do
   defp redact_field(_conn, field, _opts), do: {field, nil}
 
   defp apply_mode(redacted, conn, :assign_redacted, assign),
-    do: {assign(conn, assign, redacted), redacted}
+    do: {Plug.Conn.assign(conn, assign, redacted), redacted}
 
   defp apply_mode(redacted, conn, :replace, _assign) do
     conn =
