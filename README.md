@@ -12,14 +12,14 @@ iex> result.text
 
 ## Installation
 
-This guide targets **0.5.3**. For the preceding release, see the
-[0.5.2 guide](https://hexdocs.pm/obscura/0.5.2/Obscura.html).
+This guide targets **0.5.4**. For the preceding release, see the
+[0.5.3 guide](https://hexdocs.pm/obscura/0.5.3/Obscura.html).
 Add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
 
 ```elixir
 defp deps do
   [
-    {:obscura, "~> 0.5.3"}
+    {:obscura, "~> 0.5.4"}
   ]
 end
 ```

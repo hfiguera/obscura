@@ -1,0 +1,50 @@
+{
+  "policy": 8,
+  "release": "v0.5.4",
+  "candidate": "9ad638585c505ffaf3898ce66abeb04874784545",
+  "baseline": "f48c7311a1eb9b74c095096c925ce0f349c066cb",
+  "package_sha256": "548b7921b95ba39e806fd3bc293aafc4aad01e438dce44d50241c370c62957e5",
+  "evidence": {
+    "../../person_names/compare.py": "d1139c49bb5f71483bca597b885a0dae16c307b9c70deb31a55d91b78d4a5072",
+    "../../person_names/run.exs": "d121abd6eee4e8e6b288e545eceece56fb47ba13f2f65ab760311fd799a837ee",
+    "../../postal_location/gates/controls.exs": "ed85523d03c1fa472ed4fb1ff25932d0b356b987a6dc9abb898739b16f4eccd7",
+    "../../redaction_coverage/performance.exs": "a610ca13de8e64b12a4e50a65afdf3e8dbf1ed85ad73e51c25f52345de024c32",
+    "../rc040/score.py": "890bb77668974565550683683c1dcd320864c83cdf3d83d9d05ce40befd3da00",
+    "../rc051/migration.exs": "fe0882c57443710dc4e9d0b9c3cd46fee03483c049a79576792836b0a70c5a79",
+    "../rc051/score.py": "4b7de9143ce791fb9e11f975cd8717fea47dcb93981a1b000e2297d90656a54e",
+    "../rc051/time.sh": "add970b1faebf9b66fc16c0c6b09b55db5064f99af6a1f0b920696b8dba45c5f",
+    "../rc052/readers.exs": "63bccaf60dae87ff811b5e147d9ba090217a5700496488555993f6a8b1336707",
+    "../rc053/recognizers.exs": "6d241c9dbac4f98a7337198d6d197b840943f11facc5a326112270414539cada",
+    "../rc053/results.json": "b592b483f93289404f740cf2c02cebc06c61c9de8b1d68580287ede76ac232a4",
+    "PROTOCOL.md": "d504700263356dc4f69fabcd58895b9a5d490b3ea7798d944eef13d839cf0b8b",
+    "consumer.sh": "a2257b23f24a23be73aec138aa1c8047d8c4367ec9230159ddc39bad341e726b",
+    "hybrid.exs": "085da38659f7f50c16b2ac4a27572a87de8c4c284e32067d2795e12972cdb771",
+    "recognizers.exs": "302bcde74399e3efe21cea15a1d38d4b336ba7275817a47b9d2befea4db391f2",
+    "results.json": "58b6b76973a80aef81315031d87bb16cb6d7a4af68eb43848033aa5e021b1419",
+    "score.py": "8b1da4fbd99e58b60fc0ae25ee1562b36d6e72f58ddefaad4e115476c4127689",
+    "tokens.exs": "e9637ffe5ae44e7215879cadc61b744efd7311ee6581102726b34e50ee7dd6d3",
+    "verification.json": "15ab601784de1f91d2fc0b18ba415e3f164a3fd9ec9a98035e3633375c45b0cd"
+  },
+  "required_checks": {
+    "clean_consumer": "pass",
+    "deterministic_fixtures": "pass",
+    "migration_guidance": "pass",
+    "operator_isolation": "pass",
+    "privacy_controls": "pass",
+    "stable_api": "pass",
+    "test_suite": "pass"
+  },
+  "findings": [
+    {
+      "id": "efficient-reader-boundaries",
+      "classification": "advisory",
+      "checks": [
+        "efficient/reader-boundaries"
+      ],
+      "impact": "In 688 synthetic cases, Efficient differed from Fast expectations in 117 and produced additional values in 104.",
+      "rationale": "The 0.5.3 and 0.5.4 reader traces match. All callback inputs were inside selected spans. A model span can include more text than a deterministic match.",
+      "owner": "Profile maintainers",
+      "next": "Keep the differential checks and evaluate narrower model boundaries on independent examples."
+    }
+  ]
+}

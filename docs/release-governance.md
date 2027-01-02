@@ -28,6 +28,12 @@ changelog, migration instructions, replacement contract tests and regression
 evidence. Record the decision in the release review. Missing migration
 guidance or an unintended break still blocks publication.
 
+For 0.5.4 the [paired replay](../eval/release_governance/rc054/REPRODUCE.md)
+requires identical default results against v0.5.3. Test label scoping,
+capture selection and reversible redaction on each stable profile with
+the offline assets. See the [upgrade notes](../RELEASE_NOTES.md#updating-from-053)
+for existing pattern maps.
+
 For 0.5.3 the [paired replay](../eval/release_governance/rc053/REPRODUCE.md)
 requires unchanged predictions and replacement ranges for default requests
 on all four profiles. Separate checks cover per-call rules and model
@@ -80,11 +86,11 @@ the release against the exact archive installed in the consumer projects.
 ```sh
 python3 -B -m unittest discover -s eval/release_governance
 python3 -B eval/release_governance/review.py
-python3 -B eval/release_governance/review.py --gate --package obscura-0.5.3.tar
+python3 -B eval/release_governance/review.py --gate --package obscura-0.5.4.tar
 ```
 
 Check the candidate revision and the recorded results against the test
-reports. The verifier checks the [0.5.3 release record](../eval/release_governance/v0.5.3.json),
+reports. The verifier checks the [0.5.4 release record](../eval/release_governance/v0.5.4.json),
 its pinned comparison and test evidence, and the archive SHA-256. It does
 not rerun tests or publish the package. If the package changes, test the
 new archive and update the revision and checksum. The [release review](../eval/release_governance/README.md)
@@ -100,6 +106,7 @@ tested tarball before publishing.
 | 1 | A blocker remains or the package argument is missing |
 | 2 | Invalid evidence, unreadable file or checksum mismatch |
 
+For 0.5.3 use `--record eval/release_governance/v0.5.3.json` with the 0.5.3 archive.
 For 0.5.2 use `--record eval/release_governance/v0.5.2.json` with the 0.5.2 archive.
 For 0.5.1 use `--record eval/release_governance/v0.5.1.json` with the 0.5.1 archive.
 For 0.5.0 use `--record eval/release_governance/v0.5.0.json` with the 0.5.0 archive.

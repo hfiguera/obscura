@@ -9,7 +9,7 @@ Do not open a public issue for an undisclosed vulnerability.
 
 Only the latest published stable release receives security fixes. A release
 candidate or a change on `main` does not replace the supported release.
-Support moves from 0.5.2 to 0.5.3 when 0.5.3 is published.
+Support moves from 0.5.3 to 0.5.4 when 0.5.4 is published.
 
 ## Private Reporting
 

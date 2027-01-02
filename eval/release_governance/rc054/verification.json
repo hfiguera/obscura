@@ -1,0 +1,217 @@
+{
+  "candidate": "9ad638585c505ffaf3898ce66abeb04874784545",
+  "comparison_source": "9ad638585c505ffaf3898ce66abeb04874784545",
+  "package_sha256": "548b7921b95ba39e806fd3bc293aafc4aad01e438dce44d50241c370c62957e5",
+  "source_objects": {
+    "lib": "dfe1dfa2d9344534aeba4635848ee6d144fc4823",
+    "priv": "f81cb3b35df5afe17fd083159a54e71516b83d74",
+    "mix.lock": "e88c19606f582aa3feecf664df23ebdcb854d8a8",
+    "mix.exs": "80d4d6a6decd22aaf7ac57fd811e54080d595230",
+    "native": "af53fea8ae09876bba858fa2888c93d9a131c4de",
+    "tooling": "774ce09f5fe69838be52e8b00440583c28006404"
+  },
+  "ci_base": {
+    "elixir": "1.20.5",
+    "otp": "29.2.1",
+    "passed": 1462,
+    "excluded": 27,
+    "integration_passed": 11
+  },
+  "compatibility": [
+    "1.17.3/27.3.4.15",
+    "1.18.4/27.3.4.15",
+    "1.19.5/28.5"
+  ],
+  "optional_checks": [
+    "1.17.3",
+    "1.18.4",
+    "1.19.5",
+    "1.20.5"
+  ],
+  "unpacked_minimum": true,
+  "consumers": {
+    "1.17.3": {
+      "tests": 3,
+      "doctests": 7,
+      "prod_compile": true,
+      "cli": true,
+      "efficient_offline": true,
+      "hybrid_profiles": [
+        "fast",
+        "efficient"
+      ],
+      "package_sha256": "548b7921b95ba39e806fd3bc293aafc4aad01e438dce44d50241c370c62957e5"
+    },
+    "1.20.5": {
+      "tests": 3,
+      "doctests": 7,
+      "prod_compile": true,
+      "cli": true,
+      "efficient_offline": true,
+      "hybrid_profiles": [
+        "fast",
+        "efficient"
+      ],
+      "package_sha256": "548b7921b95ba39e806fd3bc293aafc4aad01e438dce44d50241c370c62957e5"
+    }
+  },
+  "differential_cases": 24576,
+  "differential_regressions": 0,
+  "callback_isolation": 11008,
+  "supplied": 108,
+  "holdout_seed": 80391,
+  "holdout_corpus": "AA04AC8A7290BA9F7C59CF67BDB990E675FF166D210929799D7F60EC6FC40890",
+  "privacy": {
+    "fast": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "efficient": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "balanced": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    },
+    "accurate": {
+      "operator_passed": 779,
+      "holdout_passed": 352,
+      "holdout_regressions": 0
+    }
+  },
+  "tokenizer": {
+    "cl100k_base": {
+      "cases": 176,
+      "before": "96D1782FD2EE76F90E6F578DEE7D68B7F513CE28E211CB39F66D020B4B78D365",
+      "after": "96D1782FD2EE76F90E6F578DEE7D68B7F513CE28E211CB39F66D020B4B78D365"
+    },
+    "gpt2": {
+      "cases": 176,
+      "before": "DCA3CF927E3A6189A6DA7E6F8020D5FC9D935C920BCE2F9077A091B91A28AD0E",
+      "after": "DCA3CF927E3A6189A6DA7E6F8020D5FC9D935C920BCE2F9077A091B91A28AD0E"
+    },
+    "o200k_base": {
+      "cases": 176,
+      "before": "82AEC2283CB17BCFE3E249167B4D5B5FBADAE33578154F34248C27F2C5642478",
+      "after": "82AEC2283CB17BCFE3E249167B4D5B5FBADAE33578154F34248C27F2C5642478"
+    },
+    "o200k_harmony": {
+      "cases": 176,
+      "before": "82AEC2283CB17BCFE3E249167B4D5B5FBADAE33578154F34248C27F2C5642478",
+      "after": "82AEC2283CB17BCFE3E249167B4D5B5FBADAE33578154F34248C27F2C5642478"
+    },
+    "p50k_base": {
+      "cases": 176,
+      "before": "B870EF7285D42F0DA2EBA916B0C270EDC499F9819EA2A3513E58B011926F6731",
+      "after": "B870EF7285D42F0DA2EBA916B0C270EDC499F9819EA2A3513E58B011926F6731"
+    },
+    "p50k_edit": {
+      "cases": 176,
+      "before": "B870EF7285D42F0DA2EBA916B0C270EDC499F9819EA2A3513E58B011926F6731",
+      "after": "B870EF7285D42F0DA2EBA916B0C270EDC499F9819EA2A3513E58B011926F6731"
+    },
+    "r50k_base": {
+      "cases": 176,
+      "before": "DCA3CF927E3A6189A6DA7E6F8020D5FC9D935C920BCE2F9077A091B91A28AD0E",
+      "after": "DCA3CF927E3A6189A6DA7E6F8020D5FC9D935C920BCE2F9077A091B91A28AD0E"
+    }
+  },
+  "custom_recognizers": {
+    "fast": "pass",
+    "efficient": "pass",
+    "balanced": "pass",
+    "accurate": "pass"
+  },
+  "label_and_capture": {
+    "fast": "pass",
+    "efficient": "pass",
+    "balanced": "pass",
+    "accurate": "pass"
+  },
+  "migration": {
+    "0.5.3": [
+      "unknown_option",
+      "duplicate_option"
+    ],
+    "0.5.4": [
+      "unknown_option",
+      "duplicate_option"
+    ],
+    "valid_policy": "dropped",
+    "matching_outputs": 8
+  },
+  "postal_controls": {
+    "before": {
+      "fast": {
+        "positive": {
+          "cases": 12,
+          "exact_location": 12,
+          "any_replacement": 12
+        },
+        "negative": {
+          "cases": 12,
+          "exact_location": 0,
+          "any_replacement": 1
+        }
+      },
+      "efficient": {
+        "positive": {
+          "cases": 12,
+          "exact_location": 12,
+          "any_replacement": 12
+        },
+        "negative": {
+          "cases": 12,
+          "exact_location": 0,
+          "any_replacement": 1
+        }
+      }
+    },
+    "after": {
+      "fast": {
+        "positive": {
+          "cases": 12,
+          "exact_location": 12,
+          "any_replacement": 12
+        },
+        "negative": {
+          "cases": 12,
+          "exact_location": 0,
+          "any_replacement": 1
+        }
+      },
+      "efficient": {
+        "positive": {
+          "cases": 12,
+          "exact_location": 12,
+          "any_replacement": 12
+        },
+        "negative": {
+          "cases": 12,
+          "exact_location": 0,
+          "any_replacement": 1
+        }
+      }
+    }
+  },
+  "readers": {
+    "before": {
+      "cases": 688,
+      "differing": 117,
+      "unexpected_values": 104,
+      "outside_match": 0,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113"
+    },
+    "after": {
+      "cases": 688,
+      "differing": 117,
+      "unexpected_values": 104,
+      "outside_match": 0,
+      "trace_sha256": "f81d97ba9984c133054b2d572d9df1ced82ade38c2b9a58ab4823bb6c9b86113"
+    }
+  }
+}
