@@ -269,6 +269,23 @@ defmodule Obscura.Analyzer.ModelOutputTest do
     assert location.metadata.model_boundary_adjusted == true
   end
 
+  test "expansion and contraction use Unicode byte offsets and preserve compound tokens" do
+    text = "📍 São João-Paulo d'Oeste"
+    start = byte_size("📍 S")
+    stop = byte_size("📍 São João-Paulo d'O")
+    outputs = [%{label: "LOC", start: start, end: stop, offset_unit: :byte, score: 0.9}]
+
+    assert {:ok, [expanded]} = ModelOutput.normalize(text, outputs, alignment_mode: :expand)
+    assert expanded.text == "São João-Paulo d'Oeste"
+    assert expanded.byte_start == byte_size("📍 ")
+    assert expanded.byte_end == byte_size(text)
+
+    assert {:ok, [contracted]} = ModelOutput.normalize(text, outputs, alignment_mode: :contract)
+    assert contracted.text == "João-Paulo"
+    assert contracted.byte_start == byte_size("📍 São ")
+    assert contracted.byte_end == byte_size("📍 São João-Paulo")
+  end
+
   test "strict model alignment preserves original offsets" do
     text = "Rachel works in Paris."
 

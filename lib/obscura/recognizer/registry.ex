@@ -65,15 +65,13 @@ defmodule Obscura.Recognizer.Registry do
     end
   end
 
+  @built_ins @recognizers |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1))
+
   @doc """
   Returns built-in recognizer modules.
   """
   @spec built_ins() :: [module()]
-  def built_ins do
-    @recognizers
-    |> Enum.sort_by(fn {entity, _module} -> entity end)
-    |> Enum.map(fn {_entity, module} -> module end)
-  end
+  def built_ins, do: @built_ins
 
   @doc """
   Lists Phase 1 supported entities.
@@ -160,16 +158,15 @@ defmodule Obscura.Recognizer.Registry do
   defp normalize_recognizer(recognizer), do: [recognizer]
 
   defp normalize_custom_recognizers(recognizers) do
-    recognizers
-    |> expand_default_recognizers()
-    |> Enum.flat_map(&normalize_recognizer/1)
-    |> Enum.reduce_while({:ok, []}, fn recognizer, {:ok, acc} ->
-      if valid_recognizer?(recognizer) do
-        {:cont, {:ok, acc ++ [recognizer]}}
-      else
-        {:halt, {:error, {:unknown_recognizer, recognizer}}}
-      end
-    end)
+    normalized =
+      recognizers
+      |> expand_default_recognizers()
+      |> Enum.flat_map(&normalize_recognizer/1)
+
+    case Enum.drop_while(normalized, &valid_recognizer?/1) do
+      [] -> {:ok, normalized}
+      [unknown | _] -> {:error, {:unknown_recognizer, unknown}}
+    end
   end
 
   defp deny_recognizers([]), do: []

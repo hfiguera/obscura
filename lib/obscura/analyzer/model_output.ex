@@ -491,12 +491,12 @@ defmodule Obscura.Analyzer.ModelOutput do
   end
 
   defp align_offsets(text, byte_start, byte_end, mode) when mode in [:expand, :contract] do
-    artifacts = Artifacts.build(text)
+    token_offsets = Artifacts.token_offsets(text)
 
     offsets =
       case mode do
-        :expand -> intersecting_token_offsets(artifacts, byte_start, byte_end)
-        :contract -> contained_token_offsets(artifacts, byte_start, byte_end)
+        :expand -> intersecting_token_offsets(token_offsets, byte_start, byte_end)
+        :contract -> contained_token_offsets(token_offsets, byte_start, byte_end)
       end
 
     case offsets do
@@ -739,14 +739,14 @@ defmodule Obscura.Analyzer.ModelOutput do
     end
   end
 
-  defp intersecting_token_offsets(%Artifacts{} = artifacts, byte_start, byte_end) do
-    Enum.filter(artifacts.token_offsets, fn offset ->
+  defp intersecting_token_offsets(token_offsets, byte_start, byte_end) do
+    Enum.filter(token_offsets, fn offset ->
       offset.byte_end > byte_start and offset.byte_start < byte_end
     end)
   end
 
-  defp contained_token_offsets(%Artifacts{} = artifacts, byte_start, byte_end) do
-    Enum.filter(artifacts.token_offsets, fn offset ->
+  defp contained_token_offsets(token_offsets, byte_start, byte_end) do
+    Enum.filter(token_offsets, fn offset ->
       offset.byte_start >= byte_start and offset.byte_end <= byte_end
     end)
   end

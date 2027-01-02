@@ -130,6 +130,24 @@ defmodule Obscura.Analyzer.ParallelRecognizersTest do
     end
   end
 
+  test "built-in overrides respect caller privacy options in serial, parallel and batch calls" do
+    text = "test@example.com"
+
+    for parallel <- [false, true] do
+      opts = [
+        built_ins: false,
+        entities: [:email],
+        include_text: false,
+        allow_list: [],
+        recognizers: [{Obscura.Recognizer.Email, include_text: true, allow_list: [text]}],
+        parallel_recognizers: parallel
+      ]
+
+      assert {:ok, [%{entity: :email, text: nil} = result]} = Obscura.analyze(text, opts)
+      assert {:ok, [[^result]]} = Obscura.analyze_many([text], opts)
+    end
+  end
+
   test "parallel_recognizers option defaults to false and validates booleans" do
     assert {:ok, %{parallel_recognizers: false}} = Options.new([])
     assert {:ok, %{parallel_recognizers: true}} = Options.new(parallel_recognizers: true)
