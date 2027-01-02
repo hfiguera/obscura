@@ -170,7 +170,7 @@ OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 | `gliner_urchade` | Ortex and `OBSCURA_GLINER_URCHADE_MODEL_DIR` for CPU inference and Python parity. |
 | `gliner_coreml` | The Urchade export and an Ortex build with CoreML on macOS. |
 | `gliner_nvidia` | Ortex and `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for the NVIDIA ONNX export. |
-| `gliner_native` | `OBSCURA_GLINER_NATIVE=1`, Emily GPU, `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
+| `gliner_native` | Emily GPU (`OBSCURA_GLINER_NATIVE=1`) or experimental EMLX GPU (`OBSCURA_GLINER_NATIVE_BACKEND=emlx`), `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
 | `gliner_spikes` | Emily GPU and `oracles.safetensors` under `OBSCURA_GLINER_NATIVE_SPIKE_DIR` (default `.cache/gliner-native-spikes`). |
 
 Keep `OBSCURA_GLINER_ORTEX=1` set for all Ortex rows. For the other

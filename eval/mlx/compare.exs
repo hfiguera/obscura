@@ -11,23 +11,23 @@ defmodule MLXComparison do
 
   def run([name, count, output, mode]) when mode in ["full", "sample"] do
     profile = String.to_existing_atom(name)
-    backend = String.to_existing_atom(System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND"))
+    backend = backend(profile)
     workers = String.to_integer(count)
 
     true =
-      profile in [:balanced, :accurate, :openmed_pii] and workers in [1, 4] and
-        backend in [:emily, :emlx]
+      profile in [:balanced, :accurate, :openmed_pii, :hybrid_gliner_urchade] and
+        workers in [1, 4]
 
     {:ok, descriptor} = Obscura.Profile.fetch(profile)
     {all, subset, selections} = corpus(profile)
     samples = if mode == "sample", do: subset, else: all
 
     {prep_us, roles, opts} = prepare(profile, backend, [])
-    trim_cache(profile, backend)
+    trim_cache(cache_threshold(profile, backend), backend)
     {first_us, {:ok, _}} = :timer.tc(fn -> Obscura.analyze("Alice works in Paris.", opts) end)
     # Warm both public APIs before the measured batches.
     batch(Enum.take(subset, 32), workers, :redact, opts, backend)
-    true = memory(backend).active > 0
+    true = backend == :ortex or memory(backend).active > 0
     IO.inspect({profile, backend, workers, :ready, prep_us, first_us})
     {analysis, spans} = measure(samples, workers, :analyze, opts, backend)
     {redaction, outputs} = measure(subset, workers, :redact, opts, backend)
@@ -66,7 +66,7 @@ defmodule MLXComparison do
       schedulers: System.schedulers_online(),
       selections: selections,
       mode: mode,
-      cache_trim_threshold: if(profile == :openmed_pii, do: cache_threshold()),
+      cache_trim_threshold: cache_threshold(profile, backend),
       prepare_us: prep_us,
       first_analysis_us: first_us,
       analysis: analysis,
@@ -77,7 +77,7 @@ defmodule MLXComparison do
       redaction_sha256: hash(outputs)
     }
 
-    if profile == :openmed_pii do
+    if profile in [:openmed_pii, :hybrid_gliner_urchade] do
       File.write!(
         output <> ".pairs",
         JSON.encode!(%{
@@ -88,7 +88,7 @@ defmodule MLXComparison do
     end
 
     # Align confidences by document, entity and offsets for paired numeric checks.
-    if workers == 4 and profile != :openmed_pii do
+    if workers == 4 and profile in [:balanced, :accurate] do
       scores =
         for matches <- spans,
             {_, _, _, score} <-
@@ -103,6 +103,21 @@ defmodule MLXComparison do
     IO.inspect(
       {:complete, profile, backend, workers, analysis.rps, redaction.rps, result.spans_sha256}
     )
+  end
+
+  defp backend(:hybrid_gliner_urchade) do
+    case {System.get_env("OBSCURA_GLINER_ORTEX"), System.get_env("OBSCURA_GLINER_NATIVE_BACKEND")} do
+      {"1", nil} -> :ortex
+      {nil, "emily"} -> :emily
+      {nil, "emlx"} -> :emlx
+    end
+  end
+
+  defp backend(_) do
+    case System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND") do
+      "emily" -> :emily
+      "emlx" -> :emlx
+    end
   end
 
   defp scores({tp, fp, fnc}) do
@@ -150,7 +165,7 @@ defmodule MLXComparison do
   defp batch(rows, workers, api, opts, backend) do
     true = rem(length(rows), workers) == 0
     parent = self()
-    profile = opts[:profile].profile
+    threshold = cache_threshold(opts[:profile].profile, backend)
 
     tasks =
       for i <- 0..(workers - 1) do
@@ -163,7 +178,7 @@ defmodule MLXComparison do
             :start ->
               Enum.map(shard, fn {_, row} ->
                 {us, {:ok, result}} = :timer.tc(Obscura, api, [row.text, opts])
-                trim_cache(profile, backend)
+                trim_cache(threshold, backend)
                 {us, compact(api, result)}
               end)
           end

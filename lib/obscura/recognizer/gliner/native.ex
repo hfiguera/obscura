@@ -1,11 +1,11 @@
 defmodule Obscura.Recognizer.GLiNER.Native do
   @moduledoc """
-  Experimental native Nx/Emily serving for the pinned Urchade GLiNER model.
+  Experimental native Nx GPU serving for the pinned Urchade GLiNER model.
 
   This adapter requires an explicit local Safetensors export and never downloads
-  model assets. Both Emily backend fallback and compiler fallback are forced to
-  `:raise`, so successful inference is evidence of native execution rather than
-  silent evaluator or BinaryBackend fallback.
+  model assets. The default is Emily. Select experimental EMLX with
+  `backend: :emlx` or `OBSCURA_GLINER_NATIVE_BACKEND=emlx`. Both paths use
+  the GPU and check the output backend. Neither changes global Nx defaults.
   """
 
   alias Obscura.Internal.AdapterOptions
@@ -54,7 +54,7 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   @type t :: %__MODULE__{}
 
   @doc """
-  Builds a strict Emily GPU serving from a local native Urchade export.
+  Builds a strict GPU serving from a local native Urchade export.
   """
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts \\ []) do
@@ -65,11 +65,12 @@ defmodule Obscura.Recognizer.GLiNER.Native do
     model = Keyword.get(opts, :model, @model)
 
     with :ok <- require_model(model),
+         {:ok, backend} <- select_backend(opts),
          {:ok, shape_buckets} <- shape_buckets(opts),
          :ok <- ensure_dependency(Module.concat(["Nx"]), :nx, opts),
          :ok <- ensure_dependency(Module.concat(["Safetensors"]), :safetensors, opts),
          :ok <- ensure_dependency(Module.concat(["Tokenizers", "Tokenizer"]), :tokenizers, opts),
-         {:ok, runtime} <- configure_emily(opts),
+         {:ok, runtime} <- configure_backend(backend, opts),
          {:ok, config} <- Config.new(Keyword.put(opts, :model, model)),
          {:ok, spec} <- ModelRegistry.fetch(model),
          {:ok, paths} <- ModelRegistry.resolve_native_paths(spec, opts),
@@ -96,10 +97,10 @@ defmodule Obscura.Recognizer.GLiNER.Native do
            adapter: __MODULE__,
            model: model,
            model_revision: @model_revision,
-           backend: :emily,
+           backend: backend,
            device: runtime.device,
            native: true,
-           fuse: false,
+           fuse: runtime.options[:fuse],
            backend_fallback: :raise,
            compiler_fallback: :raise,
            manifest_sha256: manifest.sha256,
@@ -129,7 +130,7 @@ defmodule Obscura.Recognizer.GLiNER.Native do
            ),
          {:ok, logits} <- execute(serving, input, serving.compiled),
          {:ok, spans} <- Decoder.decode(logits, prepared, config, text) do
-      {:ok, Enum.map(spans, &native_metadata/1)}
+      {:ok, Enum.map(spans, &native_metadata(&1, serving.metadata.backend))}
     end
   end
 
@@ -221,7 +222,29 @@ defmodule Obscura.Recognizer.GLiNER.Native do
     if valid?, do: {:ok, buckets}, else: {:error, {:invalid_gliner_native_shape_buckets, buckets}}
   end
 
-  defp configure_emily(opts) do
+  defp select_backend(opts) do
+    case Keyword.get(opts, :backend, System.get_env("OBSCURA_GLINER_NATIVE_BACKEND", "emily")) do
+      value when value in [:emily, "emily"] -> {:ok, :emily}
+      value when value in [:emlx, "emlx"] -> {:ok, :emlx}
+      _ -> {:error, {:unsupported_gliner_native_backend, [:emily, :emlx]}}
+    end
+  end
+
+  defp configure_backend(:emlx, opts) do
+    backend = {EMLX.Backend, device: :gpu}
+
+    with :ok <- ensure_dependency(EMLX, :emlx, opts),
+         :ok <- ensure_dependency(EMLX.Backend, :emlx, opts),
+         {:ok, _applications} <- start_application(:emlx, opts) do
+      # EMLX can start without a GPU. Probe it before loading the model.
+      0 = Nx.to_number(Nx.tensor(0, backend: backend))
+      {:ok, %{backend: backend, compiler: EMLX, device: :gpu, options: []}}
+    end
+  rescue
+    error -> {:error, {:backend_configuration_failed, :emlx, error.__struct__}}
+  end
+
+  defp configure_backend(:emily, opts) do
     backend = Module.concat(["Emily", "Backend"])
     compiler = Module.concat(["Emily", "Compiler"])
 
@@ -229,8 +252,14 @@ defmodule Obscura.Recognizer.GLiNER.Native do
          :ok <- ensure_dependency(backend, :emily, opts),
          :ok <- ensure_dependency(compiler, :emily, opts),
          :ok <- put_emily_policy(opts),
-         {:ok, _applications} <- start_application(opts) do
-      {:ok, %{backend: {backend, device: :gpu}, compiler: compiler, device: :gpu}}
+         {:ok, _applications} <- start_application(:emily, opts) do
+      {:ok,
+       %{
+         backend: {backend, device: :gpu},
+         compiler: compiler,
+         device: :gpu,
+         options: [native: true, native_fallback: :raise, fuse: false]
+       }}
     end
   end
 
@@ -241,23 +270,17 @@ defmodule Obscura.Recognizer.GLiNER.Native do
     :ok
   end
 
-  defp start_application(opts) do
+  defp start_application(app, opts) do
     opts
     |> Keyword.get(:application_starter, &Application.ensure_all_started/1)
-    |> then(& &1.(:emily))
+    |> then(& &1.(app))
   end
 
   defp compile(function, runtime, opts) do
     compiler = Keyword.get(opts, :defn_jit, &Nx.Defn.jit/2)
 
-    {:ok,
-     compiler.(function,
-       compiler: runtime.compiler,
-       device: runtime.device,
-       native: true,
-       native_fallback: :raise,
-       fuse: false
-     )}
+    options = [compiler: runtime.compiler, device: runtime.device] ++ runtime.options
+    {:ok, compiler.(function, options)}
   rescue
     error -> {:error, {:gliner_native_compile_failed, error.__struct__, Exception.message(error)}}
   end
@@ -356,12 +379,12 @@ defmodule Obscura.Recognizer.GLiNER.Native do
     |> Base.encode16(case: :lower)
   end
 
-  defp native_metadata(span) do
+  defp native_metadata(span, backend) do
     metadata =
       span.metadata
       |> Map.put(:source, :gliner_native)
       |> Map.put(:adapter, "Obscura.Recognizer.GLiNER.Native")
-      |> Map.put(:backend, :emily)
+      |> Map.put(:backend, backend)
       |> Map.put(:device, :gpu)
       |> Map.put(:fallback, :raise)
 

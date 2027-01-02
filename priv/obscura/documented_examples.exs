@@ -108,6 +108,8 @@
        "Preparation intentionally loads optional model assets outside the base test suite."}
     ],
     "Urchade GLiNER Multi PII" => [
+      {:opt_in, "test/obscura/recognizer/gliner/native_real_model_test.exs",
+       "Requires the native Urchade export, Python reference tensors and an Apple Silicon GPU."},
       {:opt_in, "test/obscura/recognizer/gliner/urchade_coreml_test.exs",
        "Requires the pinned Urchade ONNX assets, Apple CoreML, and the conditional Ortex fork."}
     ],
@@ -116,7 +118,7 @@
       {:opt_in, "test/obscura/privacy_filter/real_model_test.exs",
        "Inference requires a local checkpoint and explicit accelerator backend."}
     ],
-    "GLiNER, Native Emily, and Generic Ortex" => [
+    "GLiNER, Native MLX, and Generic Ortex" => [
       {:opt_in, "test/obscura/recognizer/gliner/real_model_test.exs",
        "Requires optional Ortex/Tokenizers dependencies and local ONNX assets."}
     ]

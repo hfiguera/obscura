@@ -28,8 +28,9 @@ defmodule Obscura.Internal.AdapterOptions do
                   ~w(dependency_checker model_dir config_path tokenizer_path manifest_path)a
   @ortex @gliner_build ++ ~w(onnx_path execution_providers optimization_level profile_prefix
                             ortex_module coreml_options)a
-  @native @gliner_build ++ ~w(weights_path shape_buckets verify_weights_hash backend_transfer
-                             application_starter application_env_putter defn_jit)a
+  @native @gliner_build ++
+            ~w(backend weights_path shape_buckets verify_weights_hash backend_transfer
+               application_starter application_env_putter defn_jit)a
   @filter ~w(score min_span_logprob label_map)a
   @filter_build @backend ++
                   ~w(checkpoint config decoder discard_overlapping_spans dtypes

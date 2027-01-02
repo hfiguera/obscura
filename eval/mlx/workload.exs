@@ -1,6 +1,7 @@
 defmodule MLXWorkload do
   @moduledoc false
   alias Obscura.Eval.Operational.Dataset
+  alias Obscura.Recognizer.GLiNER.Native
 
   @compile {:no_warn_undefined, [Emily.Memory, EMLX]}
   @datasets [
@@ -8,6 +9,32 @@ defmodule MLXWorkload do
     synth_dataset_v2_all: 108,
     nemotron_pii_test_subset_all: 36
   ]
+
+  def prepare(:hybrid_gliner_urchade = profile, backend, []) do
+    # Only the benchmark injects a native serving into the CPU profile.
+    {dir, options} = gliner_options(backend)
+    model = verify_gliner!(dir, backend)
+
+    {prep_us, {:ok, runtime}} =
+      :timer.tc(fn -> Obscura.Profile.Runtime.build(profile, [model_dir: dir] ++ options) end)
+
+    serving = runtime.resources.gliner
+
+    case backend do
+      :ortex ->
+        %{execution_providers: [:cpu], runtime_module: Ortex} = serving
+        true = serving.paths.onnx_path == Path.join(dir, "model.onnx")
+
+      _ ->
+        %{backend: ^backend, device: :gpu, compiler_fallback: :raise, backend_fallback: :raise} =
+          serving.metadata
+
+        true = serving.metadata.weights_sha256 == model.weights
+    end
+
+    {prep_us, %{gliner: Map.put(model, :config_hash, hash(serving.config))},
+     [profile: runtime, include_text: false, telemetry: false]}
+  end
 
   def prepare(profile, backend, extra) do
     if backend == :emily do
@@ -30,6 +57,45 @@ defmodule MLXWorkload do
     {prep_us, roles, opts}
   end
 
+  defp gliner_options(:ortex) do
+    {System.fetch_env!("OBSCURA_GLINER_URCHADE_MODEL_DIR"), [execution_providers: [:cpu]]}
+  end
+
+  defp gliner_options(backend) when backend in [:emily, :emlx] do
+    builder = fn opts ->
+      opts
+      |> Obscura.Internal.AdapterOptions.take(:native)
+      |> Keyword.put(:backend, backend)
+      |> Native.build()
+    end
+
+    {System.fetch_env!("OBSCURA_GLINER_NATIVE_MODEL_DIR"), [gliner_serving_builder: builder]}
+  end
+
+  defp verify_gliner!(dir, backend) do
+    reference =
+      File.read!(Path.join(__DIR__, "../gliner/urchade-export-reference.json")) |> JSON.decode!()
+
+    native =
+      File.read!(Path.join(__DIR__, "../gliner/urchade-native-emily-evidence.json"))
+      |> JSON.decode!()
+
+    files = reference["export"]["files"]
+    true = reference["model"]["revision"] == native["model"]["revision"]
+
+    {file, weights} =
+      if backend == :ortex,
+        do: {"model.onnx", files["model.onnx"]},
+        else: {"model.safetensors", native["model"]["weights_sha256"]}
+
+    for name <- ["tokenizer.json", "gliner_config.json"] do
+      verify_file!(dir, name, Map.fetch!(files, name))
+    end
+
+    verify_file!(dir, file, weights)
+    %{model: reference["model"]["id"], revision: reference["model"]["revision"], weights: weights}
+  end
+
   defp model_options(:openmed_pii) do
     checkpoint = System.fetch_env!("OBSCURA_PRIVACY_FILTER_CHECKPOINT")
 
@@ -39,15 +105,7 @@ defmodule MLXWorkload do
     }
 
     for {name, expected} <- files do
-      digest =
-        checkpoint
-        |> Path.join(name)
-        |> File.stream!(1024 * 1024)
-        |> Enum.reduce(:crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1))
-        |> :crypto.hash_final()
-        |> Base.encode16(case: :lower)
-
-      if digest != expected, do: raise("Unexpected OpenMed checkpoint file: #{name}")
+      verify_file!(checkpoint, name, expected)
     end
 
     {[checkpoint: checkpoint],
@@ -80,6 +138,18 @@ defmodule MLXWorkload do
      end}
   end
 
+  defp verify_file!(dir, name, expected) do
+    digest =
+      dir
+      |> Path.join(name)
+      |> File.stream!(1024 * 1024)
+      |> Enum.reduce(:crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1))
+      |> :crypto.hash_final()
+      |> Base.encode16(case: :lower)
+
+    if digest != expected, do: raise("Unexpected model file: #{name}")
+  end
+
   def corpus(profile) do
     sets =
       for {ds, count} <- @datasets do
@@ -106,11 +176,22 @@ defmodule MLXWorkload do
     do: :crypto.hash(:sha256, :erlang.term_to_binary(term, [:deterministic])) |> Base.encode16()
 
   # Both runtimes expose clear_cache. Only EMLX exposes a cache limit.
-  @cache_threshold 8 * 1024 * 1024 * 1024
-  def cache_threshold, do: @cache_threshold
+  @gib 1024 * 1024 * 1024
+  def cache_threshold(:openmed_pii, _), do: 8 * @gib
 
-  def trim_cache(:openmed_pii, backend) do
-    if memory(backend).cache > @cache_threshold do
+  def cache_threshold(:hybrid_gliner_urchade, backend) when backend in [:emily, :emlx] do
+    case System.get_env("OBSCURA_GLINER_BENCH_CACHE_GIB", "8") do
+      "8" -> 8 * @gib
+      "48" -> 48 * @gib
+    end
+  end
+
+  def cache_threshold(_, _), do: nil
+
+  def trim_cache(nil, _), do: :ok
+
+  def trim_cache(threshold, backend) do
+    if memory(backend).cache > threshold do
       case backend do
         :emily -> Emily.Memory.clear_cache()
         :emlx -> EMLX.clear_cache()
@@ -118,10 +199,10 @@ defmodule MLXWorkload do
     end
   end
 
-  def trim_cache(_, _), do: :ok
-
+  def reset(:ortex), do: :ok
   def reset(:emily), do: Emily.Memory.reset_peak()
   def reset(:emlx), do: EMLX.reset_peak_memory()
+  def memory(:ortex), do: nil
   def memory(:emily), do: Emily.Memory.stats()
 
   def memory(:emlx) do

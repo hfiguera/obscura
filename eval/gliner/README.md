@@ -63,3 +63,36 @@ OBSCURA_GLINER_ORTEX=1 \
 CARGO_BUILD_TARGET=aarch64-apple-darwin \
 mix deps.compile ortex --force
 ```
+
+## Native Urchade
+
+After the pinned ONNX export above, reuse its tokenizer, configuration and
+cached checkpoint. In the same Python environment, export the native weights
+and record a Python reference trace. The native adapter loads Safetensors
+directly and does not need ONNX Runtime during inference.
+
+```sh
+export OBSCURA_GLINER_URCHADE_MODEL_DIR="$HOME/.cache/obscura/urchade-gliner-multi-pii-v1"
+export OBSCURA_GLINER_NATIVE_MODEL_DIR=.cache/gliner-urchade-native
+export OBSCURA_GLINER_NATIVE_ORACLE_DIR=.cache/gliner-native-full-parity
+python eval/gliner/export_urchade_native.py --tokenizer-dir "$OBSCURA_GLINER_URCHADE_MODEL_DIR" --output-dir "$OBSCURA_GLINER_NATIVE_MODEL_DIR"
+python eval/gliner/native_spikes/generate_full_oracle.py --output-dir "$OBSCURA_GLINER_NATIVE_ORACLE_DIR"
+```
+
+Use a fresh VM for each backend. The EMLX flag includes both EMLX and
+Tokenizers. The original native flag selects Emily. Both native runs compare
+all 12 encoder layers and the head with Python, then check logits and decoded
+spans against the ONNX reference cases.
+
+```sh
+OBSCURA_GLINER_NATIVE_BACKEND=emlx mix deps.get
+OBSCURA_GLINER_NATIVE_BACKEND=emlx mix test.experimental --suite gliner_native
+OBSCURA_GLINER_NATIVE=1 mix deps.get
+OBSCURA_GLINER_NATIVE=1 mix test.experimental --suite gliner_native
+OBSCURA_GLINER_ORTEX=1 mix deps.get
+OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_urchade
+sh eval/mlx/gliner.sh
+```
+
+See the [three-backend workload](../mlx/README.md#native-gliner-and-ortex-cpu)
+for measurement details.

@@ -16,7 +16,14 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
     model_dir = System.fetch_env!("OBSCURA_GLINER_NATIVE_MODEL_DIR")
     oracle_dir = System.get_env("OBSCURA_GLINER_NATIVE_ORACLE_DIR", @full_oracle_dir)
 
+    original_backend = Nx.default_backend()
+    original_compiler = Nx.Defn.default_options()
     {:ok, serving} = Native.build(model_dir: model_dir)
+    assert Nx.default_backend() == original_backend
+    assert Nx.Defn.default_options() == original_compiler
+    expected = System.get_env("OBSCURA_GLINER_NATIVE_BACKEND", "emily")
+    assert Atom.to_string(serving.metadata.backend) == expected
+    assert serving.metadata.device == :gpu
     oracle = Safetensors.read!(Path.join(oracle_dir, "full_oracle.safetensors"))
     reference = @parity_reference |> File.read!() |> Jason.decode!()
 
@@ -26,6 +33,13 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
   test "matches every recorded Python layer and head stage", context do
     {:ok, trace, prepared} =
       Native.trace(context.serving, "Rachel works at Google in Paris.")
+
+    if context.serving.metadata.backend == :emlx do
+      assert context.serving.compiler == EMLX
+      assert %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = trace["logits"]
+    else
+      assert context.serving.compiler == Emily.Compiler
+    end
 
     assert_input_parity(prepared.tensors, context.oracle)
     assert_close!(trace["embedding"], context.oracle["expected.embedding"], "embedding")
@@ -89,7 +103,8 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
            ]
 
     assert Enum.all?(results, fn result ->
-             result.metadata.backend == :emily and result.metadata.device == :gpu and
+             result.metadata.backend == context.serving.metadata.backend and
+               result.metadata.device == :gpu and
                result.metadata.fallback == :raise and
                result.metadata.adapter == "Obscura.Recognizer.GLiNER.Native"
            end)
