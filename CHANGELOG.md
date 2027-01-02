@@ -4,6 +4,15 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Check built-in location matches against adjacent address fields in all
+  four profiles. Withhold ambiguous matches from callbacks, masks,
+  hashes and vaults when a boundary is recognized. See the
+  [limitation for formatted labels](docs/known-limitations.md#formatted-field-labels).
+- Limit the values Efficient passes to location and person operators when
+  expanding a labeled address or a name with a title. A neighboring PIN
+  can stay redacted without entering a city callback, hash, mask or vault.
+  See [operator boundaries](docs/operators.md#what-an-operator-can-read).
+
 ## 0.5.4
 
 - Custom patterns can [select one regex capture group](docs/recognizers.md#selecting-a-capture-group)

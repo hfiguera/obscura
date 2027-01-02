@@ -4,11 +4,22 @@ defmodule Obscura.Spacy.BoundariesTest do
 
   defp span(text, fragment, label) do
     {first, length} = :binary.match(text, fragment)
-    %{"label" => label, "byte_start" => first, "byte_end" => first + length}
+
+    %Obscura.Analyzer.Result{
+      entity: if(label == "PERSON", do: :person, else: :location),
+      source_entity: label,
+      recognizer: :ner,
+      score: 0.85,
+      text: fragment,
+      byte_start: first,
+      start: first,
+      byte_end: first + length,
+      end: first + length
+    }
   end
 
   defp contents(text, spans) do
-    Enum.map(spans, &binary_part(text, &1["byte_start"], &1["byte_end"] - &1["byte_start"]))
+    Enum.map(spans, &binary_part(text, &1.byte_start, &1.byte_end - &1.byte_start))
   end
 
   test "form boundaries retain Unicode bytes and exclude the following field" do

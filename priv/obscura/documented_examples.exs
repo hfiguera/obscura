@@ -1,5 +1,6 @@
 %{
   "docs/efficient.md" => %{
+    "Form fields and operator inputs" => [{:test, "test/obscura/profile/operator_isolation_test.exs"}],
     "Install once, prepare at startup" => [
       {:test, "test/mix/tasks/obscura.efficient.install_test.exs"},
       {:opt_in, "test/obscura/spacy/real_model_test.exs",

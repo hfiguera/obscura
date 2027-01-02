@@ -91,7 +91,7 @@ that hides an account number and keeps the day visible in one call.
 | Entities | `:credit_card`, `:date_time`, `:domain`, `:email`, `:iban`, `:ip_address`, `:location`, `:person`, `:phone`, `:street_address`, `:title`, `:url`, `:us_ssn` |
 | Model contribution | `PERSON` becomes `:person`; `GPE`, `LOC`, and `FAC` become `:location`; no organization NER. Other entities use existing deterministic/context recognizers. |
 | Scores | NER's assigned 0.85 is a ranking score, not calibrated confidence |
-| Boundary policy | Trim outer form/Markdown punctuation, stop at a following form field, include adjacent supported honorifics, and expand an existing location within a labeled address field of at most 256 bytes |
+| Boundary policy | Trim outer form/Markdown punctuation, stop at a following form field, include adjacent supported honorifics, and protect labeled address fields of at most 256 bytes around a detected location |
 | Capacity | Integer `workers: 1..4`, default 1; one native request per worker; math-library threads fixed to 1 |
 | Limits | 1,048,576 UTF-8 input bytes, 10,000 tokens, 8 MiB response frame; native NER can reject long text within the byte limit |
 | Deadline | Integer `request_timeout: 1..300_000` milliseconds, default 30,000 |
@@ -108,10 +108,76 @@ performed. Applications must choose document splitting and cross-chunk policy
 explicitly. Check readiness before accepting traffic and retry busy errors
 with application-level bounds and backoff.
 
+## Form fields and operator inputs
+
+Efficient can expand a location to cover a labeled address or include
+`Dr.` before a predicted name. The expanded analysis span can be useful
+for a fixed replacement. A [value-reading operator](operators.md#what-an-operator-can-read)
+gets at most the underlying prediction. For example, a name predicted as
+`Alice Smith` can cover `Dr. Alice Smith` while a person callback receives
+only `Alice Smith`.
+
+In a mixed field such as `Address: Boston | Employee ID: HR-483921`,
+Efficient keeps the city separate and carries extra protection in
+`coverage`. Allowing the city alone cannot exempt the whole field.
+A prediction over a recognized credential or an ambiguous numbered street
+can be withheld from the location operator entirely. An independent street
+or ID detection can still use its own operator. Preserve every result and
+its metadata when passing single or batch analysis to `Obscura.anonymize/3`.
+
+Efficient checks the address line even if the model predicts a neighboring
+value separately. A slash, a spaced dash or a tab can introduce a labeled
+field. For example, a single prediction of `San José - Ref #K74200012`
+can pass `San José` to the location operator and keep the reference hidden.
+A hyphen inside a name and a unit such as `Apt #4` have different meanings.
+When the split is unclear, the [operator can receive no value](operators.md#what-an-operator-can-read).
+
+The policy uses field structure, byte offsets and the existing postal rules.
+A separated label can use Unicode letters and marks. The address heading,
+bare credential terms and model still assume English. Testing different
+scripts with fixed predictions checks operator behavior only. It cannot
+establish equal detection quality across languages. These rules cannot
+identify every credential, postal layout or model error. Add explicit
+rules for sensitive fields in your application and test real input formats.
+
+A [paired spelling check](../eval/release_governance/reader_variants.exs)
+varies six cities with and without diacritics and another six between
+English and local spellings. Run it in a compiled checkout with the
+installed model using
+`MIX_ENV=test mix run --no-compile eval/release_governance/reader_variants.exs`.
+It prints aggregate counts and fails if a callback reads anything beyond
+a single city. The table compares 0.5.4 with this change. Each group
+uses the same eight synthetic fields per city and selects only `:location`.
+
+| Spelling | Cases | Unexpected reads in 0.5.4 | Unexpected reads now | Adjacent value visible in both |
+| --- | ---: | ---: | ---: | ---: |
+| Without diacritics | 48 | 32 | 0 | 16 |
+| With diacritics | 48 | 18 | 0 | 30 |
+| English | 48 | 36 | 0 | 12 |
+| Local script | 48 | 0 | 0 | 48 |
+
+The model missed many locations in this small sample. A missing callback
+can coincide with a visible secret. These counts describe the selected
+examples only. Avoid relying on a city match to hide another field.
+For a labeled numeric PIN, [select a capture group](recognizers.md#selecting-a-capture-group)
+and include the rule's entity in the request.
+
+```elixir
+pin = Obscura.Recognizer.PatternDefinition.new!(
+  name: :pin,
+  entity: :pin,
+  patterns: [%{name: :digits, regex: ~r/\bPIN\h+([0-9]+)\b/i, capture: 1, score: 0.99}]
+)
+
+Obscura.redact("Address: 東京 | PIN 834975",
+  profile: runtime, entities: [:location, :pin], recognizers: [pin])
+```
+
 ## Asset upgrades and provenance
 
 `efficient-v1`, native protocol 1, model version 3.8.0, and boundary policy
-`efficient_v1` are pinned. A new model, tokenizer, decoder, or boundary policy
+`efficient_v2` are pinned. The new policy runs in Elixir and reuses the
+existing model, native executable and cache. A new model, tokenizer, decoder, or boundary policy
 requires a new asset/policy version, independent accuracy and workload checks,
 and release notes. The installer never follows a `latest` model tag. A failed
 installation removes its staging directory and leaves an existing installation
@@ -144,7 +210,7 @@ environment, not identical output across different SDKs or library toolchains.
 
 ## Evidence and limits
 
-The [release evaluation](https://github.com/hfiguera/obscura/blob/main/eval/efficient/README.md) uses separate development
+The original `efficient_v1` [release evaluation](https://github.com/hfiguera/obscura/blob/main/eval/efficient/README.md) uses separate development
 and untouched test sets. On 5,000 synthetic application-like test documents,
 exact-span F1 is 0.6654 for `:efficient`, 0.6406 for the original native profile,
 0.6351 for `:fast`, and 0.6102 for pinned Presidio. Efficient has fewer false

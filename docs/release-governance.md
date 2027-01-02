@@ -91,9 +91,33 @@ python3 -B eval/release_governance/review.py --gate --package obscura-0.5.4.tar
 
 Check the candidate revision and the recorded results against the test
 reports. The verifier checks the [0.5.4 release record](../eval/release_governance/v0.5.4.json),
-its pinned comparison and test evidence, and the archive SHA-256. It does
-not rerun tests or publish the package. If the package changes, test the
-new archive and update the revision and checksum. The [release review](../eval/release_governance/README.md)
+its pinned comparison and test evidence, and the archive SHA-256. The
+ordinary review reads frozen evidence and requires no model.
+
+For the current eligible release, `--gate --package` also runs the
+[operator isolation check](../eval/release_governance/reader_gate.exs)
+on a verified copy of the archive. Install [Efficient](efficient.md#install-once-prepare-at-startup)
+first. The check uses Elixir and `Mix.install` in a temporary directory.
+Dependencies may need network access. Inference uses local assets.
+The check compares actual callback arguments and protected output against
+literal synthetic examples, independently of the model's reported offsets.
+It covers direct and structured redaction, single and batch analysis followed
+by anonymization, and both default and location-only selection.
+
+Fourteen examples require exact callback inputs, including cases where
+the model predicts a whole mixed field or assigns a location label to a
+security answer. Another 688 generated cases
+check allowed values, including cases where the operator must never run.
+Unexpected reads, duplicate reads beyond the allowed count and visible
+protected values fail the check. It reports withheld reads separately
+because the model can disagree with the deterministic classification.
+Review these differences for lost functionality and uneven results across
+formats. Use fresh inputs to evaluate general accuracy.
+
+The published 0.5.4 archive **fails this new check** on the adjoining PIN.
+Its original review stays intact. A failed live check blocks publication
+even if the frozen review was eligible. To check a new candidate, test the
+new archive and update the release record, revision and checksum. The [release review](../eval/release_governance/README.md)
 explains the comparison scope and unresolved findings.
 
 A normal verification run checks the integrity of a review even when

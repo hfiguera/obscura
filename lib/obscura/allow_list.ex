@@ -16,6 +16,17 @@ defmodule Obscura.AllowList do
     Enum.reject(results, &allowed?(for_matching(&1, source), allow_list))
   end
 
+  # A composite address previously matched the allow list as one field.
+  # Narrowing a reader must not allow a safe city to exempt the whole form.
+  defp for_matching(
+         %{recognizer: :ner, metadata: %{protected_form: {first, last}}} = result,
+         source
+       )
+       when is_binary(source) and is_integer(first) and is_integer(last) and
+              first >= 0 and first < last and last <= byte_size(source) do
+    %{result | text: binary_part(source, first, last - first)}
+  end
+
   # NER can omit text before filtering. Borrow the validated source range
   # for location and admission checks without exposing it to callbacks.
   defp for_matching(

@@ -56,6 +56,7 @@ defmodule Obscura.Recognizer.Postal.Layout do
   """mux
 
   def field_rules, do: @field_rules
+  def location_key_pattern, do: @key
 
   def scan(text, inline, cues) do
     records =
@@ -144,6 +145,34 @@ defmodule Obscura.Recognizer.Postal.Layout do
   @number ~r/(?:\A|[\s:=(])([0-9]{1,6}[ \t]{1,4})\z/
   @right ~r/\G(?:#{@region}|\h{1,4}(?:#{@canadian}|#{@british}))#{@stop}/u
   @locality ~r/\A#{@name}\z/u
+
+  # A facility prediction can cover a street, with or without its
+  # house number. Neither form authorizes a location reader.
+  @street_head ~r/\A#{@house}#{@road}\b/u
+  @road_head ~r/\A#{@road}\b/u
+  @numbered_component ~r/\A#{@house}[^,;|｜；\r\n]+(?=[,;|｜；])/u
+
+  def numbered_street?(%{byte_start: first, byte_end: last}, text, address) do
+    value = binary_part(text, first, last - first)
+    offset = max(0, first - 12)
+
+    numbered_component?(first, text, address) or Regex.match?(@street_head, value) or
+      (Regex.match?(@number, binary_part(text, offset, first - offset)) and
+         Regex.match?(@road_head, value))
+  end
+
+  # Inside an address the leading numbered component is ambiguous even
+  # when the street suffix is unfamiliar or written in another script.
+  defp numbered_component?(_, _, nil), do: false
+
+  defp numbered_component?(first, text, address) do
+    value = binary_part(text, address.first, address.last - address.first)
+
+    case Regex.run(@numbered_component, value, return: :index) do
+      [{0, size}] -> first < address.first + size
+      nil -> false
+    end
+  end
 
   def protect(%{entity: :location, byte_start: first, byte_end: last} = result, text)
       when last - first <= 160 do
