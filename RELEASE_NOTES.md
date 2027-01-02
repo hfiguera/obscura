@@ -8,6 +8,11 @@ operator. When the boundary is unclear, a callback may receive fewer
 values and a vault may restore less text. Add a dedicated recognizer for
 secrets that must be protected even when location detection misses them.
 
+**Known limitation.** With [formatted or annotated labels](docs/known-limitations.md#formatted-field-labels),
+a location callback or vault can still receive a neighboring secret.
+Check callback inputs and restored values before upgrading. In some
+formats, Efficient can now invoke a callback that 0.5.4 skipped.
+
 ## Efficient operator inputs
 
 In 0.5.4 a location operator could receive the entire field in

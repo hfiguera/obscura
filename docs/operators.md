@@ -57,6 +57,12 @@ as a location, as in `Address: 12 Oak Road | Destination: Dublin`.
 An operator may receive fewer values after this change. Rehydration
 cannot recover a withheld value from an irreversible replacement.
 
+**Formatted labels can change the result.** Markdown or annotations in
+a label can cause a location callback or vault to receive a neighboring
+secret even when the output looks fully redacted. See
+[formatted field labels](known-limitations.md#formatted-field-labels)
+for precautions.
+
 These limits apply to entity-specific and default operators. A separate
 detection can still use its own operator. Use a dedicated recognizer for
 fields you need to protect independently, even when a nearby city is

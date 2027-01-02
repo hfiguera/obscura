@@ -93,6 +93,24 @@ surface.
 
 ## Privacy and Operations
 
+### Formatted field labels
+
+A place name can also be a password or a security answer. Markdown
+formatting or annotations in a field label can make the boundary between
+an address and the next field unclear. With Efficient, Balanced or
+Accurate, a location callback can then receive the neighboring value,
+even when the redacted output hides it. A location vault can retain that
+value for later restoration. Setting `include_text: false` only omits the
+match text from analysis results.
+
+Keep known secrets in separate fields and [drop or replace them](structured-redaction.md#field-policies)
+before processing free text. For mixed text, use fixed replacements when
+you cannot verify field boundaries. Test the actual callback arguments
+and restored values with synthetic examples of the formats you accept.
+See [what an operator can read](operators.md#what-an-operator-can-read).
+
+### Handling sensitive data
+
 - Reports and telemetry omit raw values by default, but callers remain
   responsible for logs produced before Obscura receives data.
 - Analyzer results contain detected source text when `include_text: true`.
