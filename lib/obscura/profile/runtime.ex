@@ -523,6 +523,9 @@ defmodule Obscura.Profile.Runtime do
   defp ner_serving_metadata(%NERServing{} = serving), do: NERServing.metadata(serving)
   defp ner_serving_metadata(_serving), do: %{backend: :test_or_custom}
 
+  defp gliner_metadata(%GLiNER.Native{metadata: metadata}),
+    do: Map.put(metadata, :adapter, :native)
+
   defp gliner_metadata(%GLiNEROrtex{} = serving) do
     %{
       adapter: :ortex,

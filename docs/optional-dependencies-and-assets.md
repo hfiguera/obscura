@@ -344,19 +344,27 @@ CPU and uses extensive CPU fallback. `finish_profiling/1` proves provider
 assignment, not GPU-only execution. Model assets and generated native binaries
 remain outside the package and repository.
 
-Urchade also has an experimental native Nx/Emily adapter:
+Urchade also has an experimental native Nx adapter for Apple Silicon.
+Emily remains its default. Select EMLX with `backend: :emlx` at build time.
 
-```text
-Obscura.Recognizer.GLiNER.Native
+```elixir
+{:ok, serving} =
+  Obscura.Recognizer.GLiNER.Native.build(
+    model_dir: ".cache/gliner-urchade-native",
+    backend: :emlx,
+    label_profile: :open_class
+  )
+
+Obscura.Recognizer.GLiNER.analyze("Alice lives in Paris.", serving: serving)
 ```
 
-Enable its development dependency path with `OBSCURA_GLINER_NATIVE=1`. It
-requires Emily, Tokenizers, Nx, Safetensors, a pinned local
-`model.safetensors` export, `tokenizer.json`, `gliner_config.json`, and
-`obscura_native_manifest.json`. It does not require Ortex or ONNX Runtime.
-Both Emily fallback paths are forced to `:raise`. Layer and decoded-span parity
-pass, but the adapter is not promoted because it does not beat Ortex CPU
-latency or the `:balanced` accuracy gates.
+The native adapter requires Nx, Safetensors, Tokenizers and either Emily
+or EMLX. It reads a [local native export](../eval/gliner/README.md#native-urchade)
+with `model.safetensors`, `tokenizer.json`, `gliner_config.json` and
+`obscura_native_manifest.json`. The compiler and tensor transfers target
+the GPU explicitly. Obscura checks the result backend and leaves global
+Nx defaults alone. The public `:hybrid_gliner_urchade` profile continues
+to use Ortex CPU. Native GLiNER has no public profile.
 
 The registry and asset manifest pin the reviewed revision. Authoritative
 benchmarks must continue recording it so an upstream branch change cannot
@@ -428,7 +436,7 @@ Checkpoint paths and hashes belong in local configuration and authoritative
 benchmark metadata, not in the Hex package. The model's inspected license
 metadata is not a clear production grant; verify it before deployment.
 
-## GLiNER, Native Emily, and Generic Ortex
+## GLiNER, Native MLX, and Generic Ortex
 
 GLiNER and generic token-classification Ortex adapters remain advanced,
 experimental capabilities rather than stable product profiles.
@@ -438,6 +446,7 @@ Project development setup:
 ```sh
 OBSCURA_GLINER_ORTEX=1 mix deps.get
 OBSCURA_GLINER_NATIVE=1 mix deps.get
+OBSCURA_GLINER_NATIVE_BACKEND=emlx mix deps.get
 ```
 
 Dependencies:
@@ -447,7 +456,7 @@ Dependencies:
 {:tokenizers, "~> 0.5.1"}
 ```
 
-GLiNER requires a compatible ONNX graph, `tokenizer.json`, and GLiNER config.
+GLiNER with Ortex requires a compatible ONNX graph, `tokenizer.json`, and GLiNER config.
 Configure `OBSCURA_GLINER_MODEL_DIR` or explicit paths. Generic token
 classification uses `OBSCURA_NER_ORTEX_MODEL_DIR` or explicit options.
 
@@ -459,8 +468,11 @@ the exact ONNX, tokenizer, and config hashes recorded in
 `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for tagged parity tests or pass `model_dir`
 directly.
 
-The native Emily path uses a Safetensors checkpoint instead of ONNX. Configure
-`OBSCURA_GLINER_NATIVE_MODEL_DIR`; generated assets remain local and ignored.
+For the native adapter, set `OBSCURA_GLINER_NATIVE_MODEL_DIR` to the exported
+bundle. In this checkout, use `OBSCURA_GLINER_NATIVE_BACKEND=emlx` on each Mix
+invocation to include EMLX and Tokenizers and select EMLX by default. Use
+`OBSCURA_GLINER_NATIVE=1` for Emily. An explicit native `backend:` option takes
+precedence over the environment. Keep generated assets local.
 
 For the independent adapter, checkpoint and GPU tests, see the
 [model test commands](https://github.com/hfiguera/obscura/blob/main/docs/ci-and-model-validation.md#running-model-tests).

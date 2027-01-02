@@ -124,10 +124,22 @@ defmodule Obscura.Eval.ModelSuites do
       "full_oracle.safetensors"
     )
 
-    require_modules!(
-      [Emily.Compiler, Emily.Backend, Tokenizers.Tokenizer],
-      "OBSCURA_GLINER_NATIVE=1"
-    )
+    case Map.get(env, "OBSCURA_GLINER_NATIVE_BACKEND", "emily") do
+      "emily" ->
+        require_modules!(
+          [Emily.Compiler, Emily.Backend, Tokenizers.Tokenizer],
+          "OBSCURA_GLINER_NATIVE=1"
+        )
+
+      "emlx" ->
+        require_modules!(
+          [EMLX, EMLX.Backend, Tokenizers.Tokenizer],
+          "OBSCURA_GLINER_NATIVE_BACKEND=emlx"
+        )
+
+      _ ->
+        Mix.raise("Choose emily or emlx for OBSCURA_GLINER_NATIVE_BACKEND.")
+    end
   end
 
   def check!(:gliner_spikes, env) do

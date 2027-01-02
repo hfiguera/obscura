@@ -4,6 +4,10 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Add experimental EMLX GPU support for native Urchade GLiNER on Apple
+  Silicon. Pass `backend: :emlx` to `Obscura.Recognizer.GLiNER.Native.build/1`.
+  Emily remains the native default and `:hybrid_gliner_urchade` stays on Ortex CPU.
+
 - Enable opt-in experimental EMLX GPU inference for native Privacy Filter
   and `:openmed_pii` on Apple Silicon. Use `backend: :emlx` with a local
   OpenMed checkpoint. The default backend is unchanged.

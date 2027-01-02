@@ -6,6 +6,7 @@ defmodule Obscura.Recognizer.GLiNER do
   alias Obscura.Analyzer.Explanation
   alias Obscura.Analyzer.Result
   alias Obscura.Internal.AdapterOptions
+  alias Obscura.Internal.Options
   alias Obscura.Recognizer.GLiNER.LabelMap
   alias Obscura.Recognizer.GLiNER.Native
   alias Obscura.Recognizer.GLiNER.Ortex
@@ -47,9 +48,16 @@ defmodule Obscura.Recognizer.GLiNER do
   end
 
   defp serving(opts) do
-    case Keyword.get(opts, :serving) do
-      nil -> build_serving(opts)
-      serving -> {:ok, serving}
+    cond do
+      Keyword.has_key?(opts, :backend) and
+          (opts[:adapter] != :native or not is_nil(opts[:serving])) ->
+        Options.invalid(:backend)
+
+      is_nil(opts[:serving]) ->
+        build_serving(opts)
+
+      true ->
+        {:ok, opts[:serving]}
     end
   end
 
