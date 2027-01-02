@@ -8,6 +8,19 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
   alias Obscura.Eval.Smoke
 
   @tag :tmp_dir
+  test "GLiNER evaluation passes the ONNX variant to model resolution", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+    expected = Path.join(dir, "onnx/model_fp16.onnx")
+
+    assert {:error, {:missing_gliner_onnx, ^expected}} =
+             PresidioCompatibility.ServingBuilder.build(:gliner_ortex,
+               model_dir: dir,
+               dependency_checker: fn _ -> true end,
+               onnx_variant: :fp16
+             )
+  end
+
+  @tag :tmp_dir
   test "JSON and Markdown coverage agree with direct default redaction", %{tmp_dir: dir} do
     on_exit(fn -> File.rm_rf!(dir) end)
     assert {:ok, runtime} = Obscura.Profile.prepare(:fast)

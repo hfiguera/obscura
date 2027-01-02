@@ -23,9 +23,9 @@ defmodule Obscura.Internal.AdapterOptions do
                tokenizer_repository_opts asset_load_retries asset_load_retry_delay bumblebee_module
                bumblebee_text_module telemetry)a
   @gliner ~w(model label_profile threshold per_label_thresholds flat_ner multi_label max_width
-             max_length class_token_index embed_ent_token)a
+             max_length)a
   @ortex @gliner ++
-           ~w(dependency_checker model_dir config_path tokenizer_path onnx_path
+           ~w(dependency_checker model_dir config_path tokenizer_path onnx_path onnx_variant
                        execution_providers optimization_level ortex_module)a
   @filter ~w(score min_span_logprob label_map)a
   @filter_build @backend ++

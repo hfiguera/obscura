@@ -18,19 +18,11 @@ defmodule Obscura.Recognizer.GLiNER.AdapterSupport do
   def merge_config(config, []), do: {:ok, config}
 
   def merge_config(config, opts) do
-    with :ok <- AdapterOptions.validate(opts, :gliner) do
-      opts
-      |> Keyword.put_new(:model, config.model)
-      |> Keyword.put_new(:label_profile, config.label_profile)
-      |> Keyword.put_new(:threshold, config.threshold)
-      |> Keyword.put_new(:max_width, config.max_width)
-      |> Keyword.put_new(:max_length, config.max_length)
-      |> Keyword.put_new(:per_label_thresholds, config.per_label_thresholds)
-      |> Keyword.put_new(:flat_ner, config.flat_ner)
-      |> Keyword.put_new(:multi_label, config.multi_label)
-      |> Keyword.put_new(:class_token_index, config.class_token_index)
-      |> Keyword.put_new(:embed_ent_token, config.embed_ent_token)
-      |> Config.new()
+    with :ok <- AdapterOptions.validate(opts, :gliner),
+         defaults = for(key <- AdapterOptions.keys(:gliner), do: {key, Map.fetch!(config, key)}),
+         {:ok, merged} <- Config.new(Keyword.merge(defaults, opts)) do
+      # The checkpoint determines the tensor layout for every request.
+      {:ok, %{merged | span_mode: config.span_mode}}
     end
   end
 end

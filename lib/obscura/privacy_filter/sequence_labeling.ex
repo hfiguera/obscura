@@ -128,12 +128,6 @@ defmodule Obscura.PrivacyFilter.SequenceLabeling do
     end
   end
 
-  @spec logaddexp(float(), float()) :: float()
-  def logaddexp(left, right) when is_number(left) and is_number(right) do
-    max_value = max(left, right)
-    max_value + :math.log(:math.exp(left - max_value) + :math.exp(right - max_value))
-  end
-
   defp do_windows(example, [], _labels, _window_size, _opts) do
     [
       %Window{

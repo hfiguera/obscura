@@ -89,8 +89,8 @@ defmodule Obscura.Recognizer.GLiNER.ConfigTest do
     assert {:ok, config} = Config.new(model: :urchade_gliner_multi_pii_v1)
     assert {:ok, updated} = Config.from_model_config_file(path, config)
     assert updated.max_length == 384
-    assert updated.class_token_index == 250_103
-    assert updated.embed_ent_token
+    refute Map.has_key?(updated, :class_token_index)
+    refute Map.has_key?(updated, :embed_ent_token)
   end
 
   test "does not accept a null model type for other registered GLiNER models" do

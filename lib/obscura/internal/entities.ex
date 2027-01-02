@@ -32,9 +32,6 @@ defmodule Obscura.Internal.Entities do
   @spec identifiers() :: [atom()]
   def identifiers, do: @identifiers
 
-  @spec deterministic_base() :: [atom()]
-  def deterministic_base, do: @deterministic_base
-
   # The analyzer receives a resolved implementation profile. Historically these
   # model profiles opt into their broader label sets via explicit entity lists.
   @spec analyzer_defaults(atom()) :: [atom()]

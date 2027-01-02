@@ -46,17 +46,9 @@ defmodule Obscura.PrivacyFilter.Viterbi do
     }
   end
 
-  @spec zero_biases() :: map()
-  def zero_biases, do: Map.new(@bias_keys, &{&1, 0.0})
-
   @spec decode(t(), [[number()]]) :: [non_neg_integer()]
   def decode(%__MODULE__{}, []), do: []
   def decode(%__MODULE__{} = decoder, [first | rest]), do: do_decode(decoder, first, rest)
-
-  @spec valid_transition?(LabelInfo.t(), non_neg_integer(), non_neg_integer()) :: boolean()
-  def valid_transition?(%LabelInfo{} = label_info, previous, next) do
-    transition_allowed?(label_info, previous, next)
-  end
 
   defp do_decode(decoder, first, rest) do
     class_count = length(first)

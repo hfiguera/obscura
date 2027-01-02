@@ -178,7 +178,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
     Map.get(spec.onnx_variants, variant, spec.default_onnx)
   end
 
-  defp normalize_variant(nil, default), do: default
   defp normalize_variant(variant, _default) when is_atom(variant), do: variant
 
   defp normalize_variant(variant, default) when is_binary(variant) do
@@ -191,4 +190,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
       _other -> default
     end
   end
+
+  defp normalize_variant(_variant, default), do: default
 end

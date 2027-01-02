@@ -55,6 +55,12 @@ replace `OBSCURA_GLINER_NATIVE*` settings with `OBSCURA_GLINER_ORTEX=1`.
 Point `OBSCURA_GLINER_MODEL_DIR` at the ONNX export for evaluation and
 `OBSCURA_GLINER_URCHADE_MODEL_DIR` at the same directory for the Urchade tests.
 
+Drop `:class_token_index` and `:embed_ent_token` from GLiNER options. The
+adapter now rejects both keys. Existing model configuration files can keep
+these fields. For Knowledgator Base and Edge, select `:full`, `:quantized`
+or `:fp16` with `:onnx_variant` when building the serving. An explicit ONNX
+path takes precedence. Urchade and NVIDIA exports only support `:full`.
+
 ## Optional Plug dependency
 
 Obscura now requires only Telemetry for its core API. Applications using

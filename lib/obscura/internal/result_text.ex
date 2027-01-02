@@ -41,13 +41,6 @@ defmodule Obscura.Internal.ResultText do
     binary_part(source, byte_start, byte_end - byte_start)
   end
 
-  @spec owned_slice(String.t(), non_neg_integer(), non_neg_integer()) :: String.t()
-  def owned_slice(source, byte_start, byte_end) do
-    source
-    |> borrowed_slice(byte_start, byte_end)
-    |> own()
-  end
-
   @doc false
   @spec own_term(term()) :: term()
   def own_term(value) when is_binary(value), do: own(value)
@@ -83,10 +76,6 @@ defmodule Obscura.Internal.ResultText do
   @spec borrowed?(bitstring()) :: boolean()
   def borrowed?(value) when is_bitstring(value),
     do: retained_byte_size(value) > byte_size(value)
-
-  @doc false
-  @spec safe_callback_term?(term()) :: boolean()
-  def safe_callback_term?(value), do: safe_callback_term?(value, nil)
 
   @doc false
   @spec safe_callback_term?(term(), String.t() | nil) :: boolean()

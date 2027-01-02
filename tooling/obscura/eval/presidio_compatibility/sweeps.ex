@@ -56,7 +56,7 @@ defmodule Obscura.Eval.PresidioCompatibility.Sweeps do
          {:ok, serving} <- ServingBuilder.build(profile, opts),
          {:ok, metrics, summary} <-
            evaluate(mode, profile, serving, opts, &score(samples, profile, serving, &1)) do
-      report_opts = Keyword.put(opts, :threshold_sweep_data, summary)
+      report_opts = Keyword.merge(opts, threshold_sweep_data: summary, runtime_serving: serving)
       {:ok, ReportBuilder.build(loaded, samples, metrics, profile, report_opts)}
     else
       {:error, _reason} ->

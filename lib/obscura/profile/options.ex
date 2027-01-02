@@ -6,7 +6,8 @@ defmodule Obscura.Profile.Options do
   alias Obscura.Internal.Options
 
   @assets ~w(backend real_model_backend dependency_checker model_dir native_binary checkpoint
-             privacy_filter_checkpoint config_path manifest_path onnx_path tokenizer_path weights_path)a
+             privacy_filter_checkpoint config_path manifest_path onnx_path onnx_variant tokenizer_path
+             weights_path)a
   @runtime @assets ++ ~w(serving servings primary_serving location_serving spacy_serving
                          gliner_serving privacy_filter_serving)a
   @controls ~w(allow_download offline timeout inactivity_timeout progress progress_interval

@@ -39,12 +39,7 @@ defmodule Obscura.Eval.PresidioCompatibility.ModelMetadata do
     })
     |> Map.put(:gliner, %{
       label_profile: GLiNEROptions.gliner_label_profile(profile, opts),
-      onnx_variant:
-        Keyword.get(
-          opts,
-          :onnx_variant,
-          System.get_env("OBSCURA_GLINER_ONNX_VARIANT", "full")
-        ),
+      onnx_variant: gliner_variant(opts[:runtime_serving], opts),
       threshold: Keyword.get(opts, :gliner_threshold, 0.5),
       per_label_thresholds: GLiNEROptions.gliner_per_label_thresholds(profile, opts)
     })
@@ -79,6 +74,19 @@ defmodule Obscura.Eval.PresidioCompatibility.ModelMetadata do
   end
 
   def maybe_put_model(report, _profile, _opts), do: report
+
+  defp gliner_variant(%{model_spec: spec, paths: paths}, _opts) do
+    loaded = Path.expand(paths.onnx_path)
+
+    Enum.find_value(spec.onnx_variants, :custom, fn {variant, file} ->
+      if Path.expand(file, paths.model_dir) == loaded, do: variant
+    end)
+  end
+
+  # Skipped evaluations have no loaded model. Keep the requested variant.
+  defp gliner_variant(nil, opts) do
+    Keyword.get(opts, :onnx_variant, System.get_env("OBSCURA_GLINER_ONNX_VARIANT", "full"))
+  end
 
   defp privacy_filter_recognizer_execution(:privacy_filter_native) do
     %{

@@ -84,19 +84,6 @@ defmodule Obscura.Recognizer.Registry do
   end
 
   @doc """
-  Normalizes per-call recognizer specs.
-  """
-  @spec normalize_recognizers([atom() | module() | struct() | tuple()]) :: [
-          module() | struct() | tuple()
-        ]
-  def normalize_recognizers(recognizers) when is_list(recognizers) do
-    case normalize_custom_recognizers(recognizers) do
-      {:ok, recognizers} -> recognizers
-      {:error, _reason} -> []
-    end
-  end
-
-  @doc """
   Returns supported entities for a recognizer module or data-backed recognizer.
   """
   @spec supported_entities(module() | struct() | tuple()) :: [atom()]
