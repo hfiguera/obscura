@@ -1,9 +1,12 @@
-"""Check a release review against frozen aggregate evidence. No model or raw inputs."""
+"""Check frozen evidence. The current package gate also runs Efficient on synthetic fields."""
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 from statistics import median
@@ -561,6 +564,23 @@ def review(record_path=CURRENT, folder=AUDIT, package=None):
     return assess(record, *evidence(record, folder))
 
 
+def check_current_readers(report, package):
+    """Exercise only the archive pinned by the repository, never an external record."""
+    current = json.loads(CURRENT.read_bytes())
+    if report["release"] != current["release"] or report["status"] != "eligible":
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        archive = Path(folder) / "candidate.tar"
+        archive.write_bytes(package.read_bytes())
+        verify_file(archive, current["package_sha256"])
+        run = subprocess.run(
+            ["elixir", str(HERE.resolve() / "reader_gate.exs"), str(archive)],
+            cwd=folder, env={**os.environ, "MIX_ENV": "prod"}, stdout=sys.stderr, check=False)
+    if run.returncode:
+        report["findings"]["block"].append("operator_isolation")
+        report["status"] = "blocked"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", type=Path, default=CURRENT)
@@ -570,6 +590,8 @@ def main():
     args = parser.parse_args()
     try:
         report = review(args.record, args.audit, args.package)
+        if args.gate and report.get("package_verified"):
+            check_current_readers(report, args.package)
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
         print(f"Invalid release evidence or decision ({type(exc).__name__}): {exc}", file=sys.stderr)
         return 2

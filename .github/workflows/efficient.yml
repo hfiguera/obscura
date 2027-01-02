@@ -12,6 +12,9 @@ on:
       - 'tooling/obscura/eval/model_suites.ex'
       - 'tooling/mix/tasks/test.integration.ex'
       - 'eval/efficient/**'
+      - 'eval/release_governance/reader_gate.exs'
+      - 'eval/release_governance/reader_variants.exs'
+      - 'eval/privacy_differential/cases.exs'
       - 'scripts/efficient/**'
       - '.github/workflows/efficient.yml'
   push:
@@ -80,6 +83,8 @@ jobs:
       - name: Verify real runtime and compatibility contract
         run: |
           mix test.integration --profile efficient
+          mix run --no-compile eval/release_governance/reader_gate.exs
+          mix run --no-compile eval/release_governance/reader_variants.exs
           mix test --exclude spacy_model test/obscura/spacy test/obscura/profile_test.exs test/obscura/profile test/obscura/capabilities_test.exs test/obscura/public_api_contract_test.exs test/obscura/analyzer test/mix/tasks/obscura.efficient.install_test.exs test/mix/tasks/obscura.profile.check_test.exs test/mix/tasks/obscura.profile.prepare_test.exs
           mix obscura.profile.check --profile efficient --prepare --offline --json
       - name: Verify idempotent installation and native reproducibility

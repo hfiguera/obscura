@@ -435,6 +435,24 @@ defmodule Obscura.Recognizer.Postal do
         do: location
   end
 
+  # A separator alone can introduce a legitimate unit or city. Recognize
+  # labeled columns by their structure, reserving known locality keys.
+  # With no label punctuation require evidence of a sensitive field.
+  @reader_field ~r"""
+  [,;|｜；—–•]\h*+
+    (?!#{Layout.location_key_pattern()}\h*[:=：])
+    (?=[\p{L}\p{M}][\p{L}\p{M}\p{N}_\h-]{0,47}[:=：]|[\p{L}\p{M}_-]++\h+id\b)
+  | (?:\A|[\h,;|｜；—–•])
+    (?=\h*+(?:#{@credential}|#{@personal_key}|(?:passport|phone|email|ssn)\b|[^\s,;|｜；]+@))
+  """iux
+
+  def reader_limit(value) do
+    case Regex.run(@reader_field, value, return: :index) do
+      [{pos, _}] -> pos
+      nil -> byte_size(value)
+    end
+  end
+
   def boundary?(value), do: Regex.match?(@boundary, value)
 
   # A model may start at the adjacent key or at its value. Inspect the

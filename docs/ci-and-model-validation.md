@@ -139,7 +139,10 @@ OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --prof
 - **Efficient** uses the [installed CPU runtime](efficient.md) or
   `OBSCURA_SPACY_MODEL_DIR` and `OBSCURA_SPACY_BINARY`. The Linux workflow
   selects every `:spacy_model` test across the checkout, including custom
-  recognizers, phone fallback and identifier coverage.
+  recognizers, phone fallback and identifier coverage. It also runs
+  `MIX_ENV=test mix run --no-compile eval/release_governance/reader_gate.exs`
+  against the same runtime. The [package gate](release-governance.md#verification)
+  repeats the operator checks against the pinned archive.
 - **NER** selects the `dslim/bert-base-NER` test suite. Cache that model
   and its `google-bert/bert-base-cased` tokenizer beforehand. The offline
   test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports Emily.

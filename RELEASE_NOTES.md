@@ -1,3 +1,19 @@
+# Unreleased
+
+## Efficient operator inputs
+
+In 0.5.4 a location operator could receive the entire field in
+`Address: Boston | PIN 81936`. A replacement could hide the PIN in the
+output while still sending it to application code or reversible storage.
+With the updated boundary policy, a prediction of `Boston` passes only
+`Boston` to the operator. The PIN remains hidden.
+
+Review callbacks that parse whole addresses, hashes computed from expanded
+fields and any previously stored tokens. The change applies to new calls.
+It cannot change data already stored by a callback or vault. Keep the
+existing model installation and pass complete analyzer results to
+[anonymization](docs/operators.md#what-an-operator-can-read).
+
 # Obscura 0.5.4
 
 A custom rule can now turn `Employee ID: 483921, order: 672184` into

@@ -3,7 +3,6 @@ defmodule Obscura.Recognizer.Spacy do
   @behaviour Obscura.Recognizer
   alias Obscura.Analyzer.ModelOutput
   alias Obscura.Internal.AdapterOptions
-  alias Obscura.Recognizer.Postal.Layout
   alias Obscura.Spacy.Boundaries
   alias Obscura.Spacy.Serving
 
@@ -16,13 +15,6 @@ defmodule Obscura.Recognizer.Spacy do
   def analyze(text, opts) do
     with :ok <- AdapterOptions.validate(opts, :spacy_recognizer),
          {:ok, predictions} <- Serving.predict(Keyword.get(opts, :serving), text) do
-      efficient? = Keyword.get(opts, :boundary_policy) == :efficient_v1
-
-      predictions =
-        if efficient?,
-          do: Boundaries.normalize(text, predictions),
-          else: predictions
-
       outputs =
         predictions
         |> Enum.filter(&(&1["label"] in ["PERSON", "GPE", "LOC", "FAC"]))
@@ -43,9 +35,13 @@ defmodule Obscura.Recognizer.Spacy do
           unknown_labels: :error
         )
 
-      case normalized do
-        {:ok, results} when efficient? -> {:ok, Enum.map(results, &Layout.protect(&1, text))}
-        other -> other
+      # Runtimes prepared before an upgrade can still carry the v1 atom.
+      case {normalized, Keyword.get(opts, :boundary_policy)} do
+        {{:ok, results}, policy} when policy in [:efficient_v1, :efficient_v2] ->
+          {:ok, Boundaries.normalize(text, results)}
+
+        {other, _} ->
+          other
       end
     end
   end

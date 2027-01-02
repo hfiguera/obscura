@@ -223,12 +223,23 @@ defmodule Obscura.Recognizer.Fields do
         peers = Map.fetch!(by_start, model.byte_start)
 
         (mixed?(model) and model.metadata[:mixed_owner] == model.entity) or
+          partial_locality?(model, by_start) or
           Enum.any?(peers, &composite?(&1, model, results, text))
 
       _ ->
         false
     end)
   end
+
+  # Prefer an independently matched multiword location to a form expanded
+  # from just its first word. CoverageSpan.retain keeps the rest protected.
+  defp partial_locality?(%{entity: :location, metadata: %{reader_span: {a, b}}} = model, by_start) do
+    Enum.any?(Map.get(by_start, a, []), fn peer ->
+      peer.recognizer == :location and peer.byte_end > b and peer.byte_end <= model.byte_end
+    end)
+  end
+
+  defp partial_locality?(_, _), do: false
 
   defp composite?(%{recognizer: :address} = span, model, results, text) do
     {stop, component, _} = describe(span, text)

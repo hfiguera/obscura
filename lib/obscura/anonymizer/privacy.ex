@@ -2,6 +2,7 @@ defmodule Obscura.Anonymizer.Privacy do
   @moduledoc false
 
   alias Obscura.Anonymizer.Error
+  alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Fields
 
   # Mixed fields already contribute their entire extent to coverage.
@@ -19,7 +20,10 @@ defmodule Obscura.Anonymizer.Privacy do
   # the active set is constant. Always compare the ORIGINAL detections, never
   # a fragment made by an earlier decision.
   def plan(spans, text, operators, strategy, vault) do
-    spans = Enum.reject(spans, &(Fields.mixed?(&1) and not sealed?(&1, operators)))
+    spans =
+      spans
+      |> Enum.reject(&(Fields.mixed?(&1) and not sealed?(&1, operators)))
+      |> Enum.flat_map(&reader_spans(&1, text, operators))
 
     if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) or
          (not Map.has_key?(operators, :street_address) and independent?(spans, 0)) do
@@ -32,6 +36,28 @@ defmodule Obscura.Anonymizer.Privacy do
       |> sweep()
     end
   end
+
+  # The engine already froze the original coverage. A reader restriction
+  # can only remove access. Never trust supplied metadata to widen a span
+  # or to introduce a byte offset inside a UTF-8 code point.
+  defp reader_spans(%{recognizer: :ner, metadata: %{reader_span: range}} = span, text, ops) do
+    case Map.get(ops, span.entity, ops.default).type do
+      type when type in [:replace, :redact] -> [span]
+      _ -> restrict_reader(span, text, range)
+    end
+  end
+
+  defp reader_spans(span, _, _), do: [span]
+
+  defp restrict_reader(span, text, {a, b}) when a >= span.byte_start and b <= span.byte_end do
+    if CoverageSpan.valid?([CoverageSpan.new(a, b)], text) do
+      [%{span | start: a, end: b, byte_start: a, byte_end: b, value: nil}]
+    else
+      []
+    end
+  end
+
+  defp restrict_reader(_, _, _), do: []
 
   # Ordered, disjoint whole detections have one owner at every covered
   # byte. Explicit street rules are excluded above because they can also

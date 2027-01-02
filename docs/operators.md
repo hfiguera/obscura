@@ -34,6 +34,27 @@ Errors expose only stable codes, operator and field atoms, safe reason atoms,
 and allowlisted metadata. They never contain source text, replacements, salts,
 callback return values, or exception messages.
 
+## What an operator can read
+
+A wider redaction can protect surrounding text without passing it to
+application code. For example, when Efficient predicts `Boston` in
+`Address: Boston | PIN 81936`, a custom location operator that returns
+`[CITY]` receives `Boston`. With no separate PIN rule the output is
+`Address: [CITY][REDACTED]`. A location mask keeping two characters shows
+`****on`. A location hash verifies against `Boston`, and a location vault
+token restores only `Boston`. The extra redaction is irreversible.
+
+These limits apply to entity-specific and default operators. A separate
+detection can still use its own operator. Use a dedicated recognizer for
+fields you need to protect independently, even when a nearby city is
+missed. Selecting `entities: [:location]` can exclude other detections.
+Setting `include_text: false` omits matched text from analyzer results.
+An operator can still read its assigned bytes from the original input.
+
+Use trusted callbacks and avoid logging their arguments. Models can
+misclassify text and field boundaries can be ambiguous. See the
+[Efficient boundary policy](efficient.md#form-fields-and-operator-inputs).
+
 ## Replace
 
 ```elixir

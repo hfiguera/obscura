@@ -309,7 +309,7 @@ defmodule Obscura.Profile.Runtime do
 
   defp spacy_options(descriptor, serving, opts) do
     entities = Keyword.get(opts, :entities, descriptor.supported_entities)
-    policy = if descriptor.name == :efficient, do: :efficient_v1, else: :none
+    policy = if descriptor.name == :efficient, do: :efficient_v2, else: :none
 
     recognizers =
       if Enum.any?(entities, &(&1 in [:person, :location])),
