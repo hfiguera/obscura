@@ -58,20 +58,24 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts) when is_list(opts) do
-    with :ok <- AdapterOptions.validate(opts, :filter_build), do: do_build(opts)
+    with :ok <- AdapterOptions.validate(opts, :filter_build),
+         :ok <- validate_source(opts),
+         observer = Keyword.get(opts, :stage_observer),
+         {:ok, layout} <- measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
+         {:ok, backend} <-
+           measured(:backend_configuration, observer, fn -> configure_backend(opts) end) do
+      if Keyword.has_key?(opts, :config) do
+        build_from_config(opts, layout, backend)
+      else
+        build_from_checkpoint(opts, layout, backend)
+      end
+    end
   end
 
-  defp do_build(opts) do
-    cond do
-      Keyword.has_key?(opts, :config) ->
-        build_from_config(opts)
-
-      Keyword.has_key?(opts, :checkpoint) ->
-        build_from_checkpoint(opts)
-
-      true ->
-        {:error, :missing_privacy_filter_checkpoint_or_config}
-    end
+  defp validate_source(opts) do
+    if Keyword.has_key?(opts, :config) or Keyword.has_key?(opts, :checkpoint),
+      do: :ok,
+      else: {:error, :missing_privacy_filter_checkpoint_or_config}
   end
 
   @spec run(t(), String.t(), keyword()) :: {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
@@ -158,15 +162,11 @@ defmodule Obscura.PrivacyFilter.Serving do
     end
   end
 
-  defp build_from_checkpoint(opts) do
+  defp build_from_checkpoint(opts, layout, backend_config) do
     checkpoint = Keyword.fetch!(opts, :checkpoint)
     observer = Keyword.get(opts, :stage_observer)
 
-    with {:ok, backend_config} <-
-           measured(:backend_configuration, observer, fn -> configure_backend(opts) end),
-         {:ok, layout} <-
-           measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
-         :ok <-
+    with :ok <-
            measured(:checkpoint_validation, observer, fn ->
              validate_checkpoint(checkpoint, layout)
            end),
@@ -221,15 +221,11 @@ defmodule Obscura.PrivacyFilter.Serving do
     end
   end
 
-  defp build_from_config(opts) do
+  defp build_from_config(opts, layout, backend_config) do
     config = Keyword.fetch!(opts, :config)
     observer = Keyword.get(opts, :stage_observer)
 
-    with {:ok, backend_config} <-
-           measured(:backend_configuration, observer, fn -> configure_backend(opts) end),
-         {:ok, layout} <-
-           measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
-         {:ok, label_info} <-
+    with {:ok, label_info} <-
            measured(:label_info_load, observer, fn -> label_info_from_opts(config, opts) end) do
       measured(:serving_construction, observer, fn ->
         build_runtime(opts,
@@ -343,7 +339,10 @@ defmodule Obscura.PrivacyFilter.Serving do
         end
 
       {:ok, :emlx} ->
-        configure_emlx_backend(opts)
+        with {:ok, _configured} <-
+               Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
+          {:ok, backend_config(:emlx, opts)}
+        end
 
       {:error, {:unsupported_real_model_backend, supported}} ->
         {:error, {:unsupported_privacy_filter_backend, supported}}
@@ -355,13 +354,6 @@ defmodule Obscura.PrivacyFilter.Serving do
       Keyword.get(opts, :real_model_backend) ||
       System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") ||
       :default
-  end
-
-  defp configure_emlx_backend(opts) do
-    with {:ok, _layout} <- normalize_layout(opts),
-         {:ok, _configured} <- Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
-      {:ok, backend_config(:emlx, opts)}
-    end
   end
 
   defp backend_config(backend, opts) do

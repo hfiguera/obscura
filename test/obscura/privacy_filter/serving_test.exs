@@ -10,12 +10,25 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
     assert {:ok, _serving} = Serving.build(config: config(), stage_observer: observer)
 
-    assert_receive {:stage, %{stage: :backend_configuration, status: :ok}}
     assert_receive {:stage, %{stage: :checkpoint_layout, status: :ok}}
+    assert_receive {:stage, %{stage: :backend_configuration, status: :ok}}
     assert_receive {:stage, %{stage: :label_info_load, status: :ok}}
     assert_receive {:stage, %{stage: :serving_construction, status: :ok}}
 
     refute_receive {:stage, %{checkpoint: _path}}
+  end
+
+  test "invalid layouts fail before backend setup for either source" do
+    for source <- [[config: config()], [checkpoint: "unused"]] do
+      opts = [
+        layout: :invalid,
+        backend: :emlx,
+        dependency_checker: fn _ -> flunk("unexpected backend setup") end
+      ]
+
+      assert {:error, {:unsupported_privacy_filter_checkpoint_layout, :invalid, _}} =
+               Serving.build(source ++ opts)
+    end
   end
 
   test "postprocess converts BIOES logits into Obscura analyzer results" do

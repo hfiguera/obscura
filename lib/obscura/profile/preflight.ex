@@ -258,7 +258,7 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp backend_configuration(config, profile) when profile in [:efficient, :spacy_cpu] do
-    %{config | backend_source: :profile, fallback_policy: :none}
+    %{config | backend_source: :profile}
   end
 
   defp backend_configuration(%{backend: :emlx} = config, _profile) do

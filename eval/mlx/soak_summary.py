@@ -5,17 +5,17 @@ import sys
 from pathlib import Path
 from statistics import median
 
-from summary import PROFILES, check
+from summary import PROFILES, check, check_environment
 
 MIB = 1024**2
 
 
-def load(folder, backend, profile, workers, seconds):
-    path = folder / f"{backend}-{profile}-{workers}.json"
+def load(folder, profile, workers, seconds):
+    path = folder / f"emlx-{profile}-{workers}.json"
     run = json.loads(path.read_text())
     queue_count = 2 if workers == 4 else "default"
     expected = {
-        "backend": backend,
+        "backend": "emlx",
         "profile": profile,
         "workers": workers,
         "queues": queue_count,
@@ -75,14 +75,11 @@ def metrics(run):
 
 def summarize(folder, seconds):
     runs = [
-        load(folder, "emlx", profile, workers, seconds)
+        load(folder, profile, workers, seconds)
         for profile in PROFILES for workers in (1, 4)
     ]
-    check(runs, "input_sha256", "selections", "warmup_s", "schedulers", "otp", "elixir")
-    for dep in ("nx", "bumblebee", "axon"):
-        if len({r["versions"][dep] for r in runs}) != 1:
-            raise ValueError(f"Mismatched {dep} version")
-    check(runs, "versions")
+    check_environment(runs)
+    check(runs, "input_sha256", "warmup_s")
     for profile in PROFILES:
         check([r for r in runs if r["profile"] == profile],
               "models", "output_sha256", "redaction_sha256")
@@ -91,7 +88,7 @@ def summarize(folder, seconds):
 
 def report(runs):
     first = runs[0]
-    versions = {k: v for r in runs for k, v in r["versions"].items()}
+    versions = first["versions"]
     lines = [
         "# EMLX sustained redaction",
         "",
