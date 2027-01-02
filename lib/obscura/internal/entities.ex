@@ -75,8 +75,7 @@ defmodule Obscura.Internal.Entities do
   def supported(profile)
       when profile in [
              :hybrid_gliner_ortex,
-             :hybrid_gliner_urchade,
-             :hybrid_gliner_urchade_native
+             :hybrid_gliner_urchade
            ],
       do: @hybrid_with_addresses
 

@@ -60,7 +60,7 @@ surface.
   `tner/roberta-large-ontonotes5` requires an LDC for-profit membership. Stable
   profile status does not grant or verify that authorization. Noncommercial use
   remains subject to the applicable LDC and upstream terms.
-- The Apache-licensed Urchade GLiNER candidate has reproducible native Ortex
+- The Apache-licensed Urchade GLiNER candidate has reproducible Ortex
   support, but exact F1 is lower than `:balanced` on all three authoritative
   datasets. The Obscura Ortex fork can verify CoreML provider assignment, but
   the dynamic Urchade graph falls back heavily to CPU and measured `57.10x`

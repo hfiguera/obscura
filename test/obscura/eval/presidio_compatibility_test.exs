@@ -255,8 +255,9 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
   end
 
   test "writes a skipped hybrid GLiNER report without GLiNER opt-in" do
-    previous = System.get_env("OBSCURA_EVAL_GLINER_ORTEX")
-    System.delete_env("OBSCURA_EVAL_GLINER_ORTEX")
+    flags = ~w(OBSCURA_GLINER_ORTEX OBSCURA_EVAL_GLINER_ORTEX)
+    previous = Map.take(System.get_env(), flags)
+    Enum.each(flags, &System.delete_env/1)
 
     try do
       assert {:ok, report} =
@@ -270,35 +271,7 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
       assert report.run_id == "presidio_compatibility_generated_small_hybrid_gliner_ortex_skipped"
       assert Enum.any?(report.limitations, &String.contains?(&1, "GLiNER Ortex opt-in"))
     after
-      if previous, do: System.put_env("OBSCURA_EVAL_GLINER_ORTEX", previous)
-    end
-  end
-
-  test "writes a skipped native GLiNER report without opt-in" do
-    previous = System.get_env("OBSCURA_EVAL_GLINER_NATIVE")
-    System.delete_env("OBSCURA_EVAL_GLINER_NATIVE")
-
-    try do
-      assert {:ok, report} =
-               PresidioCompatibility.run(
-                 dataset: :generated_small,
-                 profile: :hybrid_gliner_urchade_native,
-                 gliner_native: false
-               )
-
-      assert report.dataset.status == "skipped"
-
-      assert report.run_id ==
-               "presidio_compatibility_generated_small_hybrid_gliner_urchade_native_skipped"
-
-      assert report.skip_reason.category == "opt_in_missing"
-      assert report.skip_reason.profile == "hybrid_gliner_urchade_native"
-      assert report.skip_reason.message == "Native GLiNER opt-in missing."
-      assert Enum.any?(report.limitations, &String.contains?(&1, "Native GLiNER opt-in"))
-    after
-      if previous,
-        do: System.put_env("OBSCURA_EVAL_GLINER_NATIVE", previous),
-        else: System.delete_env("OBSCURA_EVAL_GLINER_NATIVE")
+      System.put_env(previous)
     end
   end
 

@@ -255,9 +255,6 @@ defmodule Obscura.Eval.EntityMapping do
   def supported?(entity, :hybrid_gliner_urchade),
     do: entity in hybrid_gliner_supported_entities()
 
-  def supported?(entity, :hybrid_gliner_urchade_native),
-    do: entity in hybrid_gliner_supported_entities()
-
   def supported?(entity, :ner_ortex_piiranha_v1),
     do: entity in ner_ortex_piiranha_supported_entities()
 

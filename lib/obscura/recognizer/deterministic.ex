@@ -9,8 +9,7 @@ defmodule Obscura.Recognizer.Deterministic do
     hybrid_ner_tner_conservative: @extended,
     hybrid_ner_tner_jean_location_cascade: @extended,
     hybrid_gliner_ortex: [:street_address, :date_time],
-    hybrid_gliner_urchade: [:street_address, :date_time],
-    hybrid_gliner_urchade_native: [:street_address, :date_time]
+    hybrid_gliner_urchade: [:street_address, :date_time]
   }
 
   @spec enabled?(keyword(), atom()) :: boolean()

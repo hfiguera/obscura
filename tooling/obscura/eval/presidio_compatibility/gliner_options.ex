@@ -40,34 +40,15 @@ defmodule Obscura.Eval.PresidioCompatibility.GLiNEROptions do
     gliner_opts(serving, opts)
   end
 
-  def gliner_serving_opts(opts, profile) do
-    model =
-      Keyword.get_lazy(opts, :gliner_model, fn ->
-        if profile in [:hybrid_gliner_urchade, :hybrid_gliner_urchade_native],
-          do: :urchade_gliner_multi_pii_v1,
-          else: :knowledgator_gliner_pii_base_v1
-      end)
-
-    Keyword.put(opts, :model, model)
-  end
-
   def gliner_label_profile(profile, opts)
-      when profile in [
-             :hybrid_gliner_ortex,
-             :hybrid_gliner_urchade,
-             :hybrid_gliner_urchade_native
-           ],
+      when profile in [:hybrid_gliner_ortex, :hybrid_gliner_urchade],
       do: Keyword.get(opts, :gliner_label_profile, :open_class)
 
   def gliner_label_profile(_profile, opts),
     do: Keyword.get(opts, :gliner_label_profile, :hybrid_core)
 
   def gliner_per_label_thresholds(profile, opts)
-      when profile in [
-             :hybrid_gliner_ortex,
-             :hybrid_gliner_urchade,
-             :hybrid_gliner_urchade_native
-           ] do
+      when profile in [:hybrid_gliner_ortex, :hybrid_gliner_urchade] do
     opts
     |> selected_gliner_thresholds()
     |> normalize_gliner_thresholds()

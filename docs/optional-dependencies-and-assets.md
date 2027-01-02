@@ -274,11 +274,10 @@ excludes this fork.
 ```
 
 The upstream checkpoint does not publish a directly usable ONNX bundle.
-Generate it with the pinned script and lock in `eval/gliner/`; do not place
-weights in the application package or repository. The native adapter passes
-its parity checks but failed the three `:balanced` promotion gates. It is
-publicly available only as an experimental CPU-only general NER option, not as
-an accuracy replacement for `:balanced`. Current comparative metrics are in
+Generate it with the pinned script and lockfile in `eval/gliner/`. Keep model
+weights outside the application package and repository. Urchade passed parity
+checks through Ortex but failed the three `:balanced` promotion gates. The experimental
+`:hybrid_gliner_urchade` profile uses Ortex CPU. See the
 [benchmark results](benchmark-status.md).
 
 Prepare and reuse the runtime:
@@ -315,27 +314,6 @@ current dynamic export preserves output parity but is substantially slower than
 CPU and uses extensive CPU fallback. `finish_profiling/1` proves provider
 assignment, not GPU-only execution. Model assets and generated native binaries
 remain outside the package and repository.
-
-Urchade also has an experimental native Nx adapter for Apple Silicon.
-It defaults to EMLX and requires GPU execution.
-
-```elixir
-{:ok, serving} =
-  Obscura.Recognizer.GLiNER.Native.build(
-    model_dir: ".cache/gliner-urchade-native",
-    backend: :emlx,
-    label_profile: :open_class
-  )
-
-Obscura.Recognizer.GLiNER.analyze("Alice lives in Paris.", serving: serving)
-```
-
-The native adapter requires Nx, Safetensors, Tokenizers and EMLX. It reads a [local native export](../eval/gliner/README.md#native-urchade)
-with `model.safetensors`, `tokenizer.json`, `gliner_config.json` and
-`obscura_native_manifest.json`. The compiler and tensor transfers target
-the GPU explicitly. Obscura checks the result backend and leaves global
-Nx defaults alone. The public `:hybrid_gliner_urchade` profile continues
-to use Ortex CPU. Native GLiNER has no public profile.
 
 The registry and asset manifest pin the reviewed revision. Authoritative
 benchmarks must continue recording it so an upstream branch change cannot
@@ -407,7 +385,7 @@ Checkpoint paths and hashes belong in local configuration and authoritative
 benchmark metadata, not in the Hex package. The model's inspected license
 metadata is not a clear production grant; verify it before deployment.
 
-## GLiNER, Native MLX, and Generic Ortex
+## GLiNER and Generic Ortex
 
 GLiNER and generic token-classification Ortex adapters remain advanced,
 experimental capabilities rather than stable product profiles.
@@ -416,8 +394,6 @@ Project development setup:
 
 ```sh
 OBSCURA_GLINER_ORTEX=1 mix deps.get
-OBSCURA_GLINER_NATIVE=1 mix deps.get
-OBSCURA_GLINER_NATIVE_BACKEND=emlx mix deps.get
 ```
 
 Dependencies:
@@ -439,13 +415,7 @@ the exact ONNX, tokenizer, and config hashes recorded in
 `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for tagged parity tests or pass `model_dir`
 directly.
 
-For the native adapter, set `OBSCURA_GLINER_NATIVE_MODEL_DIR` to the exported
-bundle. In this checkout, use `OBSCURA_GLINER_NATIVE_BACKEND=emlx` on each Mix
-invocation to include EMLX and Tokenizers and select EMLX by default. Use
-`OBSCURA_GLINER_NATIVE=1` as a shorthand. An explicit native `backend:` option takes
-precedence over the environment. Keep generated assets local.
-
-For the independent adapter, checkpoint and GPU tests, see the
+For the Ortex tensor, model parity and CoreML tests, see the
 [model test commands](https://github.com/hfiguera/obscura/blob/main/docs/ci-and-model-validation.md#running-model-tests).
 
 No ONNX model is bundled. ONNX Runtime execution provider availability is

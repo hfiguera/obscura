@@ -71,22 +71,6 @@ jobs:
           OBSCURA_PRIVACY_FILTER_CHECKPOINT: ${{ vars.OBSCURA_PRIVACY_FILTER_PARITY_CHECKPOINT }}
         run: mix test.experimental --suite privacy_filter_parity
 
-      - name: Check GLiNER GPU components against the Python reference
-        if: ${{ vars.OBSCURA_GLINER_NATIVE_SPIKE_DIR != '' }}
-        env:
-          OBSCURA_GLINER_NATIVE_SPIKE_DIR: ${{ vars.OBSCURA_GLINER_NATIVE_SPIKE_DIR }}
-        run: mix test.experimental --suite gliner_spikes
-
-      - name: Check the native GLiNER model against reference tensors
-        if: ${{ vars.OBSCURA_GLINER_NATIVE_MODEL_DIR != '' }}
-        env:
-          OBSCURA_GLINER_NATIVE: "1"
-          OBSCURA_GLINER_NATIVE_MODEL_DIR: ${{ vars.OBSCURA_GLINER_NATIVE_MODEL_DIR }}
-          OBSCURA_GLINER_NATIVE_ORACLE_DIR: ${{ vars.OBSCURA_GLINER_NATIVE_ORACLE_DIR || '.cache/gliner-native-full-parity' }}
-        run: |
-          mix deps.get --only test --check-locked
-          mix test.experimental --suite gliner_native
-
       - name: Run Apple operational matrix
         if: ${{ vars.OBSCURA_ENABLE_OPERATIONAL_BENCHMARK_CI == 'true' }}
         run: mix obscura.operational.benchmark

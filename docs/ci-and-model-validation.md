@@ -169,8 +169,6 @@ OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 | `gliner_urchade` | Ortex and `OBSCURA_GLINER_URCHADE_MODEL_DIR` for CPU inference and Python parity. |
 | `gliner_coreml` | The Urchade export and an Ortex build with CoreML on macOS. |
 | `gliner_nvidia` | Ortex and `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for the NVIDIA ONNX export. |
-| `gliner_native` | Experimental EMLX GPU (`OBSCURA_GLINER_NATIVE_BACKEND=emlx`), `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
-| `gliner_spikes` | EMLX GPU and `oracles.safetensors` under `OBSCURA_GLINER_NATIVE_SPIKE_DIR` (default `.cache/gliner-native-spikes`). |
 
 Keep `OBSCURA_GLINER_ORTEX=1` set for all Ortex rows. For the other
 backends see [optional dependencies](optional-dependencies-and-assets.md).
@@ -182,10 +180,8 @@ A successful tensor test provides no evidence of model accuracy.
 The Ortex job requires the Knowledgator export. Repository variables for
 the Urchade and NVIDIA directories enable their respective checks.
 `OBSCURA_ENABLE_COREML_CI=true` adds the separate CoreML check.
-Apple runners can opt into Python parity with
-`OBSCURA_PRIVACY_FILTER_PARITY_CHECKPOINT` and the two native GLiNER suites
-with their model or spike directory variables. Unconfigured steps provide
-no evidence for those suites.
+Apple runners can opt into Python-original Privacy Filter parity with
+`OBSCURA_PRIVACY_FILTER_PARITY_CHECKPOINT`.
 
 When `OBSCURA_ENABLE_OPERATIONAL_BENCHMARK_CI` is `true`, the controlled Apple
 or Linux job also runs the full operational matrix with pre-provisioned

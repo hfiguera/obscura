@@ -92,15 +92,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistryTest do
     assert paths.onnx_path == Path.join(root, "model.onnx")
   end
 
-  test "resolves the native Urchade Safetensors bundle independently from ONNX" do
-    root = temp_urchade_native_model_dir!()
-    assert {:ok, spec} = ModelRegistry.fetch(:urchade_gliner_multi_pii_v1)
-
-    assert {:ok, paths} = ModelRegistry.resolve_native_paths(spec, model_dir: root)
-    assert paths.weights_path == Path.join(root, "model.safetensors")
-    assert paths.manifest_path == Path.join(root, "obscura_native_manifest.json")
-  end
-
   test "falls back to full ONNX for unknown variants" do
     root = temp_model_dir!()
     assert {:ok, spec} = ModelRegistry.fetch(:knowledgator_gliner_pii_base_v1)
@@ -133,22 +124,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistryTest do
     File.mkdir_p!(root)
 
     for path <- ["model.onnx", "tokenizer.json", "gliner_config.json"] do
-      File.write!(Path.join(root, path), "")
-    end
-
-    root
-  end
-
-  defp temp_urchade_native_model_dir! do
-    root = Path.join(System.tmp_dir!(), "obscura-gliner-native-#{System.unique_integer()}")
-    File.mkdir_p!(root)
-
-    for path <- [
-          "model.safetensors",
-          "tokenizer.json",
-          "gliner_config.json",
-          "obscura_native_manifest.json"
-        ] do
       File.write!(Path.join(root, path), "")
     end
 

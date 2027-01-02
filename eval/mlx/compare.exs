@@ -11,11 +11,12 @@ defmodule MLXComparison do
 
   def run([name, count, output, mode]) when mode in ["full", "sample"] do
     profile = String.to_existing_atom(name)
-    backend = backend(profile)
+    "emlx" = System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND")
+    backend = :emlx
     workers = String.to_integer(count)
 
     true =
-      profile in [:balanced, :accurate, :openmed_pii, :hybrid_gliner_urchade] and
+      profile in [:balanced, :accurate, :openmed_pii] and
         workers in [1, 4]
 
     {:ok, descriptor} = Obscura.Profile.fetch(profile)
@@ -27,7 +28,7 @@ defmodule MLXComparison do
     {first_us, {:ok, _}} = :timer.tc(fn -> Obscura.analyze("Alice works in Paris.", opts) end)
     # Warm both public APIs before the measured batches.
     batch(Enum.take(subset, 32), workers, :redact, opts, backend)
-    true = backend == :ortex or memory(backend).active > 0
+    true = memory(backend).active > 0
     IO.inspect({profile, backend, workers, :ready, prep_us, first_us})
     {analysis, spans} = measure(samples, workers, :analyze, opts, backend)
     {redaction, outputs} = measure(subset, workers, :redact, opts, backend)
@@ -77,7 +78,7 @@ defmodule MLXComparison do
       redaction_sha256: hash(outputs)
     }
 
-    if profile in [:openmed_pii, :hybrid_gliner_urchade] do
+    if profile == :openmed_pii do
       File.write!(
         output <> ".pairs",
         JSON.encode!(%{
@@ -103,18 +104,6 @@ defmodule MLXComparison do
     IO.inspect(
       {:complete, profile, backend, workers, analysis.rps, redaction.rps, result.spans_sha256}
     )
-  end
-
-  defp backend(:hybrid_gliner_urchade) do
-    case {System.get_env("OBSCURA_GLINER_ORTEX"), System.get_env("OBSCURA_GLINER_NATIVE_BACKEND")} do
-      {"1", nil} -> :ortex
-      {nil, "emlx"} -> :emlx
-    end
-  end
-
-  defp backend(_) do
-    "emlx" = System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND")
-    :emlx
   end
 
   defp scores({tp, fp, fnc}) do

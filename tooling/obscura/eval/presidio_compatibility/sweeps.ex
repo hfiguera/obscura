@@ -30,7 +30,7 @@ defmodule Obscura.Eval.PresidioCompatibility.Sweeps do
   end
 
   defp sweep_mode(mode, profile, opts) when mode != :policy and Profiles.is_gliner(profile) do
-    if Profiles.gliner_profile_opted_in?(profile, opts),
+    if Profiles.gliner_ortex_opt_in?(opts),
       do: {:ok, :gliner_label_threshold},
       else: {:skip, "GLiNER opt-in missing."}
   end

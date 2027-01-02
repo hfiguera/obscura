@@ -42,9 +42,6 @@ defmodule Obscura.Eval.PresidioCompatibility.ProfileDescriptions do
   def adapter_name(:hybrid_gliner_urchade),
     do: "Obscura.Deterministic+Obscura.Recognizer.GLiNER.Ortex.Urchade"
 
-  def adapter_name(:hybrid_gliner_urchade_native),
-    do: "Obscura.Deterministic+Obscura.Recognizer.GLiNER.Native.Urchade"
-
   def adapter_name(:privacy_filter_native), do: "Obscura.Recognizer.PrivacyFilter.Native"
 
   def adapter_name(:hybrid_privacy_filter_native),
@@ -189,15 +186,6 @@ defmodule Obscura.Eval.PresidioCompatibility.ProfileDescriptions do
       "GLiNER is restricted to person, location, and organization labels. Structured PII remains deterministic/parser-owned.",
       "The model repository does not publish ONNX or complete tokenizer assets; the pinned Obscura export procedure is required.",
       "This profile is opt-in and experimental until provenance, parity, accuracy, and operational promotion gates pass."
-    ]
-  end
-
-  def limitations(:hybrid_gliner_urchade_native, scope) do
-    [
-      "Presidio-Research #{scope} compatibility report for deterministic structured PII plus the native Nx/EMLX urchade/gliner_multi_pii-v1 model.",
-      "GLiNER is restricted to person, location, and organization labels. Structured PII remains deterministic/parser-owned.",
-      "The adapter requires the pinned local Safetensors and tokenizer export and checks EMLX GPU placement.",
-      "This profile is opt-in and experimental until parity, accuracy, latency, sustained-load, and memory gates pass."
     ]
   end
 

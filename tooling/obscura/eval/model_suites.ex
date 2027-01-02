@@ -7,7 +7,7 @@ defmodule Obscura.Eval.ModelSuites do
 
   @integration %{"efficient" => :spacy_model, "ner" => :real_model}
   @experimental ~w(privacy_filter privacy_filter_parity gliner_ortex gliner_knowledgator
-                   gliner_urchade gliner_coreml gliner_nvidia gliner_native gliner_spikes)a
+                   gliner_urchade gliner_coreml gliner_nvidia)a
   @tags Map.values(@integration) ++ @experimental
   @onnx %{
     gliner_knowledgator: {:knowledgator_gliner_pii_base_v1, "OBSCURA_GLINER_MODEL_DIR"},
@@ -109,42 +109,6 @@ defmodule Obscura.Eval.ModelSuites do
     check!(:gliner_urchade, env)
   end
 
-  def check!(:gliner_native, env) do
-    key = "OBSCURA_GLINER_NATIVE_MODEL_DIR"
-    dir = directory!(env, key)
-    {:ok, spec} = ModelRegistry.fetch(:urchade_gliner_multi_pii_v1)
-    check_paths!(ModelRegistry.resolve_native_paths(spec, model_dir: dir), key)
-
-    oracle!(
-      env,
-      "OBSCURA_GLINER_NATIVE_ORACLE_DIR",
-      ".cache/gliner-native-full-parity",
-      "full_oracle.safetensors"
-    )
-
-    case Map.get(env, "OBSCURA_GLINER_NATIVE_BACKEND", "emlx") do
-      "emlx" ->
-        require_modules!(
-          [EMLX, EMLX.Backend, Tokenizers.Tokenizer],
-          "OBSCURA_GLINER_NATIVE_BACKEND=emlx"
-        )
-
-      _ ->
-        Mix.raise("Choose emlx for OBSCURA_GLINER_NATIVE_BACKEND.")
-    end
-  end
-
-  def check!(:gliner_spikes, env) do
-    oracle!(
-      env,
-      "OBSCURA_GLINER_NATIVE_SPIKE_DIR",
-      ".cache/gliner-native-spikes",
-      "oracles.safetensors"
-    )
-
-    require_modules!([EMLX, EMLX.Backend], "OBSCURA_REAL_MODEL_BACKEND=emlx")
-  end
-
   # The Nx evaluator cannot complete this end-to-end test within its timeout.
   def ner_backend!(env) do
     case Map.get(env, "OBSCURA_REAL_MODEL_BACKEND", "exla") do
@@ -190,11 +154,6 @@ defmodule Obscura.Eval.ModelSuites do
   end
 
   defp blank?(value), do: is_nil(value) or String.trim(value) == ""
-
-  defp oracle!(env, key, default, file) do
-    unless File.regular?(Path.join(Map.get(env, key, default), file)),
-      do: Mix.raise("Set #{key} to the directory containing #{file}.")
-  end
 
   defp check_paths!({:ok, _paths}, _key), do: :ok
   defp check_paths!({:error, {reason, _path}}, key), do: Mix.raise("Check #{key} (#{reason}).")

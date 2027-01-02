@@ -69,7 +69,9 @@ defmodule Obscura.Eval.ModelSuitesTest do
     for args <- [
           [],
           ["--suite", "unknown"],
-          ["--suite", "gliner_ortex", "--suite", "gliner_native"]
+          ["--suite", "gliner_native"],
+          ["--suite", "gliner_spikes"],
+          ["--suite", "gliner_ortex", "--suite", "gliner_urchade"]
         ] do
       assert_raise Mix.Error, ~r/--suite/, fn -> ModelSuites.select!(:experimental, args) end
     end
@@ -86,14 +88,10 @@ defmodule Obscura.Eval.ModelSuitesTest do
     assert_raise Mix.Error, ~r/OBSCURA_SPACY_MODEL_DIR/, fn ->
       ModelSuites.check_selected!([:spacy_model], %{"OBSCURA_SPACY_MODEL_DIR" => dir})
     end
-
-    assert_raise Mix.Error, ~r/oracles.safetensors/, fn ->
-      ModelSuites.check_selected!([:gliner_spikes], %{"OBSCURA_GLINER_NATIVE_SPIKE_DIR" => dir})
-    end
   end
 
   @tag :tmp_dir
-  test "model-specific GLiNER suites reject missing exports before invoking native code", %{
+  test "model-specific GLiNER suites reject missing exports before loading ONNX Runtime", %{
     tmp_dir: dir
   } do
     on_exit(fn -> File.rm_rf!(dir) end)
@@ -101,8 +99,7 @@ defmodule Obscura.Eval.ModelSuitesTest do
     for {suite, variable} <- [
           {"gliner_knowledgator", "OBSCURA_GLINER_MODEL_DIR"},
           {"gliner_urchade", "OBSCURA_GLINER_URCHADE_MODEL_DIR"},
-          {"gliner_nvidia", "OBSCURA_GLINER_NVIDIA_MODEL_DIR"},
-          {"gliner_native", "OBSCURA_GLINER_NATIVE_MODEL_DIR"}
+          {"gliner_nvidia", "OBSCURA_GLINER_NVIDIA_MODEL_DIR"}
         ] do
       tags = ModelSuites.select!(:experimental, ["--suite", suite])
 

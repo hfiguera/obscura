@@ -62,7 +62,6 @@ defmodule Obscura.Eval.Profile do
   def from_string("gliner_ortex"), do: {:ok, :gliner_ortex}
   def from_string("hybrid_gliner_ortex"), do: {:ok, :hybrid_gliner_ortex}
   def from_string("hybrid_gliner_urchade"), do: {:ok, :hybrid_gliner_urchade}
-  def from_string("hybrid_gliner_urchade_native"), do: {:ok, :hybrid_gliner_urchade_native}
   def from_string("privacy_filter_native"), do: {:ok, :privacy_filter_native}
   def from_string("hybrid_privacy_filter_native"), do: {:ok, :hybrid_privacy_filter_native}
   def from_string("phi"), do: {:ok, :phi}

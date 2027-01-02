@@ -1,7 +1,36 @@
 defmodule Obscura.Recognizer.GLiNER.OrtexTest do
   use ExUnit.Case, async: true
 
+  alias Obscura.ConfigurationError
+  alias Obscura.Recognizer.GLiNER
   alias Obscura.Recognizer.GLiNER.Ortex
+
+  test "the recognizer uses Ortex by default and accepts the explicit adapter" do
+    opts = [dependency_checker: fn _ -> false end]
+    assert {:error, {:missing_optional_dependency, :ortex}} = GLiNER.analyze("text", opts)
+
+    assert {:error, {:missing_optional_dependency, :ortex}} =
+             GLiNER.analyze_many(["text"], [adapter: :ortex] ++ opts)
+  end
+
+  test "the retired adapter cannot silently use Ortex or a supplied serving" do
+    assert {:error, {:unsupported_gliner_adapter, :native}} =
+             GLiNER.analyze("text", adapter: :native)
+
+    assert {:error, {:unsupported_gliner_adapter, :native}} =
+             GLiNER.analyze_many(["text"], adapter: :native, serving: %Ortex{})
+
+    assert {:error, {:unsupported_gliner_serving, :invalid}} =
+             GLiNER.analyze("text", serving: :invalid)
+  end
+
+  test "rejects retired build options before loading a model" do
+    for option <- ~w(backend weights_path shape_buckets verify_weights_hash backend_transfer
+                     defn_jit manifest_path application_starter)a do
+      assert {:error, %ConfigurationError{option: ^option}} =
+               GLiNER.analyze("text", [{option, true}])
+    end
+  end
 
   test "returns clear missing Ortex dependency error" do
     assert {:error, {:missing_optional_dependency, :ortex}} =

@@ -21,7 +21,7 @@ defmodule Obscura.Eval.PresidioCompatibility.ModelMetadata do
     |> Map.put(:runtime_backend, Backend.metadata(opts))
   end
 
-  def maybe_put_model(report, profile, opts) when Profiles.is_gliner_ortex(profile) do
+  def maybe_put_model(report, profile, opts) when Profiles.is_gliner(profile) do
     model = Keyword.get(opts, :gliner_model, :knowledgator_gliner_pii_base_v1)
 
     model_metadata =
@@ -45,33 +45,6 @@ defmodule Obscura.Eval.PresidioCompatibility.ModelMetadata do
           :onnx_variant,
           System.get_env("OBSCURA_GLINER_ONNX_VARIANT", "full")
         ),
-      threshold: Keyword.get(opts, :gliner_threshold, 0.5),
-      per_label_thresholds: GLiNEROptions.gliner_per_label_thresholds(profile, opts)
-    })
-  end
-
-  def maybe_put_model(report, profile, opts) when Profiles.is_gliner_native(profile) do
-    model = Keyword.get(opts, :gliner_model, :urchade_gliner_multi_pii_v1)
-    serving = Keyword.get(opts, :runtime_serving)
-
-    model_metadata =
-      case GLiNERModelRegistry.metadata(model) do
-        {:ok, metadata} -> metadata
-        {:error, _reason} -> %{model_alias: model}
-      end
-
-    report
-    |> Map.put(:model, model_metadata)
-    |> Map.put(:runtime_backend, %{
-      adapter: :native_nx_emlx,
-      device: :gpu,
-      native: true,
-      fallback: :raise,
-      serving_metadata: if(serving, do: serving.metadata, else: %{}),
-      opt_in_env: "OBSCURA_GLINER_NATIVE"
-    })
-    |> Map.put(:gliner, %{
-      label_profile: GLiNEROptions.gliner_label_profile(profile, opts),
       threshold: Keyword.get(opts, :gliner_threshold, 0.5),
       per_label_thresholds: GLiNEROptions.gliner_per_label_thresholds(profile, opts)
     })

@@ -12,7 +12,6 @@ defmodule Obscura.StrictOptionsTest do
   alias Obscura.Phoenix.Plug
   alias Obscura.PrivacyFilter.Checkpoint.Setup
   alias Obscura.Profile
-  alias Obscura.Recognizer.GLiNER.Native
   alias Obscura.Recognizer.GLiNER.Ortex
   alias Obscura.Recognizer.NER
   alias Obscura.Recognizer.NER.ModelRegistry
@@ -268,7 +267,7 @@ defmodule Obscura.StrictOptionsTest do
              Obscura.redact(%{}, skip_protocol: true)
 
     assert {:error, %ConfigurationError{option: :thresholds}} =
-             Native.run_many(%Native{}, [], thresholds: 0.5)
+             Ortex.run_many(%Ortex{}, [], thresholds: 0.5)
   end
 
   test "CLI rejects duplicate flags and retains explicitly repeatable arguments" do
@@ -297,7 +296,6 @@ defmodule Obscura.StrictOptionsTest do
           &NER.analyze_many([], &1),
           &Obscura.Spacy.Serving.build/1,
           &Ortex.build/1,
-          &Native.build/1,
           &Obscura.PrivacyFilter.Serving.build/1,
           &Setup.plan/1,
           &Encoding.new/1

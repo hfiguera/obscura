@@ -38,10 +38,9 @@ defmodule Obscura.ProfileTest do
     assert Profile.resolve(:hybrid_gliner_urchade) == {:ok, :hybrid_gliner_urchade}
     assert Profile.classification(:hybrid_gliner_urchade) == {:ok, :experimental}
 
-    assert Profile.resolve(:hybrid_gliner_urchade_native) ==
-             {:ok, :hybrid_gliner_urchade_native}
+    assert {:error, %Diagnostic{code: :unknown_profile}} =
+             Profile.resolve(:hybrid_gliner_urchade_native)
 
-    assert Profile.classification(:hybrid_gliner_urchade_native) == {:ok, :experimental}
     assert Profile.classification(:hybrid_ner_tner_conservative) == {:ok, :advanced}
 
     assert Profile.classification(:hybrid_ner_tner_jean_location) ==

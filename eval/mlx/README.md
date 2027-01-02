@@ -1,7 +1,6 @@
 # Experimental EMLX on Apple Silicon
 
-The current scripts compare one and four callers on EMLX. GLiNER also
-runs on Ortex CPU. New runs write to the ignored `.cache/benchmarks`
+The current scripts compare one and four callers on EMLX. New runs write to the ignored `.cache/benchmarks`
 directory. The Emily comparisons below describe earlier runs. To reproduce
 those comparisons, use the scripts and dependency lock at commit `8fd2b03`.
 
@@ -184,44 +183,15 @@ labeled location in a generated address, verified in two separate replays
 per backend. That changes true positives from 310 to 311, with 292 false
 positives on both. This sample gives little evidence of an accuracy advantage.
 
-## Native GLiNER and Ortex CPU
+## Historical GLiNER comparison
 
-Prepare the [two pinned Urchade exports](../gliner/README.md#native-urchade)
-and set both model directory variables. Run `sh eval/mlx/gliner.sh` on an
-Apple Silicon host with ample unified memory. The optional first argument
-changes the output directory from `.cache/benchmarks/mlx_gliner`. Regenerate the
-checked summary with `python3 -B eval/mlx/gliner_summary.py .cache/benchmarks/mlx_gliner`.
-
-The harness verifies model hashes, tokenizer, config and revision, and uses
-the same `:hybrid_gliner_urchade` analyzer settings throughout. It injects a
-native serving for EMLX using the profile's serving builder.
-The public profile continues to select Ortex CPU. Both backends include
-built-in recognizers, open-class GLiNER, identical thresholds and the same
-redaction pipeline. The native adapter uses fixed shape buckets. Ortex
-uses the dynamic ONNX graph with the CPU provider.
-
-Each combination starts a fresh VM and shares one prepared serving across
-one or four callers. Run the backends in reverse order for the four-worker
-pass. Warm up with one analysis and 32 redactions, then measure 2,648
-analyses and 192 redactions on the locked selections described above. Strict
-micro F1 requires matching the entity and both byte offsets. Compare per-document
-fingerprints of the spans and redacted outputs across both backends.
-
-The two GPU runs use the same 8 GiB cache cleanup rule as the OpenMed
-comparison. This only applies to the benchmark. The timer includes cleanup,
-and individual request latencies measure just the public API. MLX peaks track
-live allocations. Cache snapshots, sampled process RSS and BEAM memory
-measure different, overlapping parts of unified memory. Ortex has no MLX
-allocations. These measurements do not establish long-term memory stability.
-
-For a separate comparison of cache policies, run `sh eval/mlx/gliner_cache.sh`
-only on a host with ample memory. It repeats analysis and redaction on the
-same 192 documents in fresh VMs with 8 and 48 GiB cleanup thresholds on
-EMLX. The larger threshold can retain tens of GiB of reusable
-buffers in addition to live allocations. The benchmark-only
-`OBSCURA_GLINER_BENCH_CACHE_GIB` variable accepts `8` or `48`. To verify
-both sets of runs and include the extra results in the summary, run
-`python3 -B eval/mlx/gliner_summary.py .cache/benchmarks/mlx_gliner .cache/benchmarks/mlx_gliner/cache`.
+GLiNER now uses [Ortex](../gliner/README.md) exclusively. The scripts and
+lockfile at `8fd2b03` reproduce the comparison below. Each run shared a
+prepared serving across one or four callers. After one analysis and 32
+warm-up redactions, the harness measured 2,648 analyses and 192 redactions
+with the same hybrid recognizers, label thresholds and redaction pipeline.
+The GPU adapters used fixed shape buckets. Ortex used the dynamic ONNX
+graph with the CPU provider.
 
 ### Urchade measurements
 
