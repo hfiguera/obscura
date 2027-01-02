@@ -104,7 +104,9 @@ literal synthetic examples, independently of the model's reported offsets.
 It covers direct and structured redaction, single and batch analysis followed
 by anonymization, and both default and location-only selection.
 
-Ten examples require exact callback inputs. Another 688 generated cases
+Fourteen examples require exact callback inputs, including cases where
+the model predicts a whole mixed field or assigns a location label to a
+security answer. Another 688 generated cases
 check allowed values, including cases where the operator must never run.
 Unexpected reads, duplicate reads beyond the allowed count and visible
 protected values fail the check. It reports withheld reads separately

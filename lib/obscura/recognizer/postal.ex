@@ -435,22 +435,64 @@ defmodule Obscura.Recognizer.Postal do
         do: location
   end
 
-  # A separator alone can introduce a legitimate unit or city. Recognize
-  # labeled columns by their structure, reserving known locality keys.
-  # With no label punctuation require evidence of a sensitive field.
+  @address ~r/^[ \t*#-]*(?:[A-Za-z ]{0,20} )?Address[ \t*]*:[ \t*]*([^\n\r]+)/im
+
+  def address_fields(text) do
+    for [_, range] <- Regex.scan(@address, text, return: :index), do: range
+  end
+
+  # Treat a slash or detached dash as a separator, but preserve hyphens
+  # within words. A separator alone can still introduce a unit or place.
+  @column ~r/[\t,;|｜；—–•\/]|\h{2,}|\h-(?=\h)/u
+  @place_key ~r/\A\h*(?:#{Layout.location_key_pattern()}|where)\h*[:=：]/iu
+  @unit_cell ~r/\A\h*#{Components.unit_pattern()}\h*\z/u
+  @assignment ~r/[\p{L}\p{M}\p{N}_]\h*(?:[:=：]|\#(?=\h*[\p{L}\p{N}]))/u
+  @bare_id ~r/\A\h*[\p{L}\p{M}_-]++\h+id\b/iu
   @reader_field ~r"""
-  [,;|｜；—–•]\h*+
-    (?!#{Layout.location_key_pattern()}\h*[:=：])
-    (?=[\p{L}\p{M}][\p{L}\p{M}\p{N}_\h-]{0,47}[:=：]|[\p{L}\p{M}_-]++\h+id\b)
-  | (?:\A|[\h,;|｜；—–•])
-    (?=\h*+(?:#{@credential}|#{@personal_key}|(?:passport|phone|email|ssn)\b|[^\s,;|｜；]+@))
+  (?:\A|(?<!\h)\h)(?=\h*+(?:#{@credential}|#{@personal_key}|(?:passport|phone|email|ssn)\b|[^\s,;|｜；]+@))
   """iux
 
+  # Compute this from the source, independently of model predictions.
+  # With only whitespace before an unknown label, we cannot tell how
+  # many words belong to the place. Withhold the ambiguous component.
   def reader_limit(value) do
-    case Regex.run(@reader_field, value, return: :index) do
+    stops = Regex.scan(@column, value, return: :index, capture: :first)
+    column_limit(value, 0, 0, stops ++ [[{byte_size(value), 0}]])
+  end
+
+  defp column_limit(value, boundary, start, [[{stop, size}] | rest]) do
+    cell = binary_part(value, start, stop - start)
+    limit = first_boundary(@reader_field, cell)
+    prefix = binary_part(cell, 0, limit)
+
+    cond do
+      labeled?(prefix) or (start > 0 and Regex.match?(@bare_id, cell)) -> boundary
+      limit == 0 and cell != "" -> boundary
+      limit < byte_size(cell) -> start + limit
+      rest == [] -> stop
+      true -> column_limit(value, stop, stop + size, rest)
+    end
+  end
+
+  defp labeled?(cell) do
+    start = Street.advance(cell, 0, @place_key)
+
+    Regex.match?(@assignment, binary_part(cell, start, byte_size(cell) - start)) and
+      not Regex.match?(@unit_cell, cell)
+  end
+
+  defp first_boundary(pattern, value) do
+    case Regex.run(pattern, value, return: :index) do
       [{pos, _}] -> pos
       nil -> byte_size(value)
     end
+  end
+
+  def restricted_columns(text) do
+    for {first, length} <- address_fields(text),
+        limit = reader_limit(binary_part(text, first, length)),
+        limit < length,
+        do: {first + limit, first + length}
   end
 
   def boundary?(value), do: Regex.match?(@boundary, value)

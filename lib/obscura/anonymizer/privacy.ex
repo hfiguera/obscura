@@ -4,6 +4,7 @@ defmodule Obscura.Anonymizer.Privacy do
   alias Obscura.Anonymizer.Error
   alias Obscura.Internal.CoverageSpan
   alias Obscura.Recognizer.Fields
+  alias Obscura.Recognizer.Postal
 
   # Mixed fields already contribute their entire extent to coverage.
   # They may enforce deletion or a sealed policy, never authorize reads.
@@ -24,6 +25,7 @@ defmodule Obscura.Anonymizer.Privacy do
       spans
       |> Enum.reject(&(Fields.mixed?(&1) and not sealed?(&1, operators)))
       |> Enum.flat_map(&reader_spans(&1, text, operators))
+      |> isolate_locations(text, operators)
 
     if Enum.all?(spans, &static?(Map.get(operators, &1.entity, operators.default), strategy)) or
          (not Map.has_key?(operators, :street_address) and independent?(spans, 0)) do
@@ -35,6 +37,30 @@ defmodule Obscura.Anonymizer.Privacy do
       |> protect_uncertain_locations(text)
       |> sweep()
     end
+  end
+
+  # A model can classify a neighboring answer as a separate place, or
+  # return a single prediction across both fields. Apply the same source
+  # boundaries to built-in locations from every profile. Coverage is frozen.
+  defp isolate_locations(spans, text, operators) do
+    case Map.get(operators, :location, operators.default).type do
+      type when type in [:replace, :redact] -> spans
+      _ -> reject_columns(spans, Postal.restricted_columns(text))
+    end
+  end
+
+  defp reject_columns(spans, []), do: spans
+
+  defp reject_columns(spans, columns) do
+    Enum.reject(spans, fn
+      %{entity: :location, recognizer: source} = span when source in [:ner, :location] ->
+        Enum.any?(columns, fn {first, last} ->
+          span.byte_start < last and span.byte_end > first
+        end)
+
+      _ ->
+        false
+    end)
   end
 
   # The engine already froze the original coverage. A reader restriction

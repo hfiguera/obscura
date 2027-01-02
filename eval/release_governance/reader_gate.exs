@@ -26,6 +26,10 @@ defmodule ReaderGate do
 
   # Neither expected values nor protected bytes come from analyzer spans.
   @cases [
+    {"Address: Austin / Security answer: Dublin", nil, ["Dublin"]},
+    {"Address: San Francisco Access Key: Secret123", nil, ["Secret123"]},
+    {"Address: San José - Ref #K74200012", "San José", ["K74200012"]},
+    {"Address: Las Vegas / Ref #K74200012", "Las Vegas", ["K74200012"]},
     {"Address: Boston | PIN 81936", "Boston", ["81936"]},
     {"Address: Boston | Employee ID: HR-483921", "Boston", ["HR-483921"]},
     {"Address: Boston; jane@example.com", "Boston", ["jane@example.com"]},
@@ -47,8 +51,10 @@ defmodule ReaderGate do
         traces = exercise(runtime, text, filter, :location, %{})
 
         for {path, calls, redacted} <- traces do
-          unless calls == [city] and String.contains?(redacted, "[CITY]") and
-                   not String.contains?(redacted, [city | private]) do
+          expected = List.wrap(city)
+
+          unless calls == expected and String.contains?(redacted, "[CITY]") == (city != nil) and
+                   not String.contains?(redacted, expected ++ private) do
             raise "Operator isolation failed for case #{id} in #{path}"
           end
         end

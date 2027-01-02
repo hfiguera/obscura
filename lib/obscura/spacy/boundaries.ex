@@ -7,7 +7,6 @@ defmodule Obscura.Spacy.Boundaries do
   alias Obscura.Recognizer.Postal.Layout
 
   @next_field ~r/\n[ \t]*(?:[-*#]+[ \t]*)?[A-Za-z][A-Za-z ()\/]{1,40}:/
-  @address ~r/^[ \t*#-]*(?:[A-Za-z ]{0,20} )?Address[ \t*]*:[ \t*]*([^\n\r]+)/im
   @inline_field ~r/[,;][ \t*]*[A-Za-z][A-Za-z ]{1,30}:/
   @title ~r/\b(?:Mr|Mrs|Ms|Mx|Dr|Prof)\.?[ \t]+$/
   @column ~r/[|｜;；]/u
@@ -172,8 +171,7 @@ defmodule Obscura.Spacy.Boundaries do
   end
 
   defp address_fields(text) do
-    for [_, {first, length}] <- Regex.scan(@address, text, return: :index),
-        length <= 256 do
+    for {first, length} <- Postal.address_fields(text), length <= 256 do
       value = binary_part(text, first, length)
 
       stop =

@@ -44,12 +44,32 @@ application code. For example, when Efficient predicts `Boston` in
 `****on`. A location hash verifies against `Boston`, and a location vault
 token restores only `Boston`. The extra redaction is irreversible.
 
+All four profiles check built-in location matches against the original
+address line before a callback, mask, hash or vault can read them. In
+`Address: Austin / Security answer: Dublin`, a prediction of `Dublin`
+cannot give the location operator the answer. In
+`Address: San Francisco Access Key: Secret123`, a single prediction can
+cover the city and key together. With no clear separator before the label,
+Obscura withholds the ambiguous match and redacts its covered bytes.
+
+A place name can still reach the operator when the field identifies it
+as a location, as in `Address: 12 Oak Road | Destination: Dublin`.
+An operator may receive fewer values after this change. Rehydration
+cannot recover a withheld value from an irreversible replacement.
+
 These limits apply to entity-specific and default operators. A separate
 detection can still use its own operator. Use a dedicated recognizer for
 fields you need to protect independently, even when a nearby city is
 missed. Selecting `entities: [:location]` can exclude other detections.
 Setting `include_text: false` omits matched text from analyzer results.
 An operator can still read its assigned bytes from the original input.
+
+**Check both the output and the operator inputs.** These boundaries protect
+detected text. A location-only request can leave an undetected access key
+in the output even when the callback receives nothing. For structured data,
+use a [field policy](structured-redaction.md#field-policies) on the secret.
+For free text, [add a recognizer](recognizers.md#selecting-a-capture-group)
+for its format and include that entity in the request.
 
 Use trusted callbacks and avoid logging their arguments. Models can
 misclassify text and field boundaries can be ambiguous. See the

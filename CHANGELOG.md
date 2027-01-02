@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Check built-in location matches against adjacent address fields in all
+  four profiles. Withhold a neighboring answer or an ambiguous combined
+  match from callbacks, masks, hashes and vaults.
 - Limit the values Efficient passes to location and person operators when
   expanding a labeled address or a name with a title. A neighboring PIN
   can stay redacted without entering a city callback, hash, mask or vault.

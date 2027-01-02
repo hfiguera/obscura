@@ -46,7 +46,13 @@ defmodule Obscura.Profile.OperatorIsolationTest do
     model =
       FakeServing.new(
         for p <- predictions do
-          %{label: p["label"], start: p["byte_start"], end: p["byte_end"], score: 0.99}
+          %{
+            label: p["label"],
+            start: p["byte_start"],
+            end: p["byte_end"],
+            score: 0.99,
+            offset_unit: :byte
+          }
         end
       )
 
@@ -303,5 +309,138 @@ defmodule Obscura.Profile.OperatorIsolationTest do
         end
       end
     end
+  end
+
+  # Exercise the entire public API. The expected values are chosen before
+  # building the input and are independent of how the analyzer labels it.
+  defp check_paths(text, opts, expected, secret) do
+    ops = [operators: %{location: reader()}]
+    assert {:ok, single} = Obscura.analyze(text, opts)
+    assert {:ok, [batch]} = Obscura.analyze_many([text], opts)
+
+    for path <- [:direct, :structured, :typed, :batch] do
+      {:ok, result} =
+        case path do
+          :direct -> Obscura.redact(text, ops ++ opts)
+          :structured -> Obscura.redact(%{note: text}, ops ++ opts)
+          :typed -> Obscura.anonymize(text, single, ops)
+          :batch -> Obscura.anonymize(text, batch, ops)
+        end
+
+      output = if path == :structured, do: result.data.note, else: result.text
+      refute output =~ secret
+      for value <- expected, do: assert_received({:read, :location, ^value})
+      refute_received {:read, _, _}
+      assert length(:binary.matches(output, "[CITY]")) == length(expected)
+    end
+  end
+
+  defp check_generated(text, opts, expected, secret) do
+    check_paths(text, opts, expected, secret)
+  after
+    if opts[:profile] == :efficient, do: stop_supervised!(PredictionServer)
+  end
+
+  defp field_case do
+    # Any place can be the city or the private answer. Only the field
+    # layout determines which value a location operator may read.
+    places = [
+      "Austin",
+      "Dublin",
+      "Boston",
+      "Łódź",
+      "San José",
+      "Montréal",
+      "Zürich",
+      "Las Cruces"
+    ]
+
+    gen all(
+          city <- member_of(places),
+          key <- member_of(["Claim", "Δείγμα", "Référence", "記録", "معرّف", "नंबर"]),
+          tag <- string(:alphanumeric, min_length: 1, max_length: 12),
+          sep <- member_of([" / ", " - ", " — ", " | ", "；", "｜", "\t", "  "]),
+          mark <- member_of([": ", "=", "：", " #"]),
+          secret <- member_of(List.delete(places, city)),
+          include <- boolean()
+        ) do
+      {city, key <> tag, sep, mark, secret, include}
+    end
+  end
+
+  for profile <- Profile.names() do
+    @tag profile: profile
+    property "#{profile} keeps a separate place-shaped answer out of location operators", %{
+      profile: profile
+    } do
+      check all({city, key, sep, mark, secret, include} <- field_case(), max_runs: 35) do
+        text = "Address: 73 Oak Street, " <> city <> sep <> key <> mark <> secret
+        predictions = [prediction(text, city, "GPE"), prediction(text, secret, "GPE")]
+        opts = [include_text: include] ++ options(profile, predictions)
+        check_generated(text, opts, [city], secret)
+      end
+    end
+
+    @tag profile: profile
+    property "#{profile} allows the same values in independently labeled location fields", %{
+      profile: profile
+    } do
+      check all(
+              {city, _, _, _, place, include} <- field_case(),
+              label <- member_of(["Country", "Destination", "Birthplace"]),
+              max_runs: 15
+            ) do
+        text = "Address: 73 Oak Street, " <> city <> " | " <> label <> ": " <> place
+        predictions = [prediction(text, city, "GPE"), prediction(text, place, "GPE")]
+        opts = [include_text: include] ++ options(profile, predictions)
+        check_generated(text, opts, [city, place], "Oak Street")
+      end
+    end
+
+    @tag profile: profile
+    property "#{profile} withholds an ambiguous combined prediction with no column separator", %{
+      profile: profile
+    } do
+      check all({city, key, _, _, secret, include} <- field_case(), max_runs: 25) do
+        field = city <> " " <> key <> " Value: " <> secret
+        text = "Address: 73 Oak Street, " <> field
+        opts = [include_text: include] ++ options(profile, [prediction(text, field, "GPE")])
+        check_generated(text, opts, [], secret)
+      end
+    end
+  end
+
+  test "unit numbers and internal hyphens preserve a legitimate city" do
+    city = "Baden-Baden"
+    text = "Address: 42 Birch Road, Apt #4, " <> city
+    opts = efficient([prediction(text, city, "GPE")])
+    check_paths(text, opts, [city], "Birch Road")
+  end
+
+  test "a new address line starts with its own operator boundaries" do
+    text = "Address: Austin / Answer: Paris\nAddress: London"
+    opts = efficient([prediction(text, "Paris", "GPE"), prediction(text, "London", "GPE")])
+    check_paths(text, opts, ["London"], "Paris")
+  end
+
+  test "a location after an unrelated label cannot reopen the answer" do
+    text = "Address: Austin / Security answer: Dublin"
+    opts = efficient([prediction(text, "Austin", "PERSON"), prediction(text, "Dublin", "GPE")])
+    check_paths(text, opts, [], "Dublin")
+  end
+
+  test "a whole field classified as a facility cannot be masked, hashed or stored as a city" do
+    text = "Address: San Francisco Access Key: Secret123"
+    opts = efficient([prediction(text, "San Francisco Access Key: Secret123", "FAC")])
+    check_paths(text, opts, [], "Secret123")
+    vault = start_supervised!(Vault.Memory)
+
+    for op <- [%{type: :mask, keep_last: 4}, %{type: :hash}, %{type: :pseudonymize, vault: vault}] do
+      assert {:ok, result} = Obscura.redact(text, [operators: %{location: op}] ++ opts)
+      assert result.text == "Address: [REDACTED]"
+      refute Enum.any?(result.items, &(&1.operator == op.type))
+    end
+
+    assert {:ok, %{size: 0}} = Vault.info(vault)
   end
 end

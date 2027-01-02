@@ -125,6 +125,13 @@ can be withheld from the location operator entirely. An independent street
 or ID detection can still use its own operator. Preserve every result and
 its metadata when passing single or batch analysis to `Obscura.anonymize/3`.
 
+Efficient checks the address line even if the model predicts a neighboring
+value separately. A slash, a spaced dash or a tab can introduce a labeled
+field. For example, a single prediction of `San José - Ref #K74200012`
+can pass `San José` to the location operator and keep the reference hidden.
+A hyphen inside a name and a unit such as `Apt #4` have different meanings.
+When the split is unclear, the [operator can receive no value](operators.md#what-an-operator-can-read).
+
 The policy uses field structure, byte offsets and the existing postal rules.
 A separated label can use Unicode letters and marks. The address heading,
 bare credential terms and model still assume English. Testing different

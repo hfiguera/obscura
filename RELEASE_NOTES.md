@@ -1,5 +1,13 @@
 # Unreleased
 
+## Location operators across profiles
+
+A place name in another field can be a security answer. All four profiles
+now check the address line before passing a built-in location match to an
+operator. When the boundary is unclear, a callback may receive fewer
+values and a vault may restore less text. Add a dedicated recognizer for
+secrets that must be protected even when location detection misses them.
+
 ## Efficient operator inputs
 
 In 0.5.4 a location operator could receive the entire field in
