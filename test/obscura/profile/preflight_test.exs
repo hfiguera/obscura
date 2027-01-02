@@ -26,6 +26,30 @@ defmodule Obscura.Profile.PreflightTest do
     refute Map.has_key?(report.diagnostic, :cause)
   end
 
+  test "experimental EMLX preflight checks both modules and reports the GPU policy" do
+    for missing <- [EMLX, EMLX.Backend] do
+      assert {:error, %Diagnostic{code: :backend_unavailable}, _} =
+               Profile.preflight(:balanced, backend: :emlx, module_checker: &(&1 != missing))
+    end
+
+    assert {:ok, report} =
+             Profile.preflight(:accurate,
+               real_model_backend: "emlx",
+               module_checker: fn _ -> true end,
+               dependency_checker: fn _ -> true end,
+               primary_serving: :primary,
+               location_serving: :location
+             )
+
+    assert %{backend: :emlx, emlx_device: :gpu, emily_device: nil, fallback_policy: :raise} =
+             report.effective_configuration
+
+    assert Enum.any?(report.warnings, &String.contains?(&1, "EMLX is experimental"))
+
+    assert {:error, %Diagnostic{code: :unsupported_backend}, _} =
+             Profile.preflight(:openmed_pii, backend: :emlx)
+  end
+
   test "balanced local preflight requires a reusable serving" do
     checker = fn dependency -> dependency in [:nx, :bumblebee] end
 

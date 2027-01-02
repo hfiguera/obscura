@@ -60,7 +60,7 @@ fails. Advisories require no sign-off.
 The unused dependency check resolves all conditional dependencies with
 `--check-locked` so enabling the accelerators cannot silently change the
 audited Nx version. This workflow skips model downloads
-and does not compile or run EXLA, Emily, or Ortex.
+and does not compile or run EXLA, Emily, EMLX, or Ortex.
 
 Local equivalent:
 
@@ -133,6 +133,7 @@ even when model directories are already exported.
 ```sh
 mix test.integration --profile efficient
 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise mix test.integration --profile ner
+OBSCURA_REAL_MODEL_BACKEND=emlx mix test.integration --profile ner
 OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --profile ner
 ```
 
@@ -145,7 +146,7 @@ OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --prof
   repeats the operator checks against the pinned archive.
 - **NER** selects the `dslim/bert-base-NER` test suite. Cache that model
   and its `google-bert/bert-base-cased` tokenizer beforehand. The offline
-  test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports Emily.
+  test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports Emily and experimental EMLX.
   The uncompiled Nx evaluator can exceed the five-minute test timeout.
   The existing `:real_model` tag now selects only this suite.
 - **Both** run with `mix test.integration` when the local assets and the

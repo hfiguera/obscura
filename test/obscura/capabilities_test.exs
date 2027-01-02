@@ -4,9 +4,16 @@ defmodule Obscura.CapabilitiesTest do
   alias Obscura.Capabilities
   alias Obscura.Profile
 
-  @conditional_dependencies ~w(exla emily ortex tokenizers)
+  @conditional_dependencies ~w(exla emily emlx ortex tokenizers)
   @license_review_statuses ~w(commercial_use_requires_ldc_membership conditional_deployer_review permissive_chain_documented unresolved_external_asset)
   @commercial_use_values ~w(requires_ldc_for_profit_membership deployer_review_required not_cleared_by_obscura permissive_chain_documented)
+
+  test "EMLX stays experimental and scoped to the Bumblebee NER profiles" do
+    assert {:ok, capability} = Capabilities.fetch(:emlx_backend)
+    assert capability["profiles"] == ["balanced", "accurate"]
+    assert capability["status"] == "experimental"
+    assert capability["backends"] == ["emlx_gpu"]
+  end
 
   test "capability and model asset manifests are valid" do
     assert {:ok, %{"schema_version" => 1, "capabilities" => capabilities}} =

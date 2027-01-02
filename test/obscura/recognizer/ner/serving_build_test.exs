@@ -129,6 +129,42 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert opts[:defn_options] == [compiler: Emily.Compiler]
   end
 
+  test "experimental EMLX pins both Nx and the shared compiled function to GPU" do
+    assert {:ok, model} =
+             Serving.build(
+               backend: "EMLX",
+               dependency_checker: fn _module -> true end,
+               application_starter: fn :emlx -> {:ok, [:emlx]} end,
+               nx_backend_setter: fn {EMLX.Backend, device: :gpu} -> :ok end,
+               nx_defn_options_setter: fn [compiler: EMLX, device: :gpu] -> :ok end,
+               backend_inspector: fn -> {EMLX.Backend, device: :gpu} end,
+               bumblebee_module: FakeBumblebee,
+               bumblebee_text_module: InlineText,
+               telemetry: false
+             )
+
+    assert model.backend == :emlx
+
+    assert %{
+             requested_backend: :emlx,
+             actual_backend: :emlx,
+             actual_device: :gpu,
+             fallback_occurred: false,
+             emily_device: nil,
+             emily_fallback: nil
+           } = model.backend_metadata
+
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: EMLX, device: :gpu]}
+    tasks = for i <- 1..4, do: Task.async(fn -> Nx.Serving.run(model.serving, i) end)
+    assert Enum.map(Task.await_many(tasks), &Nx.to_flat_list/1) == [[1], [2], [3], [4]]
+    refute_received {:compiled, _, _}
+  end
+
+  test "requesting EMLX without the optional dependency fails before loading models" do
+    assert {:error, {:missing_optional_dependency, :emlx}} =
+             Serving.build(real_model_backend: :emlx, dependency_checker: &(&1 != EMLX))
+  end
+
   test "fixed-shape Emily compilation belongs to the serving and is shared across callers" do
     serving = inline_serving(Emily.Compiler)
     assert_received {:compiled, {:sequence_length, 128}, [compiler: Emily.Compiler]}

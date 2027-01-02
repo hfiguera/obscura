@@ -35,7 +35,7 @@ downstream anonymization. It is not evidence of model accuracy.
 For application setup, follow [Balanced and Accurate](hybrid-setup.md).
 Reuse the runtime across requests.
 
-With the default Emily compiler options and a single fixed sequence length,
+With the default Emily or EMLX compiler options and a single fixed sequence length,
 preparation compiles each NER model once. The runtime reuses that function
 across requests. Each request still runs inference on its own input.
 
@@ -68,11 +68,13 @@ contracts have the stability described in the [API stability policy](public-api-
 
 ## Optional Backend Selection
 
-Supported backend selections are `:default`, `:binary`, `:exla`, and `:emily`.
+Supported backend selections are `:default`, `:binary`, `:exla`, `:emily` and
+experimental [`:emlx`](optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon)
+for `:balanced` and `:accurate`.
 Host applications must add the matching optional dependencies before preparing
 a model profile.
 
-On Apple Silicon, Emily is the measured GPU path:
+On Apple Silicon, the standard Emily setup is:
 
 ```sh
 OBSCURA_REAL_MODEL=1 \

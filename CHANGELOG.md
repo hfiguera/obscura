@@ -4,6 +4,9 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Add an opt-in experimental EMLX GPU backend for `:balanced` and `:accurate`
+  on Apple Silicon. Existing backend selections and dependencies stay unchanged.
+
 - Make Plug optional. Applications that relied on Obscura to install Plug
   for HTTP request redaction or Phoenix request logging should
   [declare it directly](RELEASE_NOTES.md#optional-plug-dependency).

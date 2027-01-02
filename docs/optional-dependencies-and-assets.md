@@ -98,6 +98,35 @@ and fallback policy. If device proof is unavailable, report it as unknown.
 Emily is currently validated primarily for macOS Apple Silicon development and
 benchmarking. It is not yet Obscura's universal production backend promise.
 
+### Experimental EMLX on Apple Silicon
+
+Applications can add `{:emlx, "~> 0.6.0"}` alongside Nx and Bumblebee for
+`:balanced` and `:accurate`. EMLX compiles native code and downloads libmlx
+during setup. The default EMLX 0.6.0 archive requires macOS 26.2 or newer.
+The upstream compatibility build for older systems is untested here.
+
+In this checkout, select the conditional dependency for each Mix invocation.
+
+```sh
+OBSCURA_REAL_MODEL_BACKEND=emlx mix deps.get
+OBSCURA_REAL_MODEL_BACKEND=emlx mix obscura.profile.check --profile balanced --backend emlx --prepare --offline
+```
+
+With [the model cached](hybrid-setup.md), prepare a reusable runtime.
+
+```elixir
+{:ok, runtime} = Obscura.Profile.prepare(:balanced, real_model_backend: :emlx, offline: true)
+Obscura.analyze("Alice lives in Paris.", profile: runtime)
+```
+
+This path sets both the Nx tensor backend and EMLX compiler to `:gpu`.
+Emily fallback and device options do not apply. Use one backend per VM.
+Preparation changes Nx global defaults. Keep the default fixed sequence
+length to limit compilation and cache growth. EMLX 0.6.0 leaves its compile
+cache unbounded by default. Applications that vary input shapes can configure
+`EMLX.CompileCache` limits. The experiment covers NER only.
+Privacy Filter and GLiNER retain their own backend choices.
+
 ### EXLA
 
 EXLA is conditional in the Obscura development project:

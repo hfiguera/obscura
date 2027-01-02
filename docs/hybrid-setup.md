@@ -36,6 +36,11 @@ the matching EXLA dependency and use `real_model_backend: :exla` below.
 Omit `emily_fallback` with EXLA. Check the actual device before relying on
 GPU performance.
 
+To try [experimental EMLX](optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon)
+on Apple Silicon, replace the Emily dependency with `{:emlx, "~> 0.6.0"}`,
+select `real_model_backend: :emlx` and omit `emily_fallback`. Use one backend
+per VM because preparation changes global Nx defaults.
+
 ## Prepare once
 
 Use synthetic text for the first run. This example allows a download.

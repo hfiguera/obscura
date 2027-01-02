@@ -297,7 +297,7 @@ defmodule Obscura.Profile do
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
        required_dependencies: [:nx, :bumblebee],
-       optional_dependencies: [:emily, :exla],
+       optional_dependencies: [:emily, :exla, :emlx],
        required_assets: [:primary_serving, :model, :tokenizer],
        default_models: [:tner_roberta_large_ontonotes5]
      )}
@@ -311,7 +311,7 @@ defmodule Obscura.Profile do
        category: :general_pii,
        recognizer_mode: :deterministic_plus_multi_model,
        required_dependencies: [:nx, :bumblebee],
-       optional_dependencies: [:emily, :exla],
+       optional_dependencies: [:emily, :exla, :emlx],
        required_assets: [:primary_serving, :location_serving, :models, :tokenizers],
        default_models: [
          :tner_roberta_large_ontonotes5,

@@ -47,6 +47,7 @@ defmodule Obscura.Recognizer.NER.Serving do
     start = System.monotonic_time()
     opts = Keyword.put_new(opts, :model, :dslim_bert_base_ner)
     observer = Keyword.get(opts, :stage_observer)
+    requested_opts = opts
 
     result =
       with {:ok, spec} <-
@@ -73,7 +74,7 @@ defmodule Obscura.Recognizer.NER.Serving do
            tokenizer: tokenizer,
            sequence_length: opts |> Keyword.get(:compile, []) |> Keyword.get(:sequence_length),
            backend: Keyword.get(opts, :backend),
-           backend_metadata: Backend.metadata(opts),
+           backend_metadata: Backend.metadata(requested_opts),
            built_at: DateTime.utc_now()
          }}
       end
@@ -231,18 +232,19 @@ defmodule Obscura.Recognizer.NER.Serving do
   end
 
   # Nx.Serving.run/2 initializes the inline batch function on every call.
-  # Emily compiles a new program each time. Keep one function per fixed-shape
-  # serving, and defer to the original initializer for any other key or options.
+  # Reuse one compiled function per fixed-shape Emily or EMLX serving.
+  # Defer to the original initializer for any other key or options.
   defp prepare_inline(
          %{
            __struct__: Nx.Serving,
            module: Nx.Serving.Default,
            arg: init,
-           defn_options: [compiler: Emily.Compiler] = options,
+           defn_options: options,
            process_options: [batch_keys: [{:sequence_length, length} = key]]
          } = serving
        )
-       when is_function(init, 2) and is_integer(length) do
+       when is_function(init, 2) and is_integer(length) and
+              options in [[compiler: Emily.Compiler], [compiler: EMLX, device: :gpu]] do
     compiled = init.(key, options)
 
     %{
