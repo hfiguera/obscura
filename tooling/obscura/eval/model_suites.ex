@@ -73,6 +73,7 @@ defmodule Obscura.Eval.ModelSuites do
   def check!(:real_model, env) do
     case ner_backend!(env) do
       :emily -> emily!()
+      :emlx -> require_modules!([EMLX, EMLX.Backend], "OBSCURA_REAL_MODEL_BACKEND=emlx")
       :exla -> exla!()
     end
   end
@@ -142,9 +143,17 @@ defmodule Obscura.Eval.ModelSuites do
   # The Nx evaluator cannot complete this end-to-end test within its timeout.
   def ner_backend!(env) do
     case Map.get(env, "OBSCURA_REAL_MODEL_BACKEND", "exla") do
-      "emily" -> :emily
-      "exla" -> :exla
-      _ -> Mix.raise("Choose emily or exla for OBSCURA_REAL_MODEL_BACKEND in the NER suite.")
+      "emily" ->
+        :emily
+
+      "emlx" ->
+        :emlx
+
+      "exla" ->
+        :exla
+
+      _ ->
+        Mix.raise("Choose emily, emlx or exla for OBSCURA_REAL_MODEL_BACKEND in the NER suite.")
     end
   end
 

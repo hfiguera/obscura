@@ -50,6 +50,7 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
           workers: :integer,
           request_timeout: :integer,
           backend: :string,
+          emlx_queues: :integer,
           emily_fallback: :string,
           emily_device: :string,
           compile_batch_size: :integer,

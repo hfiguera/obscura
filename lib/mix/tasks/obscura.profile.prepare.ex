@@ -33,6 +33,7 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
   @switches [
     profile: :string,
     backend: :string,
+    emlx_queues: :integer,
     model_dir: :string,
     native_binary: :string,
     workers: :integer,

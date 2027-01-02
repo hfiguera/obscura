@@ -7,10 +7,10 @@ defmodule Obscura.Recognizer.NER.Backend do
   environment variables.
   """
 
-  @supported_backends [:default, :binary, :exla, :emily]
+  @supported_backends [:default, :binary, :exla, :emily, :emlx]
   @supported_fallback_modes [:silent, :warn, :raise]
 
-  @type backend :: :default | :binary | :exla | :emily
+  @type backend :: :default | :binary | :exla | :emily | :emlx
 
   @doc """
   Applies backend configuration and returns serving options.
@@ -30,6 +30,9 @@ defmodule Obscura.Recognizer.NER.Backend do
       {:ok, :emily} ->
         configure_emily(opts)
 
+      {:ok, :emlx} ->
+        configure_emlx(opts)
+
       {:error, reason} ->
         {:error, reason}
     end
@@ -46,8 +49,8 @@ defmodule Obscura.Recognizer.NER.Backend do
           %{
             requested_backend: backend,
             source: backend_source(opts),
-            emily_fallback: fallback_mode(opts),
-            emily_device: emily_device(opts),
+            emily_fallback: unless(backend == :emlx, do: fallback_mode(opts)),
+            emily_device: unless(backend == :emlx, do: emily_device(opts)),
             exla_enabled: backend == :exla
           },
           actual_runtime(backend, opts)
@@ -71,6 +74,7 @@ defmodule Obscura.Recognizer.NER.Backend do
   def normalize(:default), do: {:ok, :default}
   def normalize(:binary), do: {:ok, :binary}
   def normalize(:exla), do: {:ok, :exla}
+  def normalize(:emlx), do: {:ok, :emlx}
   def normalize(:emily), do: {:ok, :emily}
 
   def normalize(value) when is_binary(value) do
@@ -78,6 +82,7 @@ defmodule Obscura.Recognizer.NER.Backend do
       "default" -> {:ok, :default}
       "binary" -> {:ok, :binary}
       "exla" -> {:ok, :exla}
+      "emlx" -> {:ok, :emlx}
       "emily" -> {:ok, :emily}
       _other -> {:error, {:unsupported_real_model_backend, @supported_backends}}
     end
@@ -87,11 +92,11 @@ defmodule Obscura.Recognizer.NER.Backend do
     do: {:error, {:unsupported_real_model_backend, @supported_backends}}
 
   defp selected_backend(opts) do
-    opts
-    |> Keyword.get(:real_model_backend)
-    |> Kernel.||(System.get_env("OBSCURA_REAL_MODEL_BACKEND"))
-    |> Kernel.||(legacy_exla_backend())
-    |> normalize()
+    value =
+      Keyword.get(opts, :real_model_backend) || Keyword.get(opts, :backend) ||
+        System.get_env("OBSCURA_REAL_MODEL_BACKEND") || legacy_exla_backend()
+
+    normalize(value)
   end
 
   defp legacy_exla_backend do
@@ -110,6 +115,27 @@ defmodule Obscura.Recognizer.NER.Backend do
     else
       {:error, {:missing_optional_dependency, _dep} = reason} -> {:error, reason}
       {:error, reason} -> {:error, {:compiler_start_failed, :exla, reason}}
+    end
+  end
+
+  defp configure_emlx(opts) do
+    # EMLX.Backend defaults to CPU. Pin both tensor placement and compilation.
+    options = [compiler: EMLX, device: :gpu]
+
+    with :ok <- ensure_loaded(EMLX, :emlx, opts),
+         :ok <- ensure_loaded(EMLX.Backend, :emlx, opts),
+         :ok <- ensure_loaded(Nx, :nx, opts),
+         :ok <- ensure_loaded(Nx.Defn, :nx, opts),
+         {:ok, _started} <- start_application(:emlx, opts),
+         :ok <- set_nx_backend({EMLX.Backend, device: :gpu}, opts),
+         :ok <- set_nx_defn_options(options, opts) do
+      {:ok,
+       opts
+       |> Keyword.put(:backend, :emlx)
+       |> Keyword.update(:defn_options, options, &Keyword.merge(&1, options))}
+    else
+      {:error, {:missing_optional_dependency, _dep} = reason} -> {:error, reason}
+      {:error, reason} -> {:error, {:backend_configuration_failed, :emlx, reason}}
     end
   end
 
@@ -163,15 +189,21 @@ defmodule Obscura.Recognizer.NER.Backend do
   end
 
   defp set_nx_backend(backend, opts) do
-    case Keyword.get(opts, :nx_backend_setter) do
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      nil -> apply(Module.concat(["Nx"]), :global_default_backend, [backend])
-      setter -> setter.(backend)
-    end
+    setter = Keyword.get(opts, :nx_backend_setter, &set_default_backend/1)
+    setter.(backend)
 
     :ok
   rescue
     error -> {:error, {:backend_configuration_failed, error.__struct__}}
+  end
+
+  defp set_default_backend(backend) do
+    # EMLX can start on CPU-only hosts. Check the GPU before changing VM defaults.
+    if match?({EMLX.Backend, _}, backend) do
+      0 = Nx.to_number(Nx.tensor(0, backend: backend))
+    end
+
+    Nx.global_default_backend(backend)
   end
 
   defp set_nx_defn_options(defn_options, opts) do
@@ -234,7 +266,7 @@ defmodule Obscura.Recognizer.NER.Backend do
 
   defp backend_source(opts) do
     cond do
-      Keyword.has_key?(opts, :real_model_backend) -> :option
+      Keyword.has_key?(opts, :real_model_backend) or Keyword.has_key?(opts, :backend) -> :option
       System.get_env("OBSCURA_REAL_MODEL_BACKEND") not in [nil, ""] -> :env
       System.get_env("OBSCURA_EVAL_EXLA") == "1" -> :legacy_exla_env
       true -> :default
@@ -279,6 +311,7 @@ defmodule Obscura.Recognizer.NER.Backend do
 
   defp normalize_actual_backend(module) do
     case Atom.to_string(module) do
+      "Elixir.EMLX.Backend" -> :emlx
       "Elixir.Emily.Backend" -> :emily
       "Elixir.EXLA.Backend" -> :exla
       "Elixir.Nx.BinaryBackend" -> :binary

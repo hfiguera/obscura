@@ -27,6 +27,10 @@ The review used `mix.lock`, each fetched Hex package's
 `hex_metadata.config`, included license files, and the vendored Ortex notice.
 Versions are the versions resolved by the release worktree.
 
+The later experimental EMLX backend falls outside this release review.
+Its conditional development dependency `emlx` 0.6.0 declares Apache-2.0.
+Review the downloaded native libraries separately before deployment.
+
 ### Direct Runtime And Optional Dependencies
 
 | Dependency | Version | Use | Declared license | Decision |

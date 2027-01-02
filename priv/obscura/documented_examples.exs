@@ -1,6 +1,8 @@
 %{
   "docs/efficient.md" => %{
-    "Form fields and operator inputs" => [{:test, "test/obscura/profile/operator_isolation_test.exs"}],
+    "Form fields and operator inputs" => [
+      {:test, "test/obscura/profile/operator_isolation_test.exs"}
+    ],
     "Install once, prepare at startup" => [
       {:test, "test/mix/tasks/obscura.efficient.install_test.exs"},
       {:opt_in, "test/obscura/spacy/real_model_test.exs",
@@ -89,6 +91,11 @@
     "Emily on macOS Apple Silicon" => [
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
        "Requires Apple Silicon, Emily, local model assets, and GPU backend proof."}
+    ],
+    "Experimental EMLX on Apple Silicon" => [
+      {:test, "test/obscura/profile/preflight_test.exs"},
+      {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
+       "Requires Apple Silicon, EMLX and cached model assets for offline GPU inference."}
     ],
     "EXLA" => [
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",

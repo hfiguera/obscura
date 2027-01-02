@@ -12,6 +12,7 @@ defmodule Obscura.Profile.Preflight do
   alias Obscura.Profile
   alias Obscura.Profile.Cache
   alias Obscura.Recognizer.NER.Backend
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Spacy.Assets, as: SpacyAssets
   alias Obscura.Spacy.Serving, as: SpacyServing
 
@@ -32,6 +33,7 @@ defmodule Obscura.Profile.Preflight do
   defp run_validated(profile, opts) do
     with {:ok, descriptor} <- Profile.fetch(profile),
          {:ok, backend} <- normalize_backend(descriptor, opts),
+         :ok <- EMLXQueues.validate(descriptor.name, backend, opts),
          :ok <- validate_backend(descriptor, backend, opts),
          :ok <- validate_checkpoint(descriptor, opts),
          {:ok, runtime_metadata} <- validate_or_prepare(descriptor, opts) do
@@ -94,6 +96,20 @@ defmodule Obscura.Profile.Preflight do
   defp validate_backend(_descriptor, :default, _opts), do: :ok
   defp validate_backend(_descriptor, :binary, opts), do: require_module(Nx, :nx, :binary, opts)
   defp validate_backend(_descriptor, :exla, opts), do: require_module(EXLA, :exla, :exla, opts)
+
+  defp validate_backend(%Profile{name: name}, :emlx, opts) when name in [:balanced, :accurate] do
+    with :ok <- require_module(EMLX, :emlx, :emlx, opts),
+         :ok <- require_module(EMLX.Backend, :emlx, :emlx, opts) do
+      if opts[:emlx_queues],
+        do: require_module(EMLX.CommandQueue, :emlx, :emlx, opts),
+        else: :ok
+    end
+  end
+
+  defp validate_backend(_descriptor, :emlx, _opts),
+    do:
+      {:error,
+       backend_diagnostic({:unsupported_real_model_backend, [:default, :binary, :exla, :emily]})}
 
   defp validate_backend(_descriptor, :emily, opts) do
     with :ok <- require_module(Emily, :emily, :emily, opts),
@@ -254,13 +270,24 @@ defmodule Obscura.Profile.Preflight do
       network_may_be_used: network_may_be_used?(descriptor, opts),
       automatic_download: descriptor.automatic_download
     }
-    |> then(fn config ->
-      if descriptor.name in [:efficient, :spacy_cpu],
-        do:
-          Map.merge(config, %{backend_source: :profile, emily_device: nil, fallback_policy: :none}),
-        else: config
-    end)
+    |> backend_configuration(descriptor.name)
+    |> queue_configuration(opts[:emlx_queues])
   end
+
+  defp backend_configuration(config, profile) when profile in [:efficient, :spacy_cpu] do
+    %{config | backend_source: :profile, emily_device: nil, fallback_policy: :none}
+  end
+
+  defp backend_configuration(%{backend: :emlx} = config, _profile) do
+    Map.merge(config, %{emily_device: nil, emlx_device: :gpu, fallback_policy: :raise})
+  end
+
+  defp backend_configuration(config, _profile), do: config
+
+  defp queue_configuration(%{backend: :emlx} = config, n) when n in 1..4,
+    do: Map.put(config, :emlx_queues, n)
+
+  defp queue_configuration(config, _other), do: config
 
   defp runtime_options(opts) do
     opts
@@ -363,10 +390,15 @@ defmodule Obscura.Profile.Preflight do
     fallback =
       Keyword.get(opts, :emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise"))
 
-    if to_string(fallback) == "raise" do
-      []
-    else
-      ["Backend fallback is not set to raise, so accelerator claims require additional proof."]
+    cond do
+      Backend.normalize(effective_backend(opts)) == {:ok, :emlx} ->
+        ["EMLX is experimental and requires an Apple Silicon GPU."]
+
+      to_string(fallback) == "raise" ->
+        []
+
+      true ->
+        ["Backend fallback is not set to raise, so accelerator claims require additional proof."]
     end
   end
 

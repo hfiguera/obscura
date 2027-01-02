@@ -39,6 +39,7 @@ defmodule Obscura.Eval.ModelSuitesTest do
 
   test "NER uses a compiled backend and rejects slow evaluator fallback before inference" do
     assert :exla = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL" => "1"})
+    assert :emlx = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL_BACKEND" => "emlx"})
     assert :emily = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL_BACKEND" => "emily"})
 
     for backend <- ["binary", "default", "typo"] do

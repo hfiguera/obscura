@@ -88,7 +88,8 @@ defmodule Obscura.MixProject do
 
     base_deps ++
       quality_deps() ++
-      real_model_deps() ++ mlx_model_deps() ++ gliner_ortex_deps() ++ gliner_tokenizer_deps()
+      real_model_deps() ++
+      mlx_model_deps() ++ emlx_deps() ++ gliner_ortex_deps() ++ gliner_tokenizer_deps()
   end
 
   defp quality_deps do
@@ -166,6 +167,15 @@ defmodule Obscura.MixProject do
     end
   end
 
+  defp emlx_deps do
+    if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emlx" or
+         System.get_env("OBSCURA_EMLX_MODEL") == "1" do
+      [{:emlx, "~> 0.6.0", only: [:dev, :test], optional: true}]
+    else
+      []
+    end
+  end
+
   defp gliner_ortex_deps do
     if System.get_env("OBSCURA_GLINER_ORTEX") == "1" do
       [{:ortex, path: "vendor/ortex", only: [:dev, :test], optional: true}]
@@ -201,8 +211,8 @@ defmodule Obscura.MixProject do
         "cmd mix obscura.eval --compatibility --dataset generated_small --profile openmed_pii --limit 3 --real-model --run-suffix ci_real_model_smoke"
       ],
       "deps.check_unused": [
-        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_GLINER_ORTEX=1 mix deps.get --only test --check-locked",
-        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_GLINER_ORTEX=1 mix deps.unlock --check-unused"
+        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMLX_MODEL=1 OBSCURA_GLINER_ORTEX=1 mix deps.get --only test --check-locked",
+        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMLX_MODEL=1 OBSCURA_GLINER_ORTEX=1 mix deps.unlock --check-unused"
       ],
       "ci.compatibility": [
         "cmd mix compile --warnings-as-errors",
@@ -271,11 +281,14 @@ defmodule Obscura.MixProject do
       Emily,
       Emily.Backend,
       Emily.Compiler,
+      EMLX,
+      EMLX.Backend,
       ExPhoneNumber,
       ExPhoneNumber.Metadata,
       Nx,
       Nx.BinaryBackend,
       Nx.Defn,
+      Nx.Defn.Composite,
       Nx.Tensor,
       Ortex,
       Ortex.Serving,

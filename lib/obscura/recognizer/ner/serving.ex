@@ -7,6 +7,7 @@ defmodule Obscura.Recognizer.NER.Serving do
   setup path.
   """
 
+  alias Nx.Defn.Composite
   alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER.Backend
   alias Obscura.Recognizer.NER.ModelRegistry
@@ -22,6 +23,7 @@ defmodule Obscura.Recognizer.NER.Serving do
     :sequence_length,
     :backend,
     :backend_metadata,
+    :emlx_pool,
     :built_at
   ]
 
@@ -32,6 +34,7 @@ defmodule Obscura.Recognizer.NER.Serving do
           sequence_length: pos_integer() | nil,
           backend: atom() | nil,
           backend_metadata: map() | nil,
+          emlx_pool: {reference(), tuple()} | nil,
           built_at: DateTime.t() | nil
         }
 
@@ -47,6 +50,7 @@ defmodule Obscura.Recognizer.NER.Serving do
     start = System.monotonic_time()
     opts = Keyword.put_new(opts, :model, :dslim_bert_base_ner)
     observer = Keyword.get(opts, :stage_observer)
+    requested_opts = opts
 
     result =
       with {:ok, spec} <-
@@ -73,7 +77,7 @@ defmodule Obscura.Recognizer.NER.Serving do
            tokenizer: tokenizer,
            sequence_length: opts |> Keyword.get(:compile, []) |> Keyword.get(:sequence_length),
            backend: Keyword.get(opts, :backend),
-           backend_metadata: Backend.metadata(opts),
+           backend_metadata: Backend.metadata(requested_opts),
            built_at: DateTime.utc_now()
          }}
       end
@@ -220,6 +224,7 @@ defmodule Obscura.Recognizer.NER.Serving do
       |> maybe_put(:preallocate_params, Keyword.get(opts, :preallocate_params))
 
     safe_call(fn ->
+      materialize_params(opts[:backend], model_info)
       # credo:disable-for-next-line Credo.Check.Refactor.Apply
       serving = apply(text_module, :token_classification, [model_info, tokenizer, serving_opts])
       prepare_inline(serving)
@@ -230,19 +235,34 @@ defmodule Obscura.Recognizer.NER.Serving do
     end
   end
 
+  # Lazy parameter transforms belong to the loading stream. Resolve them
+  # there before a caller dispatches the first inference on another queue.
+  defp materialize_params(:emlx, %{params: params}) do
+    emlx = Module.concat(["EMLX"])
+    backend = Module.concat(["EMLX", "Backend"])
+
+    Enum.each(Composite.flatten_list([params]), fn
+      %{data: %{__struct__: ^backend}} = tensor -> emlx.eval(backend.from_nx(tensor))
+      _other -> :ok
+    end)
+  end
+
+  defp materialize_params(_backend, _model_info), do: :ok
+
   # Nx.Serving.run/2 initializes the inline batch function on every call.
-  # Emily compiles a new program each time. Keep one function per fixed-shape
-  # serving, and defer to the original initializer for any other key or options.
+  # Reuse one compiled function per fixed-shape Emily or EMLX serving.
+  # Defer to the original initializer for any other key or options.
   defp prepare_inline(
          %{
            __struct__: Nx.Serving,
            module: Nx.Serving.Default,
            arg: init,
-           defn_options: [compiler: Emily.Compiler] = options,
+           defn_options: options,
            process_options: [batch_keys: [{:sequence_length, length} = key]]
          } = serving
        )
-       when is_function(init, 2) and is_integer(length) do
+       when is_function(init, 2) and is_integer(length) and
+              options in [[compiler: Emily.Compiler], [compiler: EMLX, device: :gpu]] do
     compiled = init.(key, options)
 
     %{

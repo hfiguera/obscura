@@ -6,6 +6,8 @@ defmodule Obscura.Profile.Preparation do
   alias Obscura.Profile
   alias Obscura.Profile.Cache
   alias Obscura.Profile.Runtime
+  alias Obscura.Recognizer.NER.Backend
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Telemetry
 
   @default_timeout :timer.minutes(30)
@@ -19,7 +21,8 @@ defmodule Obscura.Profile.Preparation do
   def prepare(profile, opts) do
     with :ok <- Profile.Options.validate(opts, :prepare),
          {:ok, descriptor} <- Profile.fetch(profile),
-         {:ok, config} <- validate_options(descriptor, opts) do
+         {:ok, config} <- validate_options(descriptor, opts),
+         :ok <- EMLXQueues.validate(descriptor.name, config.backend, opts) do
       run_controlled(descriptor, opts, config)
     end
   end
@@ -660,12 +663,10 @@ defmodule Obscura.Profile.Preparation do
         Keyword.get(opts, :backend) ||
         System.get_env("OBSCURA_REAL_MODEL_BACKEND")
 
-    case value do
-      backend when backend in [:binary, :default, :emily, :exla, :none, :ortex_cpu] -> backend
-      "binary" -> :binary
-      "emily" -> :emily
-      "exla" -> :exla
-      _other -> :default
+    case Backend.normalize(value) do
+      {:ok, backend} -> backend
+      {:error, _} when value in [:none, :ortex_cpu] -> value
+      {:error, _} -> :default
     end
   end
 

@@ -26,6 +26,63 @@ defmodule Obscura.Profile.PreflightTest do
     refute Map.has_key?(report.diagnostic, :cause)
   end
 
+  test "experimental EMLX preflight checks both modules and reports the GPU policy" do
+    for missing <- [EMLX, EMLX.Backend, EMLX.CommandQueue] do
+      assert {:error, %Diagnostic{code: :backend_unavailable}, _} =
+               Profile.preflight(:balanced,
+                 backend: :emlx,
+                 emlx_queues: 2,
+                 module_checker: &(&1 != missing)
+               )
+    end
+
+    assert {:ok, report} =
+             Profile.preflight(:accurate,
+               real_model_backend: "emlx",
+               emlx_queues: 2,
+               module_checker: fn _ -> true end,
+               dependency_checker: fn _ -> true end,
+               primary_serving: :primary,
+               location_serving: :location
+             )
+
+    assert %{
+             backend: :emlx,
+             emlx_device: :gpu,
+             emlx_queues: 2,
+             emily_device: nil,
+             fallback_policy: :raise
+           } =
+             report.effective_configuration
+
+    assert Enum.any?(report.warnings, &String.contains?(&1, "EMLX is experimental"))
+
+    assert {:error, %Diagnostic{code: :unsupported_backend}, _} =
+             Profile.preflight(:openmed_pii, backend: :emlx)
+  end
+
+  test "queue bounds and incompatible backends fail before any model setup" do
+    for {profile, backend, count} <- [
+          {:balanced, :emlx, 0},
+          {:accurate, :emlx, 5},
+          {:balanced, :emlx, "2"},
+          {:accurate, :emily, 2},
+          {:fast, :emlx, 2},
+          {:openmed_pii, :emlx, 2}
+        ] do
+      opts = [real_model_backend: backend, emlx_queues: count]
+
+      assert {:error,
+              %Diagnostic{
+                code: :profile_requirements_unsatisfied,
+                metadata: %{option: :emlx_queues}
+              }} = Profile.prepare(profile, opts)
+
+      assert {:error, %Diagnostic{code: :profile_requirements_unsatisfied}, _} =
+               Profile.preflight(profile, opts)
+    end
+  end
+
   test "balanced local preflight requires a reusable serving" do
     checker = fn dependency -> dependency in [:nx, :bumblebee] end
 

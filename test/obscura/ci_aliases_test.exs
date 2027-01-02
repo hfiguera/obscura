@@ -27,6 +27,7 @@ defmodule Obscura.CIAliasesTest do
       assert String.contains?(command, "MIX_ENV=test")
       assert String.contains?(command, "OBSCURA_REAL_MODEL=1")
       assert String.contains?(command, "OBSCURA_REAL_MODEL_BACKEND=emily")
+      assert String.contains?(command, "OBSCURA_EMLX_MODEL=1")
       assert String.contains?(command, "OBSCURA_GLINER_ORTEX=1")
     end
 

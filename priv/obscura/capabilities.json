@@ -72,8 +72,8 @@
         {"name": "bumblebee", "requirement": "~> 0.8.0", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_REAL_MODEL", "OBSCURA_REAL_MODEL_BACKEND"],
-      "platforms": ["CPU platforms supported by Nx", "macOS Apple Silicon with Emily", "EXLA-supported hosts"],
-      "backends": ["binary", "exla", "emily"],
+      "platforms": ["CPU platforms supported by Nx", "macOS Apple Silicon with Emily or experimental EMLX", "EXLA-supported hosts"],
+      "backends": ["binary", "exla", "emily", "emlx"],
       "network_during_setup": true,
       "network_during_inference": false,
       "setup_command": "explicitly call Obscura.Profile.prepare/2 after installing a backend",
@@ -120,6 +120,25 @@
       "cache_location": "Mix dependency/build cache and MLX model cache",
       "cleanup_command": "OBSCURA_REAL_MODEL_BACKEND=emily mix deps.clean emily",
       "failure_codes": ["missing_optional_dependency", "backend_unavailable", "backend_device_unavailable", "backend_fallback_forbidden"]
+    },
+    {
+      "id": "emlx_backend",
+      "status": "experimental",
+      "profiles": ["balanced", "accurate"],
+      "dependencies": [
+        {"name": "emlx", "requirement": "~> 0.6.0", "kind": "conditional_dev_test"}
+      ],
+      "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_EMLX_MODEL"],
+      "platforms": ["macOS Apple Silicon"],
+      "backends": ["emlx_gpu"],
+      "network_during_setup": true,
+      "network_during_inference": false,
+      "setup_command": "OBSCURA_REAL_MODEL_BACKEND=emlx mix deps.get",
+      "readiness_command": "OBSCURA_REAL_MODEL_BACKEND=emlx mix run -e 'IO.inspect(Code.ensure_loaded?(EMLX.Backend))'",
+      "smoke_command": "OBSCURA_REAL_MODEL_BACKEND=emlx mix test.integration --profile ner",
+      "cache_location": "Mix dependency/build cache and MLX model cache",
+      "cleanup_command": "OBSCURA_REAL_MODEL_BACKEND=emlx mix deps.clean emlx",
+      "failure_codes": ["missing_optional_dependency", "backend_unavailable", "backend_device_unavailable"]
     },
     {
       "id": "gliner_ortex",
