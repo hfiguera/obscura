@@ -3,7 +3,7 @@ alias Obscura.Recognizer.PatternDefinition
 alias Obscura.Vault
 
 for profile <- Obscura.Profile.names() do
-  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
+  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
 
   try do
     for capture <- ["id", 1] do

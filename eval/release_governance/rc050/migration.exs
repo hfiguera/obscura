@@ -17,7 +17,7 @@ end
 true = dropped == %{}
 
 for profile <- Obscura.Profile.names() do
-  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
+  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
 
   try do
     for text <- ["Please contact jane@example.com for details.", "Email jane@example.com"] do

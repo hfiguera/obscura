@@ -1,5 +1,12 @@
 # Obscura 0.5.4 release review
 
+For historical replays, run the instructions from the corresponding release
+tag. Releases 0.5.1 through 0.5.4 pinned the same versions of the
+[person-name](rc051/frozen/person_names.exs.txt) and
+[redaction](rc051/frozen/redaction_performance.exs.txt) benchmarks.
+The verifier checks those snapshots against the original release hashes.
+The current benchmark scripts use EMLX.
+
 The [package snapshot](rc054/verification.json) (`9ad6385`) reproduced
 v0.5.3 (`f48c731`) on 7,648 documents and 320 controls per profile.
 Fast, Efficient, Balanced and Accurate returned identical default entity

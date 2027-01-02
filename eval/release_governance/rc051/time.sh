@@ -2,7 +2,7 @@
 # Run from the review checkout after compiling both clean worktrees in MIX_ENV=test.
 set -euo pipefail
 umask 077
-export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND="${OBSCURA_REAL_MODEL_BACKEND:-emlx}"
+export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
 runner=$PWD/eval/redaction_coverage/performance.exs
 before=$(cd "$1" && pwd)
 after=$(cd "$2" && pwd)

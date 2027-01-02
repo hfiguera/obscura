@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from review import PREVIOUS_PATCH, HERE, check_05x, check_patch, review
+from review import PREVIOUS_PATCH, HERE, check_05x, check_patch, paired_release, review
 
 
 class Release051Test(unittest.TestCase):
@@ -17,6 +17,14 @@ class Release051Test(unittest.TestCase):
         self.assertFalse(report["package_verified"])
         with self.assertRaisesRegex(ValueError, "Evidence changed"):
             review(PREVIOUS_PATCH, package=PREVIOUS_PATCH)
+
+    def test_frozen_benchmarks_still_require_the_recorded_hashes(self):
+        for name in ("../../person_names/run.exs", "../../redaction_coverage/performance.exs"):
+            with self.subTest(name=name):
+                record = json.loads(PREVIOUS_PATCH.read_bytes())
+                record["evidence"][name] = "0" * 64
+                with self.assertRaisesRegex(ValueError, "Evidence changed"):
+                    paired_release(record, None)
 
     def test_loss_on_one_split_blocks_even_if_totals_improve(self):
         self.fast["datasets"]["gretel"]["lost_bytes"] = 1
