@@ -14,6 +14,7 @@ defmodule Obscura.Recognizer.NER do
   alias Obscura.Recognizer.NER.Chunker
   alias Obscura.Recognizer.NER.ClinicalAdmission
   alias Obscura.Recognizer.NER.Config
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Recognizer.NER.FakeServing
   alias Obscura.Recognizer.NER.LabelMap
   alias Obscura.Recognizer.NER.Serving, as: NERServing
@@ -124,18 +125,11 @@ defmodule Obscura.Recognizer.NER do
 
   defp predict(%FakeServing{} = serving, text, opts), do: FakeServing.predict(serving, text, opts)
 
-  defp predict(%NERServing{} = serving, text, opts) do
-    record_ner_input_shape(serving, text)
-    record_model_sequence_length(serving)
-    StageDiagnostics.metadata(:window_count, 1)
-    StageDiagnostics.unavailable(:privacy_filter_attention, :not_privacy_filter_profile)
-    StageDiagnostics.unavailable(:privacy_filter_moe, :not_privacy_filter_profile)
+  defp predict(%NERServing{emlx_pool: nil} = serving, text, opts),
+    do: predict_ner(serving, text, opts)
 
-    case Keyword.get(opts, :model_chunking, :none) do
-      :none -> predict_full_text(serving, text, opts)
-      :character -> predict_chunked(serving, text, opts)
-    end
-  end
+  defp predict(%NERServing{emlx_pool: pool} = serving, text, opts),
+    do: EMLXQueues.run(pool, fn -> predict_ner(serving, text, opts) end)
 
   defp predict(serving, text, opts) when is_pid(serving) or is_atom(serving) do
     call_batched_serving(serving, [text], opts)
@@ -147,6 +141,19 @@ defmodule Obscura.Recognizer.NER do
   end
 
   defp predict(_serving, _text, _opts), do: {:error, :unsupported_ner_serving}
+
+  defp predict_ner(serving, text, opts) do
+    record_ner_input_shape(serving, text)
+    record_model_sequence_length(serving)
+    StageDiagnostics.metadata(:window_count, 1)
+    StageDiagnostics.unavailable(:privacy_filter_attention, :not_privacy_filter_profile)
+    StageDiagnostics.unavailable(:privacy_filter_moe, :not_privacy_filter_profile)
+
+    case Keyword.get(opts, :model_chunking, :none) do
+      :none -> predict_full_text(serving, text, opts)
+      :character -> predict_chunked(serving, text, opts)
+    end
+  end
 
   defp record_model_sequence_length(%NERServing{sequence_length: sequence_length})
        when is_integer(sequence_length) and sequence_length > 0,

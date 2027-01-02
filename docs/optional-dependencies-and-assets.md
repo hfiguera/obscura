@@ -127,6 +127,22 @@ cache unbounded by default. Applications that vary input shapes can configure
 `EMLX.CompileCache` limits. The experiment covers NER only.
 Privacy Filter and GLiNER retain their own backend choices.
 
+For concurrent callers, try adding `emlx_queues: 2` to the preparation
+options above. Both `obscura.profile.check` and `obscura.profile.prepare`
+accept `--emlx-queues 2`. Omitting this option uses the current EMLX queue,
+normally the default GPU queue. The experimental option accepts one to four
+dedicated queues per prepared runtime. Each owns a native thread and GPU
+stream. Reuse the runtime across callers. The two models in `:accurate` share
+the queues. Each NER prediction runs on the next queue in rotation and restores
+the process's previous queue afterwards. This does not start caller processes
+or limit how many requests can run concurrently.
+
+More queues can raise peak memory through overlapping inference. Check the
+actual workload before increasing the count. The host can set an allocator
+cache target in bytes with `EMLX.set_cache_limit/1`. This affects all MLX
+users in the VM. Obscura leaves it unchanged. It controls reusable buffers,
+independently of the compile cache, and does not cap live tensor memory.
+
 ### EXLA
 
 EXLA is conditional in the Obscura development project:

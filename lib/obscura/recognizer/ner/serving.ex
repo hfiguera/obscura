@@ -7,6 +7,7 @@ defmodule Obscura.Recognizer.NER.Serving do
   setup path.
   """
 
+  alias Nx.Defn.Composite
   alias Obscura.Internal.AdapterOptions
   alias Obscura.Recognizer.NER.Backend
   alias Obscura.Recognizer.NER.ModelRegistry
@@ -22,6 +23,7 @@ defmodule Obscura.Recognizer.NER.Serving do
     :sequence_length,
     :backend,
     :backend_metadata,
+    :emlx_pool,
     :built_at
   ]
 
@@ -32,6 +34,7 @@ defmodule Obscura.Recognizer.NER.Serving do
           sequence_length: pos_integer() | nil,
           backend: atom() | nil,
           backend_metadata: map() | nil,
+          emlx_pool: {reference(), tuple()} | nil,
           built_at: DateTime.t() | nil
         }
 
@@ -221,6 +224,7 @@ defmodule Obscura.Recognizer.NER.Serving do
       |> maybe_put(:preallocate_params, Keyword.get(opts, :preallocate_params))
 
     safe_call(fn ->
+      materialize_params(opts[:backend], model_info)
       # credo:disable-for-next-line Credo.Check.Refactor.Apply
       serving = apply(text_module, :token_classification, [model_info, tokenizer, serving_opts])
       prepare_inline(serving)
@@ -230,6 +234,20 @@ defmodule Obscura.Recognizer.NER.Serving do
       {:error, reason} -> {:error, {:serving_build_failed, reason}}
     end
   end
+
+  # Lazy parameter transforms belong to the loading stream. Resolve them
+  # there before a caller dispatches the first inference on another queue.
+  defp materialize_params(:emlx, %{params: params}) do
+    emlx = Module.concat(["EMLX"])
+    backend = Module.concat(["EMLX", "Backend"])
+
+    Enum.each(Composite.flatten_list([params]), fn
+      %{data: %{__struct__: ^backend}} = tensor -> emlx.eval(backend.from_nx(tensor))
+      _other -> :ok
+    end)
+  end
+
+  defp materialize_params(_backend, _model_info), do: :ok
 
   # Nx.Serving.run/2 initializes the inline batch function on every call.
   # Reuse one compiled function per fixed-shape Emily or EMLX serving.

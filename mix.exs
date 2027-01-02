@@ -288,6 +288,7 @@ defmodule Obscura.MixProject do
       Nx,
       Nx.BinaryBackend,
       Nx.Defn,
+      Nx.Defn.Composite,
       Nx.Tensor,
       Ortex,
       Ortex.Serving,

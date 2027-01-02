@@ -3,8 +3,11 @@ defmodule Obscura.Recognizer.NER.RealModelTest do
 
   alias Obscura.Eval.ModelSuites
   alias Obscura.Recognizer.NER
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Recognizer.NER.Serving
   alias Obscura.Vault.Memory
+
+  @compile {:no_warn_undefined, EMLX}
 
   @moduletag :real_model
   @moduletag timeout: 300_000
@@ -19,6 +22,8 @@ defmodule Obscura.Recognizer.NER.RealModelTest do
                real_model_backend: ModelSuites.ner_backend!(System.get_env()),
                offline: true
              )
+
+    if serving.backend == :emlx, do: check_cold_queues(serving, text)
 
     opts = [
       entities: [:person, :organization, :location],
@@ -54,5 +59,30 @@ defmodule Obscura.Recognizer.NER.RealModelTest do
 
     refute String.contains?(safe_content, ["Rachel", "Google", "Paris"])
     assert {:ok, ^text} = Obscura.LLM.rehydrate_response(safe_content, vault: llm_vault)
+  end
+
+  defp check_cold_queues(serving, text) do
+    assert {:ok, resources} = EMLXQueues.attach(%{primary: serving, location: serving}, 2)
+    assert resources.primary.emlx_pool == resources.location.emlx_pool
+    assert resources.primary.backend_metadata.emlx_queues == 2
+    pool = resources.primary.emlx_pool
+    {_, {first, second}} = pool
+    refute first.ref == second.ref
+
+    opts = [
+      entities: [:person, :organization, :location],
+      built_ins: false,
+      recognizers: [{NER, serving: resources.primary, label_map: serving.model_spec.label_map}]
+    ]
+
+    tasks = for _ <- 1..4, do: Task.async(fn -> Obscura.analyze(text, opts) end)
+    assert [{:ok, results}] = tasks |> Task.await_many(60_000) |> Enum.uniq()
+    assert Enum.map(results, & &1.text) == ["Rachel", "Google", "Paris"]
+
+    original = EMLX.resolve_worker(:gpu)
+    assert {first.ref, :gpu} == EMLXQueues.run(pool, fn -> EMLX.resolve_worker(:gpu) end)
+    assert {second.ref, :gpu} == EMLXQueues.run(pool, fn -> EMLX.resolve_worker(:gpu) end)
+    assert_raise RuntimeError, fn -> EMLXQueues.run(pool, fn -> raise "interrupted" end) end
+    assert EMLX.resolve_worker(:gpu) == original
   end
 end

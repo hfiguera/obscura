@@ -1,14 +1,11 @@
+Code.require_file("workload.exs", __DIR__)
+
 # One fresh VM per backend, profile and caller count. See README.md.
 defmodule MLXComparison do
   alias Obscura.Eval.Metrics
-  alias Obscura.Eval.Operational.{Dataset, ResourceSampler, Statistics}
+  alias Obscura.Eval.Operational.{ResourceSampler, Statistics}
 
-  @compile {:no_warn_undefined, [Emily.Memory, EMLX]}
-  @datasets [
-    generated_large_template_heldout: 48,
-    synth_dataset_v2_all: 108,
-    nemotron_pii_test_subset_all: 36
-  ]
+  import MLXWorkload
 
   def run([name, count, output]), do: run([name, count, output, "full"])
 
@@ -18,35 +15,11 @@ defmodule MLXComparison do
     workers = String.to_integer(count)
     true = profile in [:balanced, :accurate] and workers in [1, 4] and backend in [:emily, :emlx]
 
-    if backend == :emily do
-      Application.put_env(:emily, :native_fallback, :raise)
-      System.put_env("OBSCURA_EMILY_FALLBACK", "raise")
-      System.put_env("OBSCURA_EMILY_DEVICE", "gpu")
-    end
-
     {:ok, descriptor} = Obscura.Profile.fetch(profile)
     {all, subset, selections} = corpus(profile)
     samples = if mode == "sample", do: subset, else: all
 
-    {prep_us, {:ok, runtime}} =
-      :timer.tc(fn ->
-        Obscura.Profile.prepare(profile,
-          real_model_backend: backend,
-          offline: true,
-          compile: [batch_size: 1, sequence_length: 128]
-        )
-      end)
-
-    roles =
-      Map.new(runtime.resources, fn {role, serving} ->
-        %{actual_backend: ^backend, actual_device: :gpu, fallback_occurred: false} =
-          serving.backend_metadata
-
-        {:hf, model, options} = serving.model_spec.model
-        {role, %{model: model, revision: Keyword.fetch!(options, :revision)}}
-      end)
-
-    opts = [profile: runtime, include_text: false, telemetry: false]
+    {prep_us, roles, opts} = prepare(profile, backend, [])
     {first_us, {:ok, _}} = :timer.tc(fn -> Obscura.analyze("Alice works in Paris.", opts) end)
     # Exercise both the primary recognizer and the conditional location cascade.
     batch(Enum.take(subset, 32), workers, :redact, opts)
@@ -127,28 +100,6 @@ defmodule MLXComparison do
     }
   end
 
-  defp corpus(profile) do
-    sets =
-      for {ds, count} <- @datasets do
-        {:ok, data} = Dataset.load(ds, profile: profile)
-        all = Enum.map(data.samples, &{ds, &1})
-        sorted = Enum.sort_by(all, fn {_, r} -> byte_size(r.text) end)
-
-        sample =
-          for i <- 0..(count - 1),
-              do: Enum.at(sorted, div((2 * i + 1) * length(sorted), 2 * count))
-
-        {all, sample, {ds, data.selection_sha256}}
-      end
-
-    mix = fn i ->
-      Enum.flat_map(sets, &elem(&1, i))
-      |> Enum.sort_by(fn {_, r} -> :crypto.hash(:sha256, r.text) end)
-    end
-
-    {mix.(0), mix.(1), Map.new(sets, &elem(&1, 2))}
-  end
-
   defp measure(rows, workers, api, opts, backend) do
     :erlang.garbage_collect()
     {:ok, sampler} = ResourceSampler.start_link(interval: 50)
@@ -216,18 +167,6 @@ defmodule MLXComparison do
     do: Enum.map(matches, &Map.take(&1, [:entity, :byte_start, :byte_end, :score]))
 
   defp compact(:redact, %{text: text, status: :ran}), do: :crypto.hash(:sha256, text)
-
-  defp hash(term),
-    do: :crypto.hash(:sha256, :erlang.term_to_binary(term, [:deterministic])) |> Base.encode16()
-
-  defp reset(:emily), do: Emily.Memory.reset_peak()
-  defp reset(:emlx), do: EMLX.reset_peak_memory()
-  defp memory(:emily), do: Emily.Memory.stats()
-
-  defp memory(:emlx) do
-    m = EMLX.memory_info()
-    %{active: m.active_memory, peak: m.peak_memory, cache: m.cache_memory}
-  end
 end
 
 MLXComparison.run(System.argv())

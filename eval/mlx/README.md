@@ -74,3 +74,53 @@ for backend in emily emlx emlx emily; do
   OBSCURA_REAL_MODEL_BACKEND="$backend" mix run eval/mlx/compare.exs balanced 4 "$out/$i-$backend.json" sample
 done
 ```
+
+## Five-minute end-to-end soak
+
+Run from the repository root on an otherwise idle Apple Silicon machine
+with the cached assets above.
+
+```sh
+sh eval/mlx/run_soak.sh
+```
+
+The shell script runs eight fresh VMs serially. Each runs a reference pass,
+a ten-second concurrent warm-up and five minutes of measured load. Expect
+roughly 43 minutes in total. The first argument overrides the output folder
+(`eval/reports/mlx_soak`), and the second overrides the seconds per run.
+Regenerate the report from a completed matrix with
+`python3 -B eval/mlx/soak_summary.py eval/reports/mlx_soak 300`.
+Rerun one case in an existing output directory with, for example,
+
+```sh
+OBSCURA_REAL_MODEL_BACKEND=emlx mix run eval/mlx/soak.exs accurate 4 300 eval/reports/mlx_soak/emlx-accurate-4.json
+```
+
+- Exercise the public `Obscura.redact/2` API, including detection and
+  anonymization, on the same 192-document release sample as above. One or
+  four synchronous caller processes cycle from evenly spaced offsets.
+  Each shares the same offline model runtime with fixed 1 × 128 input shape.
+- Emily uses the default GPU queue and allocator settings with both fallbacks
+  set to raise. EMLX uses the default GPU queue for one caller. With four
+  callers, `emlx_queues: 2` dispatches predictions in rotation across two
+  dedicated GPU queues. Binding happens inside the inference process.
+  Both Accurate models share the same queue pool. In the isolated EMLX
+  VMs only, set the allocator cache target to 128 MiB after model loading.
+  The soak compares these configurations together. It cannot isolate the
+  individual effects of the backend, queue count and cache target.
+- Compare every output against the reference pass with SHA-256 digests of
+  redacted text, entities, operators, source spans and replacement spans.
+  Fail on errors or mismatches. The summary checks the paired inputs,
+  model revisions, software versions and per-profile output digests. This
+  checks consistency on the sample. Use the full comparison for labeled F1.
+- Latency covers each API call. Throughput includes output checks and
+  completing the final in-flight calls. Report whole-VM GC events and
+  reclaimed words per request. Once per second collect cumulative counters,
+  BEAM memory, process RSS and MLX allocator statistics. Compare the first
+  and last 30 in-flight samples by median. The last sample can overlap
+  caller teardown and is omitted from those windows. The final active
+  memory counter can fall as model references are released.
+- MLX peak is the high-water mark after warm-up. Sampled RSS and BEAM
+  peaks can miss transient spikes. Memory measures overlap. MLX cached
+  memory can temporarily exceed its target. The results are single-run
+  measurements for local investigation, separate from release soak gates.

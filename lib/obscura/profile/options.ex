@@ -11,7 +11,7 @@ defmodule Obscura.Profile.Options do
                          gliner_serving privacy_filter_serving)a
   @controls ~w(allow_download offline timeout inactivity_timeout progress progress_interval
                stage_observer telemetry cache_probe runtime_owner entities recognizer_timeout
-               score_threshold ner workers request_timeout)a
+               score_threshold ner workers request_timeout emlx_queues)a
   @ner [:ner_serving_builder | AdapterOptions.keys(:ner_build) -- [:model]]
   @gliner ~w(gliner_serving_builder gliner_threshold gliner_per_label_thresholds gliner_flat_ner
              gliner_multi_label)a ++ (AdapterOptions.keys(:ortex) -- [:model, :label_profile])

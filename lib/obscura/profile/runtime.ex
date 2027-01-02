@@ -15,6 +15,7 @@ defmodule Obscura.Profile.Runtime do
   alias Obscura.Recognizer.GLiNER
   alias Obscura.Recognizer.GLiNER.Ortex, as: GLiNEROrtex
   alias Obscura.Recognizer.NER
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Recognizer.NER.Routing
   alias Obscura.Recognizer.NER.Serving, as: NERServing
   alias Obscura.Recognizer.PrivacyFilter.Native, as: PrivacyFilterNative
@@ -126,13 +127,12 @@ defmodule Obscura.Profile.Runtime do
       |> Keyword.put(:model_count, 1)
       |> Keyword.put_new(:compile, batch_size: 1, sequence_length: 128)
 
-    case build_ner_serving(serving_opts) do
-      {:ok, serving} ->
-        options = balanced_options(descriptor, serving, opts)
-        {:ok, runtime(descriptor, %{primary: serving}, options, ner_serving_metadata(serving))}
-
-      {:error, reason} ->
-        {:error, serving_diagnostic(descriptor, reason)}
+    with {:ok, primary} <- build_ner_serving(serving_opts),
+         {:ok, resources} <- EMLXQueues.attach(%{primary: primary}, opts[:emlx_queues]) do
+      options = balanced_options(descriptor, resources.primary, opts)
+      {:ok, runtime(descriptor, resources, options, ner_serving_metadata(resources.primary))}
+    else
+      {:error, reason} -> {:error, serving_diagnostic(descriptor, reason)}
     end
   end
 
@@ -150,13 +150,14 @@ defmodule Obscura.Profile.Runtime do
            |> Keyword.put(:model, :jean_baptiste_roberta_large_ner_english)
            |> Keyword.put(:model_index, 2)
            |> Keyword.put(:model_count, 2)
-           |> build_ner_serving() do
-      resources = %{primary: primary, location: location}
+           |> build_ner_serving(),
+         {:ok, resources} <-
+           EMLXQueues.attach(%{primary: primary, location: location}, opts[:emlx_queues]) do
       options = accurate_options(descriptor, resources, opts)
 
       metadata = %{
-        primary: ner_serving_metadata(primary),
-        location: ner_serving_metadata(location)
+        primary: ner_serving_metadata(resources.primary),
+        location: ner_serving_metadata(resources.location)
       }
 
       {:ok, runtime(descriptor, resources, options, metadata)}

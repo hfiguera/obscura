@@ -12,6 +12,7 @@ defmodule Obscura.Profile.Preflight do
   alias Obscura.Profile
   alias Obscura.Profile.Cache
   alias Obscura.Recognizer.NER.Backend
+  alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Spacy.Assets, as: SpacyAssets
   alias Obscura.Spacy.Serving, as: SpacyServing
 
@@ -32,6 +33,7 @@ defmodule Obscura.Profile.Preflight do
   defp run_validated(profile, opts) do
     with {:ok, descriptor} <- Profile.fetch(profile),
          {:ok, backend} <- normalize_backend(descriptor, opts),
+         :ok <- EMLXQueues.validate(descriptor.name, backend, opts),
          :ok <- validate_backend(descriptor, backend, opts),
          :ok <- validate_checkpoint(descriptor, opts),
          {:ok, runtime_metadata} <- validate_or_prepare(descriptor, opts) do
@@ -96,8 +98,11 @@ defmodule Obscura.Profile.Preflight do
   defp validate_backend(_descriptor, :exla, opts), do: require_module(EXLA, :exla, :exla, opts)
 
   defp validate_backend(%Profile{name: name}, :emlx, opts) when name in [:balanced, :accurate] do
-    with :ok <- require_module(EMLX, :emlx, :emlx, opts) do
-      require_module(EMLX.Backend, :emlx, :emlx, opts)
+    with :ok <- require_module(EMLX, :emlx, :emlx, opts),
+         :ok <- require_module(EMLX.Backend, :emlx, :emlx, opts) do
+      if opts[:emlx_queues],
+        do: require_module(EMLX.CommandQueue, :emlx, :emlx, opts),
+        else: :ok
     end
   end
 
@@ -266,6 +271,7 @@ defmodule Obscura.Profile.Preflight do
       automatic_download: descriptor.automatic_download
     }
     |> backend_configuration(descriptor.name)
+    |> queue_configuration(opts[:emlx_queues])
   end
 
   defp backend_configuration(config, profile) when profile in [:efficient, :spacy_cpu] do
@@ -277,6 +283,11 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp backend_configuration(config, _profile), do: config
+
+  defp queue_configuration(%{backend: :emlx} = config, n) when n in 1..4,
+    do: Map.put(config, :emlx_queues, n)
+
+  defp queue_configuration(config, _other), do: config
 
   defp runtime_options(opts) do
     opts
