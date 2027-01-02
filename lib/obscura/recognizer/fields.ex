@@ -39,11 +39,11 @@ defmodule Obscura.Recognizer.Fields do
     end
   end
 
-  def person_boundary?(text, start, emails, complete \\ false) do
+  def person_boundary?(text, start, emails, complete) do
     Map.has_key?(emails, start) or person_label?(text, start, complete)
   end
 
-  def person_label?(text, start, complete \\ false) do
+  def person_label?(text, start, complete) do
     tail = binary_part(text, start, byte_size(text) - start)
     Regex.match?(@label, tail) or (complete and Regex.match?(@compound_label, tail))
   end

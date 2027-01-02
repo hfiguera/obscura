@@ -379,6 +379,27 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     assert Enum.map(results, & &1.text) == ["Ada", "Bob", "Max"]
   end
 
+  test "Viterbi decodes a person across windows and ignores predictions on padding" do
+    model_fun = fn token_ids, _attention_mask ->
+      rows =
+        Enum.map(Nx.to_flat_list(token_ids), fn
+          32_460 -> [-10.0, 10.0, -10.0, -10.0, -10.0]
+          7639 -> [-10.0, -10.0, -10.0, 10.0, -10.0]
+          100_257 -> [-10.0, -10.0, -10.0, -10.0, 10.0]
+          _outside -> [10.0, -10.0, -10.0, -10.0, -10.0]
+        end)
+
+      Nx.tensor([rows])
+    end
+
+    for opts <- [[n_ctx: 4], [n_ctx: 4, pad_windows: true], [sequence_length_buckets: [2, 4]]] do
+      assert {:ok, serving} = Serving.build([config: config(), model_fun: model_fun] ++ opts)
+
+      assert {:ok, [%{entity: :person, text: "Eve Max", byte_start: 13, byte_end: 20}]} =
+               Serving.run(serving, "Ada Alan Bob Eve Max")
+    end
+  end
+
   test "run pads the final fixed-size window and passes an attention mask" do
     parent = self()
 

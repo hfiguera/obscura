@@ -55,9 +55,6 @@ defmodule Obscura.Internal.PhoenixLog do
           %{mode: :omit}
           | %{mode: :socket_assign, assign: atom(), metadata_key: atom(), format: :uuid}
 
-  @spec filtered() :: String.t()
-  def filtered, do: @filtered
-
   @spec start_link(module(), keyword(), [atom()]) :: GenServer.on_start()
   def start_link(module, opts, allowed) do
     with :ok <- validate_options(opts, allowed) do
@@ -302,11 +299,6 @@ defmodule Obscura.Internal.PhoenixLog do
   end
 
   def safe_identifier(_identifier), do: @filtered_identifier
-
-  @spec safe_result(term()) :: String.t()
-  def safe_result(:ok), do: "ok"
-  def safe_result(:error), do: "error"
-  def safe_result(_result), do: "unknown"
 
   @spec duration(term()) :: iodata()
   def duration(value) when is_integer(value) and value >= 0 and value <= @max_measurement do

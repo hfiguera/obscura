@@ -48,9 +48,8 @@ defmodule Obscura.PrivacyFilter.Viterbi do
 
   @spec decode(t(), [[number()]]) :: [non_neg_integer()]
   def decode(%__MODULE__{}, []), do: []
-  def decode(%__MODULE__{} = decoder, [first | rest]), do: do_decode(decoder, first, rest)
 
-  defp do_decode(decoder, first, rest) do
+  def decode(%__MODULE__{} = decoder, [first | rest] = rows) do
     class_count = length(first)
     labels = labels(decoder, class_count)
     start_scores = scores_for_class_count(decoder.start_scores, class_count)
@@ -66,9 +65,9 @@ defmodule Obscura.PrivacyFilter.Viterbi do
 
     if Enum.any?(final_scores, &finite?/1) do
       {_score, last_label} = max_with_index(final_scores)
-      backtrack(last_label, Enum.reverse(backpointers))
+      backtrack(last_label, backpointers)
     else
-      Enum.map(token_logprobs(decoder, first, rest), fn row ->
+      Enum.map(rows, fn row ->
         row |> max_with_index() |> elem(1)
       end)
     end
@@ -95,12 +94,8 @@ defmodule Obscura.PrivacyFilter.Viterbi do
     {best_score + elem(emissions, next), best_previous}
   end
 
-  defp token_logprobs(_decoder, first, rest), do: [first | rest]
-
   defp backtrack(last_label, backpointers) do
-    backpointers
-    |> Enum.reverse()
-    |> Enum.reduce([last_label], fn paths, [current | _] = acc ->
+    Enum.reduce(backpointers, [last_label], fn paths, [current | _] = acc ->
       [elem(paths, current) | acc]
     end)
   end

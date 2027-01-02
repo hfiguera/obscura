@@ -82,12 +82,6 @@ defmodule Obscura.Recognizer.GLiNER.LabelMap do
   }
 
   @doc """
-  Returns all known profile names.
-  """
-  @spec profiles() :: [atom()]
-  def profiles, do: Map.keys(@profiles) |> Enum.sort()
-
-  @doc """
   Returns ordered GLiNER labels for a profile.
   """
   @spec labels(atom()) :: {:ok, [String.t()]} | {:error, term()}
