@@ -26,6 +26,20 @@ determines the fallback baseline for policy deltas. The selected metrics
 belong at the top of the report. Summary rows omit the full metrics map.
 The original scalar threshold sweep omits the `mode` field.
 
+### Loading JSON batches
+
+`PresidioResearchLoader` decodes snapshots with `strings: :copy` so that a
+selected sample can outlive the source file buffer. Use the same option
+when a runner keeps a decoded batch across profiles or passes it to a Task.
+For a small subset of a large file, copying only the selected texts can
+avoid allocating copies of the discarded rows. Keep the same input
+ownership policy on both sides of a timing comparison. The postal worker
+experiments deliberately exercise shared buffers as a control.
+
+The release records in `eval/release_governance/` pin the exact contents of
+`eval/person_names/run.exs` and `eval/shared_scanning/run.exs`. Use a separate
+runner to experiment with different decoding options for these workloads.
+
 ## Scoring predictions
 
 `Obscura.Eval.Metrics.score/4` separates unsupported expected spans before

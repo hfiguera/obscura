@@ -6,6 +6,7 @@ defmodule Obscura.StrictOptionsTest do
   alias Obscura.Anonymizer
   alias Obscura.ConfigurationError
   alias Obscura.Diagnostic
+  alias Obscura.Internal.AdapterOptions
   alias Obscura.LLM
   alias Obscura.Logger
   alias Obscura.Phoenix.Plug
@@ -100,6 +101,20 @@ defmodule Obscura.StrictOptionsTest do
         refute inspect(error) =~ "private"
       end
     end
+  end
+
+  test "large adapter option lists still report the first invalid key" do
+    keys = AdapterOptions.keys(:gliner_recognizer) |> Enum.uniq()
+    opts = Enum.map(keys, &{&1, nil})
+    first = hd(keys)
+
+    assert :ok = AdapterOptions.validate(opts, :gliner_recognizer)
+
+    assert {:error, %ConfigurationError{code: :duplicate_option, option: ^first}} =
+             AdapterOptions.validate(
+               opts ++ [{first, true}, {:unknown, nil}],
+               :gliner_recognizer
+             )
   end
 
   test "options are specific to each operation" do

@@ -47,16 +47,12 @@ defmodule Obscura.Recognizer.GLiNER.Ortex.CoreML do
   @spec summarize_profile(Path.t()) :: {:ok, map()} | {:error, term()}
   def summarize_profile(path) when is_binary(path) do
     with {:ok, encoded} <- File.read(path),
-         {:ok, decoded} <- Jason.decode(encoded),
+         decoded = JSON.decode!(encoded),
          {:ok, events} <- trace_events(decoded) do
       {:ok, summarize_events(events, path)}
-    else
-      {:error, %Jason.DecodeError{} = error} ->
-        {:error, {:invalid_onnx_profile, Exception.message(error)}}
-
-      {:error, reason} ->
-        {:error, reason}
     end
+  rescue
+    error in JSON.DecodeError -> {:error, {:invalid_onnx_profile, Exception.message(error)}}
   end
 
   @spec summarize_events([map()], Path.t() | nil) :: map()

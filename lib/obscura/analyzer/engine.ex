@@ -260,20 +260,27 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp run_recognizers(recognizers, text, options) do
+    opts = Options.to_keyword(options)
+
     Enum.reduce_while(recognizers, {:ok, []}, fn recognizer, {:ok, acc} ->
-      case run_recognizer(recognizer, text, options) do
+      case run_recognizer(recognizer, text, opts) do
         {:ok, results} -> {:cont, {:ok, acc ++ results}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
   end
 
+  # Parallel dispatch and batch fallback still supply the per-text struct.
+  defp run_recognizer(recognizer, text, %Options{} = options) do
+    run_recognizer(recognizer, text, Options.to_keyword(options))
+  end
+
   defp run_recognizer({:postal, module, records}, text, options) do
-    run_builtin_recognizer(module, text, Options.to_keyword(options), false, records)
+    run_builtin_recognizer(module, text, options, false, records)
   end
 
   defp run_recognizer(%PatternDefinition{} = definition, text, options) do
-    case PatternDefinition.analyze(definition, text, Options.to_keyword(options)) do
+    case PatternDefinition.analyze(definition, text, options) do
       {:error, reason} when reason in [:invalid_callback_result, :invalid_capture] ->
         {:error, {:recognizer_failed, pattern_definition_name(definition), reason}}
 
@@ -293,7 +300,7 @@ defmodule Obscura.Analyzer.Engine do
 
   defp run_recognizer({:deny_list, deny_lists}, text, options) do
     text
-    |> DenyList.analyze(deny_lists, Options.to_keyword(options))
+    |> DenyList.analyze(deny_lists, options)
     |> validate_callback_results(text, :deny_list)
   end
 
@@ -310,11 +317,7 @@ defmodule Obscura.Analyzer.Engine do
   end
 
   defp run_recognizer({module, recognizer_opts}, text, options) when is_atom(module) do
-    run_module_recognizer(
-      module,
-      text,
-      Options.to_keyword(options) |> Keyword.merge(recognizer_opts)
-    )
+    run_module_recognizer(module, text, Keyword.merge(options, recognizer_opts))
   end
 
   defp run_recognizer(module, text, options)
@@ -322,13 +325,13 @@ defmodule Obscura.Analyzer.Engine do
     run_builtin_recognizer(
       module,
       text,
-      Options.to_keyword(options),
+      options,
       callback_backed_builtin?(module, options)
     )
   end
 
   defp run_recognizer(module, text, options) when is_atom(module) do
-    run_module_recognizer(module, text, Options.to_keyword(options))
+    run_module_recognizer(module, text, options)
   end
 
   defp run_builtin_recognizer(module, text, opts, callback_backed?, records \\ nil) do
@@ -393,10 +396,6 @@ defmodule Obscura.Analyzer.Engine do
     else
       callback_result_error(module)
     end
-  end
-
-  defp callback_backed_builtin?(Obscura.Recognizer.Phone, %Options{} = options) do
-    options.phone_parser not in [nil, :hybrid] or not is_nil(options.phone_validator)
   end
 
   defp callback_backed_builtin?(Obscura.Recognizer.Phone, opts) when is_list(opts) do
@@ -467,11 +466,13 @@ defmodule Obscura.Analyzer.Engine do
 
   defp run_many_recognizer({module, recognizer_opts}, texts, options, artifacts_by_text)
        when is_atom(module) do
+    base = Options.to_keyword(options)
+
     opts =
       if module in @built_in_recognizers do
-        built_in_recognizer_options(options, recognizer_opts)
+        built_in_recognizer_options(base, recognizer_opts)
       else
-        Options.to_keyword(options) |> Keyword.merge(recognizer_opts)
+        Keyword.merge(base, recognizer_opts)
       end
 
     cond do
@@ -521,10 +522,9 @@ defmodule Obscura.Analyzer.Engine do
 
   defp built_in_recognizer_options(options, recognizer_opts) do
     options
-    |> Options.to_keyword()
     |> Keyword.merge(recognizer_opts)
-    |> Keyword.put(:include_text, options.include_text)
-    |> Keyword.put(:allow_list, options.allow_list)
+    |> Keyword.put(:include_text, Keyword.fetch!(options, :include_text))
+    |> Keyword.put(:allow_list, Keyword.fetch!(options, :allow_list))
   end
 
   defp run_many_fallback(recognizer, texts, options, artifacts_by_text) do

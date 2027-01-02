@@ -68,7 +68,7 @@ defmodule Mix.Tasks.Obscura.Redact do
 
   defp format(output, opts) do
     case Keyword.get(opts, :format, "text") do
-      "json" -> Jason.encode!(output)
+      "json" -> JSON.encode!(output)
       "text" -> output.text
       _other -> Mix.raise("Unsupported output format.")
     end

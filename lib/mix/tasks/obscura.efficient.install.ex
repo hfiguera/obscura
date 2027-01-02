@@ -67,7 +67,7 @@ defmodule Mix.Tasks.Obscura.Efficient.Install do
 
         File.write!(
           Path.join(staging, "installation.json"),
-          Jason.encode!(receipt, pretty: true) <> "\n"
+          JSON.encode!(receipt) <> "\n"
         )
 
         File.rename!(staging, destination)
@@ -181,7 +181,7 @@ defmodule Mix.Tasks.Obscura.Efficient.Install do
     receipt = Path.join(directory, "installation.json")
 
     if File.regular?(receipt) do
-      digest = receipt |> File.read!() |> Jason.decode!() |> Map.fetch!("native_sha256")
+      digest = receipt |> File.read!() |> JSON.decode!() |> Map.fetch!("native_sha256")
       verify!(opts[:native_binary], digest, "installed executable")
     end
 
@@ -198,7 +198,7 @@ defmodule Mix.Tasks.Obscura.Efficient.Install do
   defp manifest do
     Application.app_dir(:obscura, "priv/obscura/efficient-assets.json")
     |> File.read!()
-    |> Jason.decode!()
+    |> JSON.decode!()
   end
 
   defp verify!(file, expected, label) do

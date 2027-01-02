@@ -9,17 +9,18 @@ defmodule Obscura.Internal.Options do
   # duplicate or discard a typo. Never copy a malformed entry into an error.
   @spec validate(term(), [atom()]) :: result()
   def validate([], _allowed), do: :ok
-  def validate(opts, allowed), do: check(opts, allowed, %{})
+  def validate(opts, allowed), do: check(opts, allowed, [])
 
   defp check([], _allowed, _seen), do: :ok
 
+  # The allowed keys bound the number of entries we can accumulate.
   defp check([{key, _value} | rest], allowed, seen) when is_atom(key) do
     cond do
-      is_map_key(seen, key) ->
+      key in seen ->
         {:error, %ConfigurationError{code: :duplicate_option, option: key}}
 
       key in allowed ->
-        check(rest, allowed, Map.put(seen, key, true))
+        check(rest, allowed, [key | seen])
 
       true ->
         {:error,

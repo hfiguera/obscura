@@ -327,6 +327,11 @@ defmodule Obscura.Anonymizer.Engine do
   defp whitespace_slice?({:ok, value}), do: String.trim(value) == ""
   defp whitespace_slice?({:error, _reason}), do: false
 
+  # Flattening a single iodata element can return the original slice.
+  defp apply_replacements([], text, _operators, _opts) do
+    {:ok, %Result{text: Input.detach_text(text), items: [], status: :ran}}
+  end
+
   defp apply_replacements(spans, text, operators, opts) do
     sorted_spans = Enum.sort_by(spans, &{&1.byte_start, &1.byte_end})
     multiple_replacements? = multiple_replacements?(sorted_spans)

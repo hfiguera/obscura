@@ -1,9 +1,27 @@
 defmodule Obscura.VaultTest do
   use ExUnit.Case, async: true
 
+  alias Obscura.Internal.ResultText
   alias Obscura.Vault
   alias Obscura.Vault.ETS
   alias Obscura.Vault.Memory
+
+  test "vault entries retain only the pseudonymized value from a larger document" do
+    value = String.duplicate("café", 32)
+    source = value <> String.duplicate("x", 65_536)
+    span = %{entity: :person, byte_start: 0, byte_end: byte_size(value)}
+
+    for backend <- [Memory, ETS] do
+      {:ok, vault} = backend.start_link()
+      operators = %{person: %{type: :pseudonymize, vault: vault}}
+      assert {:ok, %{items: [item]}} = Obscura.anonymize(source, [span], operators: operators)
+      assert {:ok, entry} = Vault.lookup_token(vault, item.replacement)
+      assert entry.value == value
+      refute ResultText.borrowed?(entry.value)
+      assert {:ok, same} = Vault.get_or_create(vault, :person, value)
+      assert same == item.replacement
+    end
+  end
 
   describe "memory vault" do
     test "creates, reuses, looks up, and clears tokens" do

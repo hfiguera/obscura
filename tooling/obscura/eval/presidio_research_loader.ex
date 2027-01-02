@@ -116,7 +116,8 @@ defmodule Obscura.Eval.PresidioResearchLoader do
          {:ok, binary} <- read_dataset(path),
          sha256 <- sha256(binary),
          :ok <- verify_snapshot(path, binary, metadata, opts),
-         {:ok, decoded} <- Jason.decode(binary),
+         # Subsets and worker tasks can outlive the full snapshot.
+         {:ok, decoded} <- Jason.decode(binary, strings: :copy),
          {:ok, decoded_samples} <- parse_samples(decoded),
          samples <- normalize_samples(decoded_samples, metadata.source_id),
          {:ok, samples, invalid_samples} <- validate_samples(samples, invalid_span),

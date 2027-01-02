@@ -6,22 +6,20 @@ defmodule Obscura.MixProject do
   @security_url "#{@source_url}/security/advisories/new"
 
   def project do
-    tooling? = Mix.env() in [:dev, :test] and File.dir?(Path.join(__DIR__, "tooling"))
-
     [
       app: :obscura,
       version: @version,
-      elixir: "~> 1.17",
+      elixir: "~> 1.18",
       source_url: @source_url,
       homepage_url: @source_url,
-      elixirc_paths: if(tooling?, do: ["lib", "tooling"], else: ["lib"]),
+      elixirc_paths: if(tooling?(), do: ["lib", "tooling"], else: ["lib"]),
       elixirc_options: [no_warn_undefined: optional_modules()],
       test_coverage: [ignore_modules: coverage_exclusions()],
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       consolidate_protocols: Mix.env() != :test,
       start_permanent: Mix.env() == :prod,
       deps: deps(),
-      aliases: if(tooling?, do: aliases(), else: []),
+      aliases: if(tooling?(), do: aliases(), else: []),
       dialyzer: [
         plt_add_apps: [:mix, :credence, :credo, :ex_dna, :ex_slop]
       ],
@@ -31,9 +29,10 @@ defmodule Obscura.MixProject do
   end
 
   def application do
-    [
-      extra_applications: [:logger, :crypto]
-    ]
+    # Repository reports and benchmarks use the Jason installed by Bumblebee
+    # and Safetensors. Keep it out of the packaged application's requirements.
+    apps = if tooling?(), do: [:logger, :crypto, :jason], else: [:logger, :crypto]
+    [extra_applications: apps]
   end
 
   def cli do
@@ -71,9 +70,12 @@ defmodule Obscura.MixProject do
     end
   end
 
+  defp tooling? do
+    Mix.env() in [:dev, :test] and File.dir?(Path.join(__DIR__, "tooling"))
+  end
+
   defp deps do
     base_deps = [
-      {:jason, "~> 1.4"},
       {:telemetry, "~> 1.3"},
       {:plug, "~> 1.16"},
       {:stream_data, "~> 1.4", only: :test},
@@ -106,8 +108,7 @@ defmodule Obscura.MixProject do
   end
 
   defp compatibility_runtime? do
-    System.get_env("OBSCURA_COMPATIBILITY_RUNTIME") == "1" or
-      Version.compare(System.version(), "1.18.0") == :lt
+    System.get_env("OBSCURA_COMPATIBILITY_RUNTIME") == "1"
   end
 
   defp docs do

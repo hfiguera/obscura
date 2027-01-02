@@ -161,7 +161,7 @@ defmodule Obscura.Recognizer.NER.Ortex do
 
   defp load_id_to_label(path) do
     with {:ok, raw} <- File.read(path),
-         {:ok, config} <- Jason.decode(raw),
+         {:ok, config} <- JSON.decode(raw),
          %{} = id_to_label <- Map.get(config, "id2label") do
       {:ok, Map.new(id_to_label, fn {id, label} -> {String.to_integer(id), label} end)}
     else

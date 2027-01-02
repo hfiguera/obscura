@@ -39,7 +39,7 @@ defmodule Mix.Tasks.Obscura.PrivacyFilter.Setup do
 
     case Setup.run(opts) do
       {:ok, summary} ->
-        Mix.shell().info(Jason.encode!(summary, pretty: true))
+        Mix.shell().info(JSON.encode!(summary))
 
       {:error, reason} ->
         Mix.raise("Privacy-filter checkpoint setup failed: #{CLI.format_error(reason)}")

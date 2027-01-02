@@ -38,7 +38,7 @@ defmodule PhoneBenchmark do
 
   def run([version | flags]) when version in ["base", "hybrid"] do
     extra = if version == "hybrid", do: [phone_parser: :hybrid], else: []
-    datasets = IO.read(:stdio, :eof) |> Jason.decode!()
+    datasets = IO.read(:stdio, :eof) |> Jason.decode!(strings: :copy)
     {:ok, runtime} = Obscura.Profile.prepare(:efficient, offline: true)
 
     try do

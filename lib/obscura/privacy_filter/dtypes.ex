@@ -20,7 +20,7 @@ defmodule Obscura.PrivacyFilter.DTypes do
   @spec load(Path.t()) :: {:ok, map()} | {:error, term()}
   def load(path) when is_binary(path) do
     with {:ok, contents} <- File.read(path),
-         {:ok, payload} <- Jason.decode(contents),
+         {:ok, payload} <- JSON.decode(contents),
          do: parse(payload)
   end
 

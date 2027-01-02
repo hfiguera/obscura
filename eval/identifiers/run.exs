@@ -27,7 +27,7 @@ defmodule IdentifierBenchmark do
     digest = Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
     manifest = File.read!("eval/efficient/accuracy-selection.json") |> Jason.decode!()
     ^digest = manifest["splits"][Path.basename(input, ".json")]["prepared_sha256"]
-    rows = Jason.decode!(bytes)
+    rows = Jason.decode!(bytes, strings: :copy)
     {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
     opts = [profile: runtime, include_text: false, telemetry: false]
 

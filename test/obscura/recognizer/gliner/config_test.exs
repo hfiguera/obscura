@@ -3,6 +3,18 @@ defmodule Obscura.Recognizer.GLiNER.ConfigTest do
 
   alias Obscura.Recognizer.GLiNER.Config
 
+  @tag :tmp_dir
+  test "returns a tagged error for trailing data after JSON", %{tmp_dir: dir} do
+    path = Path.join(dir, "input.json")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    assert {:ok, config} = Config.new([])
+    File.write!(path, "{} trailing")
+
+    assert {:error, {:invalid_gliner_config_json, %JSON.DecodeError{}}} =
+             Config.from_model_config_file(path, config)
+  end
+
   test "builds default hybrid_core config" do
     assert {:ok, config} = Config.new([])
     assert config.model == :knowledgator_gliner_pii_base_v1

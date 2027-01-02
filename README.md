@@ -14,7 +14,7 @@ iex> result.text
 
 This guide targets **0.5.4**. For the preceding release, see the
 [0.5.3 guide](https://hexdocs.pm/obscura/0.5.3/Obscura.html).
-Add this dependency to your project's `mix.exs` (Elixir 1.17 or later).
+Add this dependency to your project's `mix.exs` (Elixir 1.18 or later).
 
 ```elixir
 defp deps do

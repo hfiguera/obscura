@@ -26,7 +26,7 @@ for {kind, text} <- [
   IO.inspect(us, label: "#{kind} mean us")
 end
 
-data = IO.read(:stdio, :eof) |> Jason.decode!()
+data = IO.read(:stdio, :eof) |> Jason.decode!(strings: :copy)
 texts = for {_, rows} <- data, [text, _] <- rows, do: text
 direct = [profile: :deterministic_plus, requested_profile: :fast] ++ opts
 run = fn -> Enum.each(texts, &Phone.analyze(&1, direct)) end

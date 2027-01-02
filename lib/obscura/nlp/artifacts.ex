@@ -41,21 +41,26 @@ defmodule Obscura.NLP.Artifacts do
     the this to was were will with you your
   ])
 
+  @doc false
+  @spec token_offsets(String.t()) :: [token_offset()]
+  def token_offsets(text) when is_binary(text) do
+    for [{start, size} | _captures] <- Regex.scan(@token_regex, text, return: :index) do
+      %{byte_start: start, byte_end: start + size}
+    end
+  end
+
   @doc """
   Builds deterministic token artifacts from raw text.
   """
   @spec build(String.t()) :: t()
   def build(text) when is_binary(text) do
-    matches = Regex.scan(@token_regex, text, return: :index)
+    offsets = token_offsets(text)
 
-    tokens_with_offsets =
-      Enum.map(matches, fn [{start, byte_length} | _captures] ->
-        token = binary_part(text, start, byte_length)
-        {token, %{byte_start: start, byte_end: start + byte_length}}
+    tokens =
+      Enum.map(offsets, fn %{byte_start: first, byte_end: last} ->
+        binary_part(text, first, last - first)
       end)
 
-    tokens = Enum.map(tokens_with_offsets, &elem(&1, 0))
-    offsets = Enum.map(tokens_with_offsets, &elem(&1, 1))
     normalized = Enum.map(tokens, &normalize_token/1)
 
     %__MODULE__{

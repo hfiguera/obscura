@@ -65,7 +65,7 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
 
   defp render(report, opts) do
     if Keyword.get(opts, :json, false) do
-      Mix.shell().info(Jason.encode!(report, pretty: true))
+      Mix.shell().info(JSON.encode!(report))
     else
       Mix.shell().info(human_report(report))
     end
