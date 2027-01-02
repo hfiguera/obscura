@@ -32,7 +32,7 @@ defmodule OperatorPrivacyBenchmark do
     do: Enum.find(Profile.names(), &(Atom.to_string(&1) == name)) || Mix.raise("Unknown profile")
 
   defp run(profile) do
-    {:ok, runtime} = Profile.prepare(profile, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Profile.prepare(profile, offline: true)
 
     try do
       result = OperatorPrivacy.run(runtime)

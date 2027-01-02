@@ -16,7 +16,7 @@ extension =
   )
 
 for profile <- Obscura.Profile.names() do
-  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
 
   try do
     text = "Rachel works at Google in Paris. Please call about AB-24-10293 on Friday."

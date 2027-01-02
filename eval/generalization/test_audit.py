@@ -95,7 +95,9 @@ class MeasurementTest(unittest.TestCase):
 class ControlTest(unittest.TestCase):
     def test_development_benchmarks_reject_model_drift_and_fallback(self):
         import controls
-        gpu = dict(actual_backend="emily", actual_device="gpu", fallback_occurred=False)
+        reference = json.loads((audit.HERE.parent / "release_candidate/benchmarks.json").read_bytes())
+        backend = reference["performance"]["balanced"]["backend"]["primary"]["backend"]
+        gpu = dict(actual_backend=backend, actual_device="gpu", fallback_occurred=False)
         model = {"primary": dict(backend=gpu, model_revision="one")}
         profiles = {p: dict(runtime=model if p in ("balanced", "accurate") else {}) for p in PROFILES}
         with TemporaryDirectory() as tmp:

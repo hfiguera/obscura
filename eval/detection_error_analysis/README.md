@@ -104,11 +104,11 @@ mix run eval/detection_error_analysis/run.exs \
 Repeat either flag to select several profiles or datasets. Omitting both
 runs the full matrix. Set up the [frozen selections and offline model
 caches](../redaction_coverage/README.md#reproduce) first. The runner checks
-dataset hashes and sample order, prepares profiles offline and disables Emily
-fallback. Run the second command as an independent coverage and precision check.
+dataset hashes and sample order, prepares profiles offline and checks EMLX GPU
+placement. Run the second command as an independent coverage and precision check.
 
 ```sh
-export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emlx
 mix run eval/detection_error_analysis/run.exs \
   --output eval/reports/detection-error-analysis.json
 mix run eval/redaction_coverage/run.exs --with-precision \

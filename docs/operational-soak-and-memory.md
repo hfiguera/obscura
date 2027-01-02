@@ -7,7 +7,7 @@ short-load capacity measurements, or application-specific production testing.
 
 ## Required Matrix
 
-The canonical Apple/Emily matrix is:
+The canonical Apple/EMLX matrix is:
 
 | Profile | Concurrency | Minimum duration |
 | --- | ---: | ---: |
@@ -38,11 +38,11 @@ Each run:
 5. Starts fixed-stride, long-lived workers.
 6. Reuses the same prepared runtime until the deadline.
 7. Samples resources at least once per second.
-8. Performs idle, explicit GC, and Emily cache-release observations.
+8. Performs idle, explicit GC, and EMLX cache-release observations.
 9. Runs timeout, overload, gateway-crash recovery, and privacy probes.
 10. Rejects the report if runtime lifecycle stages indicate reconstruction.
 
-Apple model-backed runs require Emily device `gpu` and fallback policy
+Apple model-backed runs require EMLX device `gpu` and fallback policy
 `raise`. Linux model-backed evidence requires separately proven EXLA
 execution. The `:fast` profile is a BEAM CPU workload.
 
@@ -60,11 +60,11 @@ The resource sampler records at least once per second:
 - BEAM total, processes, binary, ETS, atom, and system memory;
 - process RSS from the operating system;
 - run queue and scheduler utilization;
-- `Emily.Memory` active, cached, and peak allocator bytes when available;
+- `EMLX.memory_info/0` active, cached, and peak allocator bytes when available;
 - runtime-host completed and in-flight requests;
 - runtime-host mailbox length.
 
-Emily allocator values are direct MLX allocator statistics. They are not a
+EMLX allocator values are direct MLX allocator statistics. They are not a
 measurement of physical GPU residency. Process RSS is periodic sampling, not
 an operating-system high-water counter.
 
@@ -95,10 +95,10 @@ After the canonical request period, the runner records:
 1. state immediately before idle;
 2. state after a 10-second idle period;
 3. state after explicit GC of the runner and runtime host;
-4. state after `Emily.Memory.clear_cache/0`, when supported.
+4. state after `EMLX.clear_cache/0`, when supported.
 
 Active allocator memory and cache memory are analyzed separately. Reclaimable
-Emily cache growth must not be reported as retained live model memory.
+EMLX cache growth must not be reported as retained live model memory.
 
 ## Classifications
 
@@ -127,10 +127,8 @@ proof that no leak can exist.
 Prepare the controlled Apple environment:
 
 ```sh
-export OBSCURA_REAL_MODEL_BACKEND=emily
-export OBSCURA_PRIVACY_FILTER_BACKEND=emily
-export OBSCURA_EMILY_DEVICE=gpu
-export OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
+export OBSCURA_PRIVACY_FILTER_BACKEND=emlx
 export OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2
 ```
 
@@ -200,7 +198,7 @@ appear in the soak manifest.
 
 Dependency-light CI verifies the committed soak manifest but does not execute
 hour-long model workloads. The controlled model workflow contains separately
-gated Apple/Emily and Linux/EXLA soak jobs. Those jobs generate working
+gated Apple/EMLX and Linux/EXLA soak jobs. Those jobs generate working
 artifacts for review and do not auto-promote evidence.
 
 The Apple job is enabled only with

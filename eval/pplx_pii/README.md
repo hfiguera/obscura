@@ -69,9 +69,7 @@ Export model predictions while running the reference benchmark:
 Export predictions from a prepared Obscura profile:
 
 ```console
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_EMILY_DEVICE=gpu \
-OBSCURA_EMILY_FALLBACK=raise \
+OBSCURA_REAL_MODEL_BACKEND=emlx \
 mix run eval/pplx_pii/export_obscura_predictions.exs \
   --profile accurate \
   --dataset generated_large \
@@ -99,9 +97,7 @@ To distinguish model-only gains from structured formats, export a second set
 of Obscura predictions with the existing optional phone parser:
 
 ```console
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_EMILY_DEVICE=gpu \
-OBSCURA_EMILY_FALLBACK=raise \
+OBSCURA_REAL_MODEL_BACKEND=emlx \
 mix run eval/pplx_pii/export_obscura_predictions.exs \
   --profile accurate \
   --dataset generated_large \

@@ -13,8 +13,8 @@ defmodule Obscura.Eval.Operational.Diagnostic.Analysis do
     process_cpu_percent: [:system, :process_cpu_percent],
     in_flight: [:host, :in_flight],
     mailbox_length: [:host, :message_queue_len],
-    emily_active_bytes: [:gpu_memory, :active],
-    emily_cache_bytes: [:gpu_memory, :cache]
+    emlx_active_bytes: [:gpu_memory, :active],
+    emlx_cache_bytes: [:gpu_memory, :cache]
   }
 
   @counter_metrics %{
@@ -210,7 +210,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.Analysis do
       hypothesis(:scheduler_pressure, growth_evidence(timeline, [:resources, :run_queue, :mean])),
       hypothesis(
         :allocator_behavior,
-        growth_evidence(timeline, [:resources, :emily_cache_bytes, :mean])
+        growth_evidence(timeline, [:resources, :emlx_cache_bytes, :mean])
       ),
       %{
         hypothesis: :thermal_or_power_throttling,
@@ -327,7 +327,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.Analysis do
       unavailable_stages: unavailable,
       system_capabilities: SystemProbe.capabilities(),
       gpu_backend_proof_is_not_gpu_utilization: true,
-      emily_allocator_statistics_are_not_physical_gpu_residency: true
+      emlx_allocator_statistics_are_not_physical_gpu_residency: true
     }
   end
 

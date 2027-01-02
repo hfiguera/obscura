@@ -8,14 +8,13 @@ defmodule Obscura.Recognizer.GLiNER.NativeTest do
   test "the native backend is explicit and never falls back on missing dependencies" do
     for {backend, dep, missing} <- [
           {:emlx, :emlx, EMLX},
-          {"emlx", :emlx, EMLX.Backend},
-          {:emily, :emily, Emily.Compiler}
+          {"emlx", :emlx, EMLX.Backend}
         ] do
       assert {:error, {:missing_optional_dependency, ^dep}} =
                Native.build(backend: backend, dependency_checker: &(&1 != missing))
     end
 
-    assert {:error, {:unsupported_gliner_native_backend, [:emily, :emlx]}} =
+    assert {:error, {:unsupported_gliner_native_backend, [:emlx]}} =
              Native.build(backend: :other)
   end
 
@@ -33,12 +32,11 @@ defmodule Obscura.Recognizer.GLiNER.NativeTest do
     end
   end
 
-  test "EMLX startup failure stops before loading weights or configuring Emily" do
+  test "EMLX startup failure stops before loading weights" do
     assert {:error, :unavailable} =
              Native.build(
                backend: :emlx,
                dependency_checker: fn _ -> true end,
-               application_env_putter: fn _, _, _ -> flunk("unexpected Emily configuration") end,
                application_starter: fn :emlx -> {:error, :unavailable} end
              )
   end

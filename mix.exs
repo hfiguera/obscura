@@ -89,7 +89,7 @@ defmodule Obscura.MixProject do
     base_deps ++
       quality_deps() ++
       real_model_deps() ++
-      mlx_model_deps() ++ emlx_deps() ++ gliner_ortex_deps() ++ gliner_tokenizer_deps()
+      emlx_deps() ++ gliner_ortex_deps() ++ gliner_tokenizer_deps()
   end
 
   defp quality_deps do
@@ -159,17 +159,7 @@ defmodule Obscura.MixProject do
 
   defp gliner_native_backend do
     System.get_env("OBSCURA_GLINER_NATIVE_BACKEND") ||
-      if System.get_env("OBSCURA_GLINER_NATIVE") == "1", do: "emily"
-  end
-
-  defp mlx_model_deps do
-    if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emily" or
-         System.get_env("OBSCURA_MLX_MODEL") == "1" or
-         gliner_native_backend() == "emily" do
-      [{:emily, "~> 1.4", only: [:dev, :test], optional: true}]
-    else
-      []
-    end
+      if System.get_env("OBSCURA_GLINER_NATIVE") == "1", do: "emlx"
   end
 
   defp emlx_deps do
@@ -193,7 +183,7 @@ defmodule Obscura.MixProject do
 
   defp gliner_tokenizer_deps do
     if System.get_env("OBSCURA_GLINER_ORTEX") == "1" or
-         gliner_native_backend() in ["emily", "emlx"] do
+         gliner_native_backend() == "emlx" do
       [{:tokenizers, "~> 0.5.1", optional: true}]
     else
       []
@@ -218,8 +208,8 @@ defmodule Obscura.MixProject do
         "cmd mix obscura.eval --compatibility --dataset generated_small --profile openmed_pii --limit 3 --real-model --run-suffix ci_real_model_smoke"
       ],
       "deps.check_unused": [
-        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMLX_MODEL=1 OBSCURA_GLINER_ORTEX=1 mix deps.get --only test --check-locked",
-        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMLX_MODEL=1 OBSCURA_GLINER_ORTEX=1 mix deps.unlock --check-unused"
+        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emlx OBSCURA_GLINER_ORTEX=1 mix deps.get --only test --check-locked",
+        "cmd env MIX_ENV=test OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=emlx OBSCURA_GLINER_ORTEX=1 mix deps.unlock --check-unused"
       ],
       "ci.compatibility": [
         "cmd mix compile --warnings-as-errors",
@@ -285,9 +275,6 @@ defmodule Obscura.MixProject do
       Bumblebee,
       Bumblebee.Text,
       Credence,
-      Emily,
-      Emily.Backend,
-      Emily.Compiler,
       EMLX,
       EMLX.Backend,
       ExPhoneNumber,

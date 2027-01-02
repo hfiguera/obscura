@@ -114,7 +114,7 @@ defmodule Obscura.Eval.Operational.Soak.AnalysisTest do
     analysis = Analysis.analyze([%{elapsed_ms: 0}, %{elapsed_ms: 1_000}])
 
     assert analysis.metrics.os_rss.status == :unavailable
-    assert analysis.metrics.emily_active.status == :unavailable
+    assert analysis.metrics.emlx_active.status == :unavailable
     assert %{classification: :inconclusive} = Analysis.classify(analysis, %{})
   end
 

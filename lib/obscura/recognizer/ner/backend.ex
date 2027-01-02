@@ -7,10 +7,9 @@ defmodule Obscura.Recognizer.NER.Backend do
   environment variables.
   """
 
-  @supported_backends [:default, :binary, :exla, :emily, :emlx]
-  @supported_fallback_modes [:silent, :warn, :raise]
+  @supported_backends [:default, :binary, :exla, :emlx]
 
-  @type backend :: :default | :binary | :exla | :emily | :emlx
+  @type backend :: :default | :binary | :exla | :emlx
 
   @doc """
   Applies backend configuration and returns serving options.
@@ -26,9 +25,6 @@ defmodule Obscura.Recognizer.NER.Backend do
 
       {:ok, :exla} ->
         configure_exla(opts)
-
-      {:ok, :emily} ->
-        configure_emily(opts)
 
       {:ok, :emlx} ->
         configure_emlx(opts)
@@ -49,8 +45,6 @@ defmodule Obscura.Recognizer.NER.Backend do
           %{
             requested_backend: backend,
             source: backend_source(opts),
-            emily_fallback: unless(backend == :emlx, do: fallback_mode(opts)),
-            emily_device: unless(backend == :emlx, do: emily_device(opts)),
             exla_enabled: backend == :exla
           },
           actual_runtime(backend, opts)
@@ -75,7 +69,6 @@ defmodule Obscura.Recognizer.NER.Backend do
   def normalize(:binary), do: {:ok, :binary}
   def normalize(:exla), do: {:ok, :exla}
   def normalize(:emlx), do: {:ok, :emlx}
-  def normalize(:emily), do: {:ok, :emily}
 
   def normalize(value) when is_binary(value) do
     case value |> String.downcase() |> String.replace("-", "_") do
@@ -83,7 +76,6 @@ defmodule Obscura.Recognizer.NER.Backend do
       "binary" -> {:ok, :binary}
       "exla" -> {:ok, :exla}
       "emlx" -> {:ok, :emlx}
-      "emily" -> {:ok, :emily}
       _other -> {:error, {:unsupported_real_model_backend, @supported_backends}}
     end
   end
@@ -139,32 +131,6 @@ defmodule Obscura.Recognizer.NER.Backend do
     end
   end
 
-  defp configure_emily(opts) do
-    emily = Module.concat(["Emily"])
-    backend = Module.concat(["Emily", "Backend"])
-    compiler = Module.concat(["Emily", "Compiler"])
-    nx = Module.concat(["Nx"])
-    nx_defn = Module.concat(["Nx", "Defn"])
-
-    with :ok <- ensure_loaded(emily, :emily, opts),
-         :ok <- ensure_loaded(backend, :emily, opts),
-         :ok <- ensure_loaded(compiler, :emily, opts),
-         :ok <- ensure_loaded(nx, :nx, opts),
-         :ok <- ensure_loaded(nx_defn, :nx, opts),
-         :ok <- put_emily_fallback(opts),
-         {:ok, _started} <- start_application(:emily, opts),
-         :ok <- set_nx_backend({backend, device: emily_device(opts)}, opts),
-         :ok <- set_nx_defn_options([compiler: compiler], opts) do
-      {:ok,
-       opts
-       |> Keyword.put(:backend, :emily)
-       |> put_defn_compiler(compiler)}
-    else
-      {:error, {:missing_optional_dependency, _dep} = reason} -> {:error, reason}
-      {:error, reason} -> {:error, {:backend_configuration_failed, :emily, reason}}
-    end
-  end
-
   defp ensure_loaded(module, dependency, opts) do
     checker = Keyword.get(opts, :dependency_checker, &Code.ensure_loaded?/1)
 
@@ -179,13 +145,6 @@ defmodule Obscura.Recognizer.NER.Backend do
     opts
     |> Keyword.get(:application_starter, &Application.ensure_all_started/1)
     |> then(& &1.(app))
-  end
-
-  defp put_emily_fallback(opts) do
-    mode = fallback_mode(opts)
-    putter = Keyword.get(opts, :application_env_putter, &Application.put_env/3)
-    putter.(:emily, :fallback, mode)
-    :ok
   end
 
   defp set_nx_backend(backend, opts) do
@@ -226,43 +185,6 @@ defmodule Obscura.Recognizer.NER.Backend do
 
     Keyword.put(opts, :defn_options, defn_options)
   end
-
-  defp fallback_mode(opts) do
-    value = Keyword.get(opts, :emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise"))
-
-    value
-    |> normalize_fallback_mode()
-    |> case do
-      {:ok, mode} -> mode
-      {:error, _reason} -> :raise
-    end
-  end
-
-  defp normalize_fallback_mode(value) when is_atom(value) and value in @supported_fallback_modes,
-    do: {:ok, value}
-
-  defp normalize_fallback_mode(value) when is_binary(value) do
-    case String.downcase(value) do
-      "silent" -> {:ok, :silent}
-      "warn" -> {:ok, :warn}
-      "raise" -> {:ok, :raise}
-      _other -> {:error, {:unsupported_emily_fallback, @supported_fallback_modes}}
-    end
-  end
-
-  defp normalize_fallback_mode(_value),
-    do: {:error, {:unsupported_emily_fallback, @supported_fallback_modes}}
-
-  defp emily_device(opts) do
-    opts
-    |> Keyword.get(:emily_device, System.get_env("OBSCURA_EMILY_DEVICE", "gpu"))
-    |> normalize_device()
-  end
-
-  defp normalize_device(device) when device in [:gpu, :cpu], do: device
-  defp normalize_device("gpu"), do: :gpu
-  defp normalize_device("cpu"), do: :cpu
-  defp normalize_device(_other), do: :gpu
 
   defp backend_source(opts) do
     cond do
@@ -312,7 +234,6 @@ defmodule Obscura.Recognizer.NER.Backend do
   defp normalize_actual_backend(module) do
     case Atom.to_string(module) do
       "Elixir.EMLX.Backend" -> :emlx
-      "Elixir.Emily.Backend" -> :emily
       "Elixir.EXLA.Backend" -> :exla
       "Elixir.Nx.BinaryBackend" -> :binary
       _other -> :unknown

@@ -51,7 +51,7 @@ defmodule Obscura.Eval.PrivacyDifferential do
       "corpus" => digest
     }
 
-    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
     options = [profile: runtime, include_text: false, telemetry: false]
     rows = Enum.map(cases, &measure(&1, options))
 

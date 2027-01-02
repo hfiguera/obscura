@@ -2,6 +2,7 @@ defmodule Obscura.Recognizer.NER.RealModelTest do
   use ExUnit.Case, async: false
 
   alias Obscura.Eval.ModelSuites
+  alias Obscura.Eval.Operational.ResourceSampler
   alias Obscura.Recognizer.NER
   alias Obscura.Recognizer.NER.EMLXQueues
   alias Obscura.Recognizer.NER.Serving
@@ -62,6 +63,11 @@ defmodule Obscura.Recognizer.NER.RealModelTest do
   end
 
   defp check_cold_queues(serving, text) do
+    assert %{gpu_memory: %{active: active, cache: cache, peak: peak}} =
+             ResourceSampler.capture(gpu: true)
+
+    assert active > 0 and peak >= active and cache >= 0
+
     assert {:ok, resources} = EMLXQueues.attach(%{primary: serving, location: serving}, 2)
     assert resources.primary.emlx_pool == resources.location.emlx_pool
     assert resources.primary.backend_metadata.emlx_queues == 2

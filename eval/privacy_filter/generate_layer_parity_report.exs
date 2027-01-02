@@ -95,27 +95,9 @@ defmodule Obscura.Eval.PrivacyFilter.LayerParityReport do
         Nx.global_default_backend(EXLA.Backend)
         %{"requested_backend" => "exla", "exla_enabled" => true}
 
-      "emily" ->
-        unless Code.ensure_loaded?(Emily) and Code.ensure_loaded?(Emily.Backend) and
-                 Code.ensure_loaded?(Emily.Compiler) do
-          raise "Emily is not available; fetch optional deps with OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get"
-        end
-
-        fallback = System.get_env("OBSCURA_EMILY_FALLBACK", "raise")
-        device = System.get_env("OBSCURA_EMILY_DEVICE", "gpu")
-        fallback = String.to_atom(fallback)
-        device = String.to_atom(device)
-        Application.put_env(:emily, :fallback, fallback)
-        {:ok, _started} = Application.ensure_all_started(:emily)
-        Nx.global_default_backend({Emily.Backend, device: device})
-        Nx.Defn.global_default_options(compiler: Emily.Compiler)
-
-        %{
-          "requested_backend" => "emily",
-          "emily_device" => to_string(device),
-          "emily_fallback" => to_string(fallback),
-          "exla_enabled" => false
-        }
+      "emlx" ->
+        {:ok, _} = Obscura.Recognizer.NER.Backend.configure(real_model_backend: :emlx)
+        %{"requested_backend" => "emlx", "device" => "gpu", "exla_enabled" => false}
 
       other ->
         raise "Unsupported OBSCURA_PRIVACY_FILTER_BACKEND=#{inspect(other)}"
@@ -482,7 +464,7 @@ defmodule Obscura.Eval.PrivacyFilter.LayerParityReport do
 
   defp report_backend(%{"requested_backend" => "binary"}), do: :binary
   defp report_backend(%{"requested_backend" => "exla"}), do: :exla
-  defp report_backend(%{"requested_backend" => "emily"}), do: :emily
+  defp report_backend(%{"requested_backend" => "emlx"}), do: :emlx
   defp report_backend(_backend), do: :default
 
   defp python_original_qkv_micro_report(
@@ -575,9 +557,8 @@ defmodule Obscura.Eval.PrivacyFilter.LayerParityReport do
 
   defp qkv_backend_option(%{"requested_backend" => "binary"}), do: Nx.BinaryBackend
 
-  defp qkv_backend_option(%{"requested_backend" => "emily"} = backend) do
-    device = backend |> Map.get("emily_device", "gpu") |> String.to_atom()
-    {Module.concat(["Emily", "Backend"]), device: device}
+  defp qkv_backend_option(%{"requested_backend" => "emlx"}) do
+    {EMLX.Backend, device: :gpu}
   end
 
   defp qkv_backend_option(%{"requested_backend" => "exla"}), do: EXLA.Backend

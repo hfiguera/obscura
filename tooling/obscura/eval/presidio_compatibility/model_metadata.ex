@@ -63,7 +63,7 @@ defmodule Obscura.Eval.PresidioCompatibility.ModelMetadata do
     report
     |> Map.put(:model, model_metadata)
     |> Map.put(:runtime_backend, %{
-      adapter: :native_nx_emily,
+      adapter: :native_nx_emlx,
       device: :gpu,
       native: true,
       fallback: :raise,

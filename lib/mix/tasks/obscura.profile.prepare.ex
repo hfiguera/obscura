@@ -2,8 +2,8 @@ defmodule Mix.Tasks.Obscura.Profile.Prepare do
   @moduledoc """
   Explicitly prepares and validates a reusable Obscura profile runtime.
 
-      mix obscura.profile.prepare --profile balanced --backend emily --allow-download
-      mix obscura.profile.prepare --profile balanced --backend emily --offline --json
+      mix obscura.profile.prepare --profile balanced --backend emlx --allow-download
+      mix obscura.profile.prepare --profile balanced --backend emlx --offline --json
 
   Downloads require `--allow-download`; otherwise preparation is cache-only.
   `--offline` always forbids remote asset access. The task reports the effective

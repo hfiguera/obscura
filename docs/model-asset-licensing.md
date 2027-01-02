@@ -43,7 +43,7 @@ Review the downloaded native libraries separately before deployment.
 | `safetensors` | 0.1.3 | Optional checkpoint loading | Apache-2.0 | Approved |
 | `ex_phone_number` | 0.4.11 | Optional phone parsing | MIT | Approved |
 | `exla` | 0.12.0 | Development/test accelerator | Apache-2.0 | Approved |
-| `emily` | 0.7.2 | Development/test Apple GPU backend | MIT | Approved |
+| `emlx` | 0.6.0 | Optional development/test Apple GPU backend | Apache-2.0 | Experimental |
 | `tokenizers` | 0.5.1 | Optional GLiNER tokenizer | Apache-2.0 | Approved |
 | vendored `ortex` | 0.1.10-obscura.1 | Repository-only GLiNER adapter | MIT | Approved; excluded from Hex package |
 
@@ -63,7 +63,7 @@ Development and test packages (`bunt`, `credence`, `credo`, `dialyxir`,
 runtime dependencies of Obscura.
 
 Native upstream components follow the same permissive boundary: EXLA/XLA and
-Hugging Face Tokenizers are Apache-2.0; Emily/MLX, Ortex/ONNX Runtime, and the
+Hugging Face Tokenizers are Apache-2.0. EMLX is Apache-2.0. MLX, Ortex/ONNX Runtime, and the
 Elixir phone integration are MIT or consume Apache-2.0 upstream components.
 Binary artifact notices must continue to be preserved by the package which
 distributes each artifact.

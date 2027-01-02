@@ -72,7 +72,7 @@ defmodule HoldoutRunner do
   end
 
   defp run(name, cases, previous) do
-    {:ok, runtime} = Profile.prepare(name, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Profile.prepare(name, offline: true)
 
     try do
       rows = PrivacyHoldout.run(runtime, cases)

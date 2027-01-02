@@ -29,8 +29,8 @@ defmodule Obscura.Eval.Operational.Soak.Analysis do
         beam_atom: metric(samples, [:beam_memory, :atom], rolling_samples),
         beam_system: metric(samples, [:beam_memory, :system], rolling_samples),
         os_rss: metric(samples, [:rss_bytes], rolling_samples),
-        emily_active: metric(samples, [:gpu_memory, :active], rolling_samples),
-        emily_cache: metric(samples, [:gpu_memory, :cache], rolling_samples),
+        emlx_active: metric(samples, [:gpu_memory, :active], rolling_samples),
+        emlx_cache: metric(samples, [:gpu_memory, :cache], rolling_samples),
         in_flight: metric(samples, [:host, :in_flight], rolling_samples),
         mailbox_length: metric(samples, [:host, :message_queue_len], rolling_samples)
       }
@@ -43,8 +43,8 @@ defmodule Obscura.Eval.Operational.Soak.Analysis do
       request_correlations: %{
         beam_total: correlation(samples, [:beam_memory, :total]),
         os_rss: correlation(samples, [:rss_bytes]),
-        emily_active: correlation(samples, [:gpu_memory, :active]),
-        emily_cache: correlation(samples, [:gpu_memory, :cache])
+        emlx_active: correlation(samples, [:gpu_memory, :active]),
+        emlx_cache: correlation(samples, [:gpu_memory, :cache])
       }
     }
   end
@@ -52,8 +52,8 @@ defmodule Obscura.Eval.Operational.Soak.Analysis do
   @spec classify(map(), map()) :: %{classification: classification(), reasons: [atom()]}
   def classify(%{metrics: metrics}, post_soak) do
     rss = metrics.os_rss
-    active = metrics.emily_active
-    cache = metrics.emily_cache
+    active = metrics.emlx_active
+    cache = metrics.emlx_cache
 
     cache_release =
       release(post_soak, [:after_gc, :gpu_memory, :cache], [
@@ -228,8 +228,8 @@ defmodule Obscura.Eval.Operational.Soak.Analysis do
   defp inconclusive_reasons(rss, active, cache) do
     [
       reason_if(rss.status == :unavailable, :rss_unavailable),
-      reason_if(active.status == :unavailable, :emily_active_unavailable),
-      reason_if(cache.status == :unavailable, :emily_cache_unavailable),
+      reason_if(active.status == :unavailable, :emlx_active_unavailable),
+      reason_if(cache.status == :unavailable, :emlx_cache_unavailable),
       reason_if(inconclusive?(rss), :rss_trend_inconclusive),
       reason_if(inconclusive?(active), :live_allocator_trend_inconclusive)
     ]

@@ -13,12 +13,12 @@ defmodule MLXSoak do
     backend = String.to_existing_atom(System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND"))
     workers = String.to_integer(workers)
     seconds = String.to_integer(seconds)
-    true = profile in [:balanced, :accurate] and backend in [:emily, :emlx]
+    true = profile in [:balanced, :accurate] and backend == :emlx
     true = workers in [1, 4] and seconds > 0
-    extra = if backend == :emlx and workers == 4, do: [emlx_queues: 2], else: []
+    extra = if workers == 4, do: [emlx_queues: 2], else: []
     {prep_us, models, opts} = prepare(profile, backend, extra)
     # This allocator setting is VM-wide. Every run owns its VM.
-    if backend == :emlx, do: EMLX.set_cache_limit(@cache_bytes)
+    EMLX.set_cache_limit(@cache_bytes)
 
     if extra != [] do
       [pool] = opts[:profile].resources |> Map.values() |> Enum.map(& &1.emlx_pool) |> Enum.uniq()
@@ -44,7 +44,7 @@ defmodule MLXSoak do
       output_sha256: hash(expected),
       redaction_sha256: hash(Enum.map(expected, &elem(&1, 0))),
       queues: extra[:emlx_queues] || :default,
-      cache_limit: if(backend == :emlx, do: @cache_bytes),
+      cache_limit: @cache_bytes,
       prepare_us: prep_us,
       elixir: System.version(),
       otp: System.otp_release(),

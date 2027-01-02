@@ -35,7 +35,7 @@ downstream anonymization. It is not evidence of model accuracy.
 For application setup, follow [Balanced and Accurate](hybrid-setup.md).
 Reuse the runtime across requests.
 
-With the default Emily or EMLX compiler options and a single fixed sequence length,
+With the default EMLX compiler options and a single fixed sequence length,
 preparation compiles each NER model once. The runtime reuses that function
 across requests. Each request still runs inference on its own input.
 
@@ -68,30 +68,27 @@ contracts have the stability described in the [API stability policy](public-api-
 
 ## Optional Backend Selection
 
-Supported backend selections are `:default`, `:binary`, `:exla`, `:emily` and
+Supported backend selections are `:default`, `:binary`, `:exla` and
 experimental [`:emlx`](optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon)
 for `:balanced` and `:accurate`.
 Host applications must add the matching optional dependencies before preparing
 a model profile.
 
-On Apple Silicon, the standard Emily setup is:
+To enable EMLX on Apple Silicon in this checkout, run
 
 ```sh
-OBSCURA_REAL_MODEL=1 \
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_EMILY_FALLBACK=raise \
+export OBSCURA_REAL_MODEL_BACKEND=emlx
 mix deps.get
 ```
 
-Use `emily_fallback: :raise` for benchmarks and production validation so an
-unsupported operation cannot silently move inference to the CPU. EXLA is the
+EMLX requires GPU execution. EXLA is the
 supported optional path on compatible hosts. `Nx.BinaryBackend` is useful for
 correctness checks but is not the recommended BERT-class serving backend.
 
 Before accepting traffic, verify readiness without analyzing PII:
 
 ```sh
-mix obscura.profile.check --profile balanced --backend emily --json
+mix obscura.profile.check --profile balanced --backend emlx --json
 ```
 
 ## Hybrid Deterministic Plus Real NER

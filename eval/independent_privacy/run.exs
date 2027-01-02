@@ -160,7 +160,7 @@ defmodule IndependentPrivacy do
 
   defp with_profile(name, fun) do
     IO.puts("Scoring #{name}")
-    {:ok, runtime} = Profile.prepare(name, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Profile.prepare(name, offline: true)
 
     try do
       fun.(profile: runtime, include_text: false, telemetry: false)

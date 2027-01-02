@@ -346,7 +346,7 @@ defmodule Obscura.DocumentedExamplesTest do
   test "runtime diagnostics and language detector examples stay dependency-light" do
     assert {:ok, %{status: :ready}} = Obscura.Profile.preflight(:fast)
 
-    result = Obscura.Profile.preflight(:balanced, backend: :emily)
+    result = Obscura.Profile.preflight(:balanced, backend: :emlx)
 
     assert match?({:ok, _report}, result) or
              match?({:error, %Obscura.Diagnostic{}, _report}, result)

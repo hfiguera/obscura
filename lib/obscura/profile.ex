@@ -297,7 +297,7 @@ defmodule Obscura.Profile do
        category: :general_pii,
        recognizer_mode: :deterministic_plus_model,
        required_dependencies: [:nx, :bumblebee],
-       optional_dependencies: [:emily, :exla, :emlx],
+       optional_dependencies: [:exla, :emlx],
        required_assets: [:primary_serving, :model, :tokenizer],
        default_models: [:tner_roberta_large_ontonotes5]
      )}
@@ -311,7 +311,7 @@ defmodule Obscura.Profile do
        category: :general_pii,
        recognizer_mode: :deterministic_plus_multi_model,
        required_dependencies: [:nx, :bumblebee],
-       optional_dependencies: [:emily, :exla, :emlx],
+       optional_dependencies: [:exla, :emlx],
        required_assets: [:primary_serving, :location_serving, :models, :tokenizers],
        default_models: [
          :tner_roberta_large_ontonotes5,
@@ -329,7 +329,7 @@ defmodule Obscura.Profile do
        category: :openmed_pii,
        recognizer_mode: :model_only,
        required_dependencies: [:nx, :safetensors],
-       optional_dependencies: [:emily, :exla, :emlx],
+       optional_dependencies: [:exla, :emlx],
        required_assets: [:privacy_filter_serving, :checkpoint],
        default_models: [:openmed_privacy_filter_nemotron_v2]
      )}

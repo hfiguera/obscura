@@ -20,7 +20,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.ManifestTest do
                reports_dir: reports_dir
              )
 
-    assert entry["id"] == "balanced-balanced_canonical_r1-apple_emily"
+    assert entry["id"] == "balanced-balanced_canonical_r1-apple_emlx"
     assert :ok = Manifest.verify(manifest_path)
 
     File.write!(Path.join(reports_dir, entry["id"] <> ".md"), "tampered")

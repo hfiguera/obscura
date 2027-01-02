@@ -51,7 +51,7 @@ defmodule BusinessIdentifierBenchmark do
   defp sum_by(rows, fun), do: Enum.reduce(rows, 0, &(fun.(&1) + &2))
 
   defp prepare_options(profile) when profile in [:balanced, :accurate] do
-    backend = if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emily", do: :emily, else: :exla
+    backend = if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emlx", do: :emlx, else: :exla
     [offline: true, real_model_backend: backend, compile: [batch_size: 1, sequence_length: 128]]
   end
 

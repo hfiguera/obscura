@@ -80,19 +80,17 @@ python eval/gliner/native_spikes/generate_full_oracle.py --output-dir "$OBSCURA_
 ```
 
 Use a fresh VM for each backend. The EMLX flag includes both EMLX and
-Tokenizers. The original native flag selects Emily. Both native runs compare
+Tokenizers. The native test compares
 all 12 encoder layers and the head with Python, then check logits and decoded
 spans against the ONNX reference cases.
 
 ```sh
 OBSCURA_GLINER_NATIVE_BACKEND=emlx mix deps.get
 OBSCURA_GLINER_NATIVE_BACKEND=emlx mix test.experimental --suite gliner_native
-OBSCURA_GLINER_NATIVE=1 mix deps.get
-OBSCURA_GLINER_NATIVE=1 mix test.experimental --suite gliner_native
 OBSCURA_GLINER_ORTEX=1 mix deps.get
 OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_urchade
 sh eval/mlx/gliner.sh
 ```
 
-See the [three-backend workload](../mlx/README.md#native-gliner-and-ortex-cpu)
+See the [GPU and CPU comparison](../mlx/README.md#native-gliner-and-ortex-cpu)
 for measurement details.

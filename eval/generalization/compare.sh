@@ -6,7 +6,7 @@ if [[ $# -ne 5 ]]; then
   echo "Expected phase (sample, development, timing), tag tree, main tree, sample, private output directory" >&2
   exit 2
 fi
-export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND="${OBSCURA_REAL_MODEL_BACKEND:-emlx}"
 root=$PWD
 tag=$(cd "$2" && pwd)
 main=$(cd "$3" && pwd)

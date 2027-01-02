@@ -88,7 +88,7 @@ defmodule MLXComparison do
     end
 
     # Align confidences by document, entity and offsets for paired numeric checks.
-    if workers == 4 and profile in [:balanced, :accurate] do
+    if profile in [:balanced, :accurate] do
       scores =
         for matches <- spans,
             {_, _, _, score} <-
@@ -108,16 +108,13 @@ defmodule MLXComparison do
   defp backend(:hybrid_gliner_urchade) do
     case {System.get_env("OBSCURA_GLINER_ORTEX"), System.get_env("OBSCURA_GLINER_NATIVE_BACKEND")} do
       {"1", nil} -> :ortex
-      {nil, "emily"} -> :emily
       {nil, "emlx"} -> :emlx
     end
   end
 
   defp backend(_) do
-    case System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND") do
-      "emily" -> :emily
-      "emlx" -> :emlx
-    end
+    "emlx" = System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND")
+    :emlx
   end
 
   defp scores({tp, fp, fnc}) do

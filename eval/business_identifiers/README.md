@@ -53,7 +53,7 @@ For other profiles, replace `fast` with `efficient`, `balanced` or `accurate`.
 Preparation is offline and requires the corresponding cached assets.
 See [Efficient](../../docs/efficient.md) and
 [Balanced and Accurate](../../docs/hybrid-setup.md). We used
-`OBSCURA_REAL_MODEL_BACKEND=emily` on Apple Silicon. For EXLA, set
+`OBSCURA_REAL_MODEL_BACKEND=emlx` on Apple Silicon. For EXLA, set
 `OBSCURA_REAL_MODEL=1` and install its dependencies first.
 
 Only the custom entities are requested, so the runs check profile integration

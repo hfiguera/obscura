@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
   Checks whether an Obscura product profile is ready.
 
       mix obscura.profile.check --profile fast
-      mix obscura.profile.check --profile balanced --backend emily --prepare --allow-download
+      mix obscura.profile.check --profile balanced --backend emlx --prepare --allow-download
   """
 
   use Mix.Task
@@ -51,8 +51,6 @@ defmodule Mix.Tasks.Obscura.Profile.Check do
           request_timeout: :integer,
           backend: :string,
           emlx_queues: :integer,
-          emily_fallback: :string,
-          emily_device: :string,
           compile_batch_size: :integer,
           compile_sequence_length: :integer
         ]

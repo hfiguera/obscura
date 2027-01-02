@@ -313,7 +313,7 @@ defmodule Obscura.Eval.NEROrtexBenchmark do
       gpu_proof:
         if(:coreml in execution_providers,
           do:
-            "ONNX Runtime CoreML execution provider requested; this is the Apple acceleration path for Ortex, not Emily.",
+            "ONNX Runtime CoreML execution provider requested; this is the Apple acceleration path for Ortex, not EMLX.",
           else: "ONNX Runtime CPU execution provider requested."
         )
     })

@@ -74,6 +74,6 @@ defmodule Obscura.Spacy.ProfileTest do
     assert :ok = Assets.validate_backend(backend: to_string(Assets.backend()))
     other = if Assets.backend() == :openblas_cpu, do: :accelerate_cpu, else: :openblas_cpu
     assert {:error, %{code: :unsupported_backend}} = Assets.validate_backend(backend: other)
-    assert {:error, %{code: :unsupported_backend}} = Assets.validate_backend(backend: :emily)
+    assert {:error, %{code: :unsupported_backend}} = Assets.validate_backend(backend: :emlx)
   end
 end

@@ -30,7 +30,7 @@ of generated records against the same privacy requirements.
 ```sh
 mix run eval/operator_privacy/run.exs --profile fast
 
-MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise \
+MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emlx \
   mix run eval/operator_privacy/run.exs \
   --output eval/reports/hybrid-redaction/operator-privacy.json
 ```

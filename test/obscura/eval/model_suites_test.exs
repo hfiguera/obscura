@@ -40,22 +40,25 @@ defmodule Obscura.Eval.ModelSuitesTest do
   test "NER uses a compiled backend and rejects slow evaluator fallback before inference" do
     assert :exla = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL" => "1"})
     assert :emlx = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL_BACKEND" => "emlx"})
-    assert :emily = ModelSuites.ner_backend!(%{"OBSCURA_REAL_MODEL_BACKEND" => "emily"})
 
-    for backend <- ["binary", "default", "typo"] do
+    for backend <- ["binary", "default", "typo", "emily"] do
       assert_raise Mix.Error, ~r/OBSCURA_REAL_MODEL_BACKEND/, fn ->
         ModelSuites.check_selected!([:real_model], %{"OBSCURA_REAL_MODEL_BACKEND" => backend})
       end
     end
   end
 
-  test "only native Privacy Filter accepts experimental EMLX" do
+  test "native and Python-original Privacy Filter accept EMLX" do
     env = %{"OBSCURA_PRIVACY_FILTER_BACKEND" => "emlx"}
     assert :emlx = ModelSuites.privacy_backend!(:privacy_filter, env)
 
-    assert_raise Mix.Error, ~r/OBSCURA_PRIVACY_FILTER_BACKEND/, fn ->
-      ModelSuites.privacy_backend!(:privacy_filter_parity, env)
-    end
+    assert :emlx = ModelSuites.privacy_backend!(:privacy_filter_parity, env)
+    assert :emlx = ModelSuites.privacy_backend!(:privacy_filter_parity, %{})
+
+    assert :binary =
+             ModelSuites.privacy_backend!(:privacy_filter_parity, %{
+               "OBSCURA_PRIVACY_FILTER_BACKEND" => "binary"
+             })
   end
 
   test "unsupported or ambiguous selections cannot silently run the default suite" do

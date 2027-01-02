@@ -72,7 +72,6 @@ defmodule Obscura.Eval.ModelSuites do
 
   def check!(:real_model, env) do
     case ner_backend!(env) do
-      :emily -> emily!()
       :emlx -> require_modules!([EMLX, EMLX.Backend], "OBSCURA_REAL_MODEL_BACKEND=emlx")
       :exla -> exla!()
     end
@@ -88,7 +87,6 @@ defmodule Obscura.Eval.ModelSuites do
 
     case privacy_backend!(tag, env) do
       :emlx -> require_modules!([EMLX, EMLX.Backend], "OBSCURA_PRIVACY_FILTER_BACKEND=emlx")
-      :emily -> emily!()
       :exla -> exla!()
       :binary -> :ok
     end
@@ -124,13 +122,7 @@ defmodule Obscura.Eval.ModelSuites do
       "full_oracle.safetensors"
     )
 
-    case Map.get(env, "OBSCURA_GLINER_NATIVE_BACKEND", "emily") do
-      "emily" ->
-        require_modules!(
-          [Emily.Compiler, Emily.Backend, Tokenizers.Tokenizer],
-          "OBSCURA_GLINER_NATIVE=1"
-        )
-
+    case Map.get(env, "OBSCURA_GLINER_NATIVE_BACKEND", "emlx") do
       "emlx" ->
         require_modules!(
           [EMLX, EMLX.Backend, Tokenizers.Tokenizer],
@@ -138,7 +130,7 @@ defmodule Obscura.Eval.ModelSuites do
         )
 
       _ ->
-        Mix.raise("Choose emily or emlx for OBSCURA_GLINER_NATIVE_BACKEND.")
+        Mix.raise("Choose emlx for OBSCURA_GLINER_NATIVE_BACKEND.")
     end
   end
 
@@ -150,15 +142,12 @@ defmodule Obscura.Eval.ModelSuites do
       "oracles.safetensors"
     )
 
-    emily!()
+    require_modules!([EMLX, EMLX.Backend], "OBSCURA_REAL_MODEL_BACKEND=emlx")
   end
 
   # The Nx evaluator cannot complete this end-to-end test within its timeout.
   def ner_backend!(env) do
     case Map.get(env, "OBSCURA_REAL_MODEL_BACKEND", "exla") do
-      "emily" ->
-        :emily
-
       "emlx" ->
         :emlx
 
@@ -166,7 +155,7 @@ defmodule Obscura.Eval.ModelSuites do
         :exla
 
       _ ->
-        Mix.raise("Choose emily, emlx or exla for OBSCURA_REAL_MODEL_BACKEND in the NER suite.")
+        Mix.raise("Choose emlx or exla for OBSCURA_REAL_MODEL_BACKEND in the NER suite.")
     end
   end
 
@@ -184,12 +173,11 @@ defmodule Obscura.Eval.ModelSuites do
   def checkpoint!(:privacy_filter, env), do: directory!(env, "OBSCURA_PRIVACY_FILTER_CHECKPOINT")
 
   def privacy_backend!(tag, env) do
-    default = if tag == :privacy_filter, do: "exla", else: "emily"
+    default = if tag == :privacy_filter, do: "exla", else: "emlx"
 
     case Map.get(env, "OBSCURA_PRIVACY_FILTER_BACKEND", default) do
       "binary" -> :binary
-      "emily" -> :emily
-      "emlx" when tag == :privacy_filter -> :emlx
+      "emlx" -> :emlx
       "exla" when tag == :privacy_filter -> :exla
       _ -> Mix.raise("Unsupported OBSCURA_PRIVACY_FILTER_BACKEND for #{tag}.")
     end
@@ -210,9 +198,6 @@ defmodule Obscura.Eval.ModelSuites do
 
   defp check_paths!({:ok, _paths}, _key), do: :ok
   defp check_paths!({:error, {reason, _path}}, key), do: Mix.raise("Check #{key} (#{reason}).")
-
-  defp emily!,
-    do: require_modules!([Emily.Compiler, Emily.Backend], "OBSCURA_REAL_MODEL_BACKEND=emily")
 
   defp exla!, do: require_modules!([EXLA, EXLA.Backend], "OBSCURA_REAL_MODEL=1")
 

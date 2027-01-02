@@ -104,8 +104,7 @@ They must prepare reusable runtimes outside request handling:
 
 ```sh
 OBSCURA_REAL_MODEL=1 \
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_EMILY_FALLBACK=raise \
+OBSCURA_REAL_MODEL_BACKEND=emlx \
 mix ci.real_model_smoke
 ```
 

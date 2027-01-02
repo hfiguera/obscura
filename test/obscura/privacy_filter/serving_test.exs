@@ -242,6 +242,17 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
       assert_receive {:backend, {EMLX.Backend, device: :gpu}}
       assert_receive {:compiler, [compiler: EMLX, device: :gpu]}
+
+      assert {:ok, %{layout: :python_original, backend: :emlx}} =
+               Serving.build(
+                 config: config(),
+                 layout: :python_original,
+                 dependency_checker: fn _ -> true end,
+                 application_starter: fn :emlx -> {:ok, [:emlx]} end,
+                 nx_backend_setter: fn {EMLX.Backend, device: :gpu} -> :ok end,
+                 nx_defn_options_setter: fn [compiler: EMLX, device: :gpu] -> :ok end
+               )
+
       assert serving.backend == :emlx
 
       assert %{
@@ -265,13 +276,13 @@ defmodule Obscura.PrivacyFilter.ServingTest do
     end)
   end
 
-  test "EMLX fails explicitly for unsupported layouts, missing dependencies and unavailable GPU" do
+  test "EMLX fails explicitly for missing dependencies and unavailable GPU" do
     opts = [config: config(), backend: :emlx]
 
-    assert {:error, {:unsupported_privacy_filter_backend, supported}} =
-             Serving.build([layout: :python_original] ++ opts)
-
-    refute :emlx in supported
+    assert {:error, {:missing_optional_dependency, :emlx}} =
+             Serving.build(
+               [layout: :python_original, dependency_checker: fn _ -> false end] ++ opts
+             )
 
     for module <- [EMLX, EMLX.Backend] do
       assert {:error, {:missing_optional_dependency, :emlx}} =
@@ -289,105 +300,6 @@ defmodule Obscura.PrivacyFilter.ServingTest do
              )
   end
 
-  test "build configures explicit Emily backend before runtime use" do
-    parent = self()
-
-    assert {:ok, serving} =
-             Serving.build(
-               config: config(),
-               backend: :emily,
-               emily_device: :gpu,
-               emily_fallback: :raise,
-               dependency_checker: fn module ->
-                 send(parent, {:checked, module})
-                 true
-               end,
-               application_env_putter: fn :emily, :fallback, :raise ->
-                 send(parent, {:fallback, :raise})
-                 :ok
-               end,
-               application_starter: fn app ->
-                 send(parent, {:started, app})
-                 {:ok, [app]}
-               end,
-               nx_backend_setter: fn backend ->
-                 send(parent, {:backend, backend})
-                 :ok
-               end,
-               nx_defn_options_setter: fn opts ->
-                 send(parent, {:defn_options, opts})
-                 :ok
-               end
-             )
-
-    assert serving.backend == :emily
-    assert serving.backend_metadata.requested_backend == :emily
-    assert serving.backend_metadata.actual_backend == :emily
-    assert serving.backend_metadata.actual_device == :gpu
-    assert serving.backend_metadata.backend_proven == true
-    assert serving.backend_metadata.fallback_occurred == false
-    assert serving.backend_metadata.backend_source == :option
-    assert serving.backend_metadata.emily_device == :gpu
-    assert serving.backend_metadata.emily_fallback == :raise
-    assert serving.backend_metadata.exla_enabled == false
-    assert serving.backend_metadata.parity_warning == :python_original_bf16_qkv_backend_limited
-    assert serving.backend_metadata.parity_warning_reason =~ "Emily GPU BF16 QKV"
-
-    assert_receive {:checked, Emily}
-    assert_receive {:checked, Emily.Backend}
-    assert_receive {:checked, Emily.Compiler}
-    assert_receive {:checked, Nx.Defn}
-    assert_receive {:fallback, :raise}
-    assert_receive {:started, :emily}
-    assert_receive {:backend, {Emily.Backend, device: :gpu}}
-    assert_receive {:defn_options, [compiler: Emily.Compiler]}
-  end
-
-  test "build configures Emily backend from environment" do
-    parent = self()
-
-    with_env(
-      %{
-        "OBSCURA_PRIVACY_FILTER_BACKEND" => "emily",
-        "OBSCURA_EMILY_DEVICE" => "cpu",
-        "OBSCURA_EMILY_FALLBACK" => "warn"
-      },
-      fn ->
-        assert {:ok, serving} =
-                 Serving.build(
-                   config: config(),
-                   dependency_checker: fn _module -> true end,
-                   application_env_putter: fn :emily, :fallback, :warn ->
-                     send(parent, {:fallback, :warn})
-                     :ok
-                   end,
-                   application_starter: fn :emily -> {:ok, [:emily]} end,
-                   nx_backend_setter: fn backend ->
-                     send(parent, {:backend, backend})
-                     :ok
-                   end,
-                   nx_defn_options_setter: fn opts ->
-                     send(parent, {:defn_options, opts})
-                     :ok
-                   end
-                 )
-
-        assert serving.backend == :emily
-        assert serving.backend_metadata.backend_source == :env
-        assert serving.backend_metadata.actual_device == :cpu
-        assert serving.backend_metadata.emily_device == :cpu
-        assert serving.backend_metadata.emily_fallback == :warn
-
-        assert serving.backend_metadata.parity_warning ==
-                 :python_original_bf16_qkv_backend_limited
-
-        assert_receive {:fallback, :warn}
-        assert_receive {:backend, {Emily.Backend, device: :cpu}}
-        assert_receive {:defn_options, [compiler: Emily.Compiler]}
-      end
-    )
-  end
-
   test "build rejects explicit EXLA backend when optional dependency is missing" do
     assert {:error, {:missing_optional_dependency, :exla}} =
              Serving.build(
@@ -397,39 +309,8 @@ defmodule Obscura.PrivacyFilter.ServingTest do
              )
   end
 
-  test "build rejects explicit Emily backend when optional dependency is missing" do
-    assert {:error, {:missing_optional_dependency, :emily}} =
-             Serving.build(
-               config: config(),
-               backend: :emily,
-               dependency_checker: fn
-                 Emily -> false
-                 _module -> true
-               end
-             )
-  end
-
-  test "build rejects invalid Emily fallback and device values" do
-    assert {:error, {:unsupported_emily_fallback, [:silent, :warn, :raise]}} =
-             Serving.build(
-               config: config(),
-               backend: :emily,
-               emily_fallback: "loud",
-               dependency_checker: fn _module -> true end
-             )
-
-    assert {:error, {:unsupported_emily_device, [:gpu, :cpu]}} =
-             Serving.build(
-               config: config(),
-               backend: :emily,
-               emily_device: "neural",
-               dependency_checker: fn _module -> true end
-             )
-  end
-
   test "build rejects unsupported privacy-filter backend names" do
-    assert {:error,
-            {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emily, :emlx]}} =
+    assert {:error, {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emlx]}} =
              Serving.build(config: config(), backend: :other)
   end
 

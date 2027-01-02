@@ -13,7 +13,7 @@ metadata keys.
 Use the API without processing source text:
 
 ```elixir
-case Obscura.Profile.preflight(:balanced, backend: :emily) do
+case Obscura.Profile.preflight(:balanced, backend: :emlx) do
   {:ok, report} -> report
   {:error, diagnostic, report} -> {diagnostic.code, report}
 end
@@ -23,7 +23,7 @@ Use the Mix task for deployment checks:
 
 ```sh
 mix obscura.profile.check --profile fast
-mix obscura.profile.check --profile balanced --backend emily --json
+mix obscura.profile.check --profile balanced --backend emlx --json
 ```
 
 The task exits non-zero on failure. `--prepare` is intentionally separate
@@ -34,7 +34,7 @@ dedicated progress task for first-time provisioning:
 ```sh
 mix obscura.profile.prepare \
   --profile balanced \
-  --backend emily \
+  --backend emlx \
   --allow-download \
   --timeout 1800000 \
   --inactivity-timeout 300000
@@ -86,9 +86,9 @@ in-memory diagnostic.
 
 An accelerator claim requires runtime metadata, not dependency presence.
 Authoritative model reports record requested backend, selected device, fallback
-policy, compile settings, model/checkpoint identity, and source. Emily benchmark
-runs use `OBSCURA_EMILY_FALLBACK=raise`; a failed GPU operation cannot silently
-be presented as GPU evidence.
+policy, compile settings, model/checkpoint identity, and source. EMLX preparation
+probes the GPU before changing global Nx defaults. A missing device fails
+preparation. Confirm the actual device in the runtime metadata.
 
 EXLA is not synonymous with GPU. A run that cannot identify an actual device
 must report CPU or unknown.

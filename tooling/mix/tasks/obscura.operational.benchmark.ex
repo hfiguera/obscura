@@ -97,10 +97,8 @@ defmodule Mix.Tasks.Obscura.Operational.Benchmark do
     case :os.type() do
       {:unix, :darwin} ->
         [
-          {"OBSCURA_REAL_MODEL_BACKEND", "emily"},
-          {"OBSCURA_PRIVACY_FILTER_BACKEND", "emily"},
-          {"OBSCURA_EMILY_DEVICE", "gpu"},
-          {"OBSCURA_EMILY_FALLBACK", "raise"}
+          {"OBSCURA_REAL_MODEL_BACKEND", "emlx"},
+          {"OBSCURA_PRIVACY_FILTER_BACKEND", "emlx"}
         ]
 
       {:unix, :linux} ->

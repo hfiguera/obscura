@@ -57,10 +57,10 @@ defmodule Obscura.DiagnosticTest do
   end
 
   test "normalizes missing optional dependencies" do
-    diagnostic = Diagnostic.normalize({:missing_optional_dependency, :emily}, profile: :balanced)
+    diagnostic = Diagnostic.normalize({:missing_optional_dependency, :emlx}, profile: :balanced)
 
     assert diagnostic.code == :missing_optional_dependency
-    assert diagnostic.dependency == :emily
+    assert diagnostic.dependency == :emlx
     assert diagnostic.profile == :balanced
     assert Diagnostic.format(diagnostic) =~ "Install and enable"
   end

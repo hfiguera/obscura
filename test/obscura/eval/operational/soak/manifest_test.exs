@@ -20,7 +20,7 @@ defmodule Obscura.Eval.Operational.Soak.ManifestTest do
                reports_dir: reports_dir
              )
 
-    assert entry["id"] == "fast-c4-600000-apple_emily"
+    assert entry["id"] == "fast-c4-600000-apple_emlx"
     assert :ok = Manifest.verify(manifest_path)
 
     File.write!(Path.join(reports_dir, entry["id"] <> ".md"), "tampered")

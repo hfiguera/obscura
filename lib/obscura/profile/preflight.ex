@@ -104,13 +104,6 @@ defmodule Obscura.Profile.Preflight do
     end
   end
 
-  defp validate_backend(_descriptor, :emily, opts) do
-    with :ok <- require_module(Emily, :emily, :emily, opts),
-         :ok <- require_module(Emily.Backend, :emily, :emily, opts) do
-      require_module(Emily.Compiler, :emily, :emily, opts)
-    end
-  end
-
   defp require_module(module, dependency, backend, opts) do
     checker = Keyword.get(opts, :module_checker, &Code.ensure_loaded?/1)
 
@@ -248,10 +241,7 @@ defmodule Obscura.Profile.Preflight do
     %{
       backend: backend,
       backend_source: backend_source(descriptor.name, opts),
-      emily_device:
-        Keyword.get(opts, :emily_device, System.get_env("OBSCURA_EMILY_DEVICE", "gpu")),
-      fallback_policy:
-        Keyword.get(opts, :emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise")),
+      fallback_policy: :none,
       compile: Keyword.get(opts, :compile),
       checkpoint_configured: not is_nil(checkpoint(opts)),
       preparation_requested: Keyword.get(opts, :prepare, false),
@@ -268,11 +258,11 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp backend_configuration(config, profile) when profile in [:efficient, :spacy_cpu] do
-    %{config | backend_source: :profile, emily_device: nil, fallback_policy: :none}
+    %{config | backend_source: :profile, fallback_policy: :none}
   end
 
   defp backend_configuration(%{backend: :emlx} = config, _profile) do
-    Map.merge(config, %{emily_device: nil, emlx_device: :gpu, fallback_policy: :raise})
+    Map.merge(config, %{emlx_device: :gpu, fallback_policy: :raise})
   end
 
   defp backend_configuration(config, _profile), do: config
@@ -321,14 +311,14 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp warnings(%Profile{name: :balanced}, opts) do
-    fallback_warning(opts) ++
+    backend_warning(opts) ++
       [
         tner_commercial_use_warning()
       ]
   end
 
   defp warnings(%Profile{name: :accurate}, opts) do
-    fallback_warning(opts) ++
+    backend_warning(opts) ++
       [
         "This stable profile loads two large models and conditionally runs the Jean-Baptiste location specialist when TNER returns no accepted location.",
         "It has the highest measured general accuracy, but balanced remains the practical recommendation because it uses one model and has lower latency.",
@@ -338,7 +328,7 @@ defmodule Obscura.Profile.Preflight do
   end
 
   defp warnings(%Profile{name: :openmed_pii}, opts) do
-    fallback_warning(opts, :openmed_pii) ++
+    backend_warning(opts, :openmed_pii) ++
       [
         "This profile is experimental and is not a general-purpose recommendation.",
         "OpenMed checkpoint licensing and Python-reference parity must be reviewed for the deployment."
@@ -372,20 +362,10 @@ defmodule Obscura.Profile.Preflight do
       not Keyword.get(opts, :offline, false)
   end
 
-  defp fallback_warning(opts, profile \\ :default) do
-    fallback =
-      Keyword.get(opts, :emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise"))
-
-    cond do
-      Backend.normalize(Profile.Options.backend(profile, opts)) == {:ok, :emlx} ->
-        ["EMLX is experimental and requires an Apple Silicon GPU."]
-
-      to_string(fallback) == "raise" ->
-        []
-
-      true ->
-        ["Backend fallback is not set to raise, so accelerator claims require additional proof."]
-    end
+  defp backend_warning(opts, profile \\ :default) do
+    if Backend.normalize(Profile.Options.backend(profile, opts)) == {:ok, :emlx},
+      do: ["EMLX is experimental and requires an Apple Silicon GPU."],
+      else: []
   end
 
   defp safe_profile(profile) when is_atom(profile) or is_binary(profile), do: profile

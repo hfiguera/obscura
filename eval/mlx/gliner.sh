@@ -2,10 +2,10 @@
 set -eu
 : "${OBSCURA_GLINER_URCHADE_MODEL_DIR:?Set the pinned ONNX export directory}"
 : "${OBSCURA_GLINER_NATIVE_MODEL_DIR:?Set the pinned native export directory}"
-out=${1:-eval/reports/mlx_gliner}
+out=${1:-.cache/benchmarks/mlx_gliner}
 mkdir -p "$out"
 unset OBSCURA_GLINER_BENCH_CACHE_GIB OBSCURA_GLINER_NATIVE OBSCURA_GLINER_NATIVE_BACKEND OBSCURA_GLINER_ORTEX
-unset OBSCURA_REAL_MODEL_BACKEND OBSCURA_PRIVACY_FILTER_BACKEND OBSCURA_MLX_MODEL OBSCURA_EMLX_MODEL
+unset OBSCURA_REAL_MODEL_BACKEND OBSCURA_PRIVACY_FILTER_BACKEND OBSCURA_EMLX_MODEL
 
 run() {
   echo "Starting $1 with $2 callers"
@@ -18,9 +18,7 @@ run() {
 }
 
 run ortex 1
-run emily 1
 run emlx 1
 run emlx 4
-run emily 4
 run ortex 4
 python3 -B eval/mlx/gliner_summary.py "$out"

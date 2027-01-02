@@ -3,7 +3,7 @@ defmodule Obscura.Eval.Operational.Schema do
   Validation for report-safe operational benchmark artifacts.
   """
 
-  @schema_version 1
+  @schema_version 2
   @concurrencies [1, 2, 4, 8, 16]
   @sensitive_keys ~w(text value raw raw_text source_text prompt content token)
 
@@ -142,9 +142,9 @@ defmodule Obscura.Eval.Operational.Schema do
   defp validate_backend("fast", %{"requested_backend" => "beam_cpu"}), do: :ok
 
   defp validate_backend(_profile, %{
-         "requested_backend" => "emily",
+         "requested_backend" => "emlx",
          "requested_device" => "gpu",
-         "emily_fallback" => "raise",
+         "fallback_policy" => "raise",
          "fallback_occurred" => false,
          "backend_proven" => true
        }),

@@ -62,8 +62,7 @@ clinical_text = "Patient Ada Lovelace called 415-555-0199."
 {:ok, runtime} =
   Obscura.Profile.prepare(:openmed_pii,
     checkpoint: ".cache/privacy-filter/openmed-nemotron-v2",
-    backend: :emily,
-    emily_fallback: :raise
+    backend: :emlx
   )
 
 {:ok, detections} = Obscura.analyze(clinical_text, profile: runtime)

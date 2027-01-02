@@ -37,7 +37,7 @@ mix deps.get
 mix test
 ```
 
-The dependency-light test path does not require model downloads, EXLA, Emily,
+The dependency-light test path does not require model downloads, EXLA, EMLX,
 Ortex, a GPU, external services, or private datasets.
 
 ### Model tests
@@ -48,7 +48,7 @@ or the NER cache available, run the integration you changed. Run both with
 
 ```sh
 mix test.integration --profile efficient
-OBSCURA_REAL_MODEL_BACKEND=emily mix test.integration --profile ner
+OBSCURA_REAL_MODEL_BACKEND=emlx mix test.integration --profile ner
 OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 ```
 
@@ -174,8 +174,7 @@ base runtime merely to simplify local testing.
 
 Real-model validation requires controlled, pre-provisioned assets. Model
 downloads must be explicit and must never occur in normal tests or request
-handling. Apple GPU claims require Emily with GPU selection and fallback set to
-`raise`; a successful CPU fallback is not GPU evidence.
+handling. Apple GPU claims require EMLX with verified GPU placement.
 
 Use the documented controlled command and environment for the affected path:
 

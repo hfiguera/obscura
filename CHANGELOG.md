@@ -4,17 +4,13 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
-- Add experimental EMLX GPU support for native Urchade GLiNER on Apple
-  Silicon. Pass `backend: :emlx` to `Obscura.Recognizer.GLiNER.Native.build/1`.
-  Emily remains the native default and `:hybrid_gliner_urchade` stays on Ortex CPU.
-
-- Enable opt-in experimental EMLX GPU inference for native Privacy Filter
-  and `:openmed_pii` on Apple Silicon. Use `backend: :emlx` with a local
-  OpenMed checkpoint. The default backend is unchanged.
-
-- Add an opt-in experimental EMLX GPU backend for `:balanced` and `:accurate`
-  on Apple Silicon. Concurrent callers can share GPU command queues with
-  `emlx_queues: 2`. Existing backend selections and dependencies stay unchanged.
+- **Breaking** — [Replace Emily with optional EMLX](RELEASE_NOTES.md#apple-gpu-migration)
+  for Apple Silicon inference. This affects explicit backend selections in
+  Balanced, Accurate and Privacy Filter, and the experimental native GLiNER
+  adapter. The public GLiNER profile continues to use Ortex CPU.
+- Add shared GPU command queues for concurrent Balanced and Accurate callers
+  with `emlx_queues: 2` and support the Python-original Privacy Filter layout
+  in EMLX parity checks.
 
 - Make Plug optional. Applications that relied on Obscura to install Plug
   for HTTP request redaction or Phoenix request logging should

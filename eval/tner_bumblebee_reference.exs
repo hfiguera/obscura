@@ -5,7 +5,7 @@ alias Obscura.Recognizer.NER.Serving
 defaults = %{
   samples: "eval/tner_reference_samples.json",
   output: "eval/predictions/tner_bumblebee_reference.json",
-  backend: "emily"
+  backend: "emlx"
 }
 
 args =

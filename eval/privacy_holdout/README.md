@@ -43,7 +43,7 @@ dependencies available in each checkout. For example, from the candidate
 checkout with a separate checkout of `9121378` in `../obscura-before` run
 
 ```sh
-export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emlx
 runner="$PWD/eval/privacy_holdout/run.exs"
 reports="$PWD/eval/reports/hybrid-redaction"
 (cd ../obscura-before && mix run "$runner" --seed 80391 --record \

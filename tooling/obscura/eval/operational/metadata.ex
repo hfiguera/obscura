@@ -37,22 +37,10 @@ defmodule Obscura.Eval.Operational.Metadata do
   def environment(profile, backend_metadata) do
     %{
       profile: profile,
-      requested_backend: if(profile == :fast, do: :beam_cpu, else: requested_backend()),
-      requested_device: if(profile == :fast, do: :cpu, else: requested_device()),
-      emily_fallback: if(profile == :fast, do: :not_applicable, else: emily_fallback()),
       actual: backend_metadata,
       linux_exla: linux_exla_status()
     }
   end
-
-  defp requested_backend do
-    System.get_env("OBSCURA_REAL_MODEL_BACKEND") ||
-      System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") ||
-      "default"
-  end
-
-  defp requested_device, do: System.get_env("OBSCURA_EMILY_DEVICE", "gpu")
-  defp emily_fallback, do: System.get_env("OBSCURA_EMILY_FALLBACK", "raise")
 
   defp linux_exla_status do
     case :os.type() do
