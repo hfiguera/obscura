@@ -10,7 +10,7 @@ defmodule Obscura.Eval.Operational.ManifestTest do
     manifest_path = Path.join(root, "manifest.json")
     reports_dir = Path.join(root, "reports")
 
-    File.write!(report_path, Jason.encode!(valid_report(), pretty: true))
+    File.write!(report_path, JSON.encode!(valid_report()))
     File.write!(markdown_path, "# Safe operational report\n")
 
     assert {:ok, entry} =
@@ -34,7 +34,7 @@ defmodule Obscura.Eval.Operational.ManifestTest do
 
     File.write!(
       report_path,
-      Jason.encode!(put_in(valid_report(), ["source", "dirty_worktree"], true))
+      JSON.encode!(put_in(valid_report(), ["source", "dirty_worktree"], true))
     )
 
     File.write!(Path.rootname(report_path) <> ".md", "# Report\n")

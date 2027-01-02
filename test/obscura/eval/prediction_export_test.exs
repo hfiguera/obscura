@@ -9,7 +9,7 @@ defmodule Obscura.Eval.PredictionExportTest do
 
     assert export.sample_count == 1
     assert [line] = export.lines
-    assert {:ok, decoded} = Jason.decode(line)
+    assert {:ok, decoded} = JSON.decode(line)
 
     refute Map.has_key?(decoded, "text")
     assert is_list(decoded["predictions"])

@@ -69,7 +69,7 @@ defmodule Mix.Tasks.Obscura.Profile.CheckTest do
         end
       end)
 
-    report = Jason.decode!(output)
+    report = JSON.decode!(output)
 
     assert Enum.any?(report["requirements"]["asset_licensing"], fn asset ->
              asset["id"] == "tner_roberta_large_ontonotes5" and

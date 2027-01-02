@@ -12,7 +12,7 @@ defmodule Obscura.PrivacyFilter.Model.ParityTest do
   @fixture "eval/privacy_filter/fixtures/tiny_model_parity.json"
 
   test "tiny one-block model forward matches Python OPF layer stages and logits" do
-    fixture = @fixture |> File.read!() |> Jason.decode!()
+    fixture = @fixture |> File.read!() |> JSON.decode!()
     config = atomize_keys(fixture["config"])
     params = tensors_from_json(fixture["params"])
     token_ids = Nx.tensor(fixture["token_ids"], type: {:s, 64})
@@ -168,7 +168,7 @@ defmodule Obscura.PrivacyFilter.Model.ParityTest do
   end
 
   test "tiny model window construction matches Python OPF" do
-    fixture = @fixture |> File.read!() |> Jason.decode!()
+    fixture = @fixture |> File.read!() |> JSON.decode!()
     [token_ids] = fixture["token_ids"]
 
     example = %TokenizedExample{
@@ -197,7 +197,7 @@ defmodule Obscura.PrivacyFilter.Model.ParityTest do
   end
 
   test "tiny postprocessing matches Python OPF labels, spans, and entity mapping" do
-    fixture = @fixture |> File.read!() |> Jason.decode!()
+    fixture = @fixture |> File.read!() |> JSON.decode!()
     postprocessing = fixture["postprocessing"]
     assert {:ok, label_info} = LabelInfo.build(postprocessing["class_names"])
 

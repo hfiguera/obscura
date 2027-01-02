@@ -10,14 +10,14 @@ defmodule Obscura.PrivacyFilter.CheckpointTest do
 
   test "fails before inference when safetensors files are missing" do
     path = tmp_dir!()
-    File.write!(Path.join(path, "config.json"), Jason.encode!(config()))
+    File.write!(Path.join(path, "config.json"), JSON.encode!(config()))
 
     assert {:error, {:missing_safetensors_files, ^path}} = Checkpoint.validate(path)
   end
 
   test "fails clearly when Python original files are passed as native layout" do
     path = tmp_dir!()
-    File.write!(Path.join(path, "config.json"), Jason.encode!(config()))
+    File.write!(Path.join(path, "config.json"), JSON.encode!(config()))
     File.write!(Path.join(path, "model.safetensors"), "")
     File.write!(Path.join(path, "dtypes.json"), "{}")
 

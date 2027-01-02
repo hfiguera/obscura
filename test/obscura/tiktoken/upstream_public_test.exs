@@ -111,7 +111,7 @@ defmodule Obscura.Tiktoken.UpstreamPublicTest do
     upstream_tests =
       @fixture_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> get_in(["metadata", "upstream_tests"])
 
     assert "test_encoding.test_simple" in upstream_tests["ported"]

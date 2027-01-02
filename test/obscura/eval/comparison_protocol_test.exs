@@ -20,7 +20,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     assert :ok =
              ComparisonProtocol.write_selection(:generated_large, selection_path)
 
-    selection = selection_path |> File.read!() |> Jason.decode!()
+    selection = selection_path |> File.read!() |> JSON.decode!()
     rows = prediction_rows(get_in(selection, ["dataset", "ordered_sample_ids"]))
     write_jsonl(predictions_path, rows)
     write_reference(reference_path, selection, predictions_path)
@@ -51,7 +51,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     reference_path = Path.join(root, "reference.json")
 
     :ok = ComparisonProtocol.write_selection(:generated_large, selection_path)
-    selection = selection_path |> File.read!() |> Jason.decode!()
+    selection = selection_path |> File.read!() |> JSON.decode!()
 
     rows =
       selection
@@ -79,10 +79,10 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     selection =
       selection_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> put_in(["entity_policy", "entities"], ["email"])
 
-    File.write!(selection_path, Jason.encode!(selection))
+    File.write!(selection_path, JSON.encode!(selection))
     File.write!(predictions_path, "")
     write_reference(reference_path, selection, predictions_path)
 
@@ -99,7 +99,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
     out_path = Path.join(root, "annotated.json")
 
     :ok = ComparisonProtocol.write_selection(:generated_large, selection_path)
-    selection = selection_path |> File.read!() |> Jason.decode!()
+    selection = selection_path |> File.read!() |> JSON.decode!()
 
     report = %{
       "profile" => "deterministic_plus",
@@ -114,7 +114,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
       "latency" => %{"mean_ms" => 1.0}
     }
 
-    File.write!(report_path, Jason.encode!(report))
+    File.write!(report_path, JSON.encode!(report))
     File.write!(Path.rootname(report_path) <> ".md", "# Source\n")
 
     assert {:ok, %{json: ^out_path}} =
@@ -124,7 +124,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
                out_path
              )
 
-    annotated = out_path |> File.read!() |> Jason.decode!()
+    annotated = out_path |> File.read!() |> JSON.decode!()
 
     assert annotated["runtime_backend"] == %{
              "actual_backend" => "beam",
@@ -139,7 +139,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
   end
 
   defp write_jsonl(path, rows) do
-    body = Enum.map_join(rows, &(Jason.encode!(&1) <> "\n"))
+    body = Enum.map_join(rows, &(JSON.encode!(&1) <> "\n"))
     File.write!(path, body)
   end
 
@@ -166,7 +166,7 @@ defmodule Obscura.Eval.ComparisonProtocolTest do
       }
     }
 
-    File.write!(path, Jason.encode!(reference))
+    File.write!(path, JSON.encode!(reference))
   end
 
   defp sha256(path) do

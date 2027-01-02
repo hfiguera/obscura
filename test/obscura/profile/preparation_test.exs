@@ -93,7 +93,7 @@ defmodule Obscura.Profile.PreparationTest do
     assert Enum.any?(events, &(&1[:model_index] == 1 and &1[:model_count] == 2))
     assert Enum.any?(events, &(&1[:model_index] == 2 and &1[:model_count] == 2))
 
-    encoded = Jason.encode!(events)
+    encoded = JSON.encode!(events)
     refute encoded =~ "auth_token"
     refute encoded =~ "raw_text"
     refute encoded =~ System.user_home!()
@@ -370,8 +370,8 @@ defmodule Obscura.Profile.PreparationTest do
                progress: fn event -> send(parent, {:progress, event}) end
              )
 
-    rendered = diagnostic |> Diagnostic.to_map() |> Jason.encode!()
-    events = collect_progress([]) |> Jason.encode!()
+    rendered = diagnostic |> Diagnostic.to_map() |> JSON.encode!()
+    events = collect_progress([]) |> JSON.encode!()
 
     refute rendered =~ "hf_private_value"
     refute rendered =~ "raw private"

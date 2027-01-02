@@ -43,7 +43,7 @@ defmodule Obscura.Eval.OperatorPrivacyTest do
           do: Map.take(failure, [:unit, :separator, :locality])
 
     assert MapSet.size(MapSet.new(formats)) == 72
-    encoded = Jason.encode!(report)
+    encoded = JSON.encode!(report)
 
     for value <- [
           "Oak Street",

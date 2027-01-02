@@ -32,7 +32,7 @@ defmodule Mix.Tasks.ObscuraExportPredictionsTest do
 
     assert_receive {:mix_shell, :info, [_message]}
     assert [line] = out |> File.read!() |> String.split("\n", trim: true)
-    assert {:ok, decoded} = Jason.decode(line)
+    assert {:ok, decoded} = JSON.decode(line)
     refute Map.has_key?(decoded, "text")
     assert is_list(decoded["predictions"])
   end

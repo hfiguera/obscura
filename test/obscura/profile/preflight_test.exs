@@ -190,6 +190,6 @@ defmodule Obscura.Profile.PreflightTest do
 
     assert report.status == :error
     assert report.profile == "missing"
-    assert Jason.encode!(report) =~ "unknown_profile"
+    assert JSON.encode!(report) =~ "unknown_profile"
   end
 end

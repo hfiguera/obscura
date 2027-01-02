@@ -49,7 +49,7 @@ defmodule Obscura.Eval.Operational.Soak.LoadRunnerTest do
     assert report.memory_analysis.metrics.os_rss.status == :measured
     assert Enum.all?(report.dataset_coverage, fn {_dataset, row} -> row.requests > 0 end)
 
-    encoded = Jason.encode!(report)
+    encoded = JSON.encode!(report)
     refute encoded =~ "private-a"
     refute encoded =~ "private-b"
     refute encoded =~ "private-c"
@@ -115,7 +115,7 @@ defmodule Obscura.Eval.Operational.Soak.LoadRunnerTest do
     assert is_list(report.resource_series)
     assert Enum.all?(report.resource_series, &is_map(&1.system))
 
-    encoded = Jason.encode!(report)
+    encoded = JSON.encode!(report)
     refute encoded =~ "private-a"
     refute encoded =~ "private-b"
     refute encoded =~ "private-c"

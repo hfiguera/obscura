@@ -17,15 +17,12 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
 
     File.write!(
       manifest_path,
-      Jason.encode!(
-        %{
-          "schema_version" => 1,
-          "status" => "active",
-          "policy" => "test",
-          "reports" => []
-        },
-        pretty: true
-      )
+      JSON.encode!(%{
+        "schema_version" => 1,
+        "status" => "active",
+        "policy" => "test",
+        "reports" => []
+      })
     )
 
     on_exit(fn -> File.rm_rf!(root) end)
@@ -109,9 +106,9 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report_path = write_report(context, "deterministic_plus", "Obscura.Deterministic")
     repetition_path = write_report(context, "deterministic_plus", "Obscura.Deterministic", "r1")
 
-    report = repetition_path |> File.read!() |> Jason.decode!()
+    report = repetition_path |> File.read!() |> JSON.decode!()
     changed = put_in(report, ["metrics", "false_positives"], 1)
-    File.write!(repetition_path, Jason.encode!(changed, pretty: true))
+    File.write!(repetition_path, JSON.encode!(changed))
 
     assert {:error, {:invalid_repetition_report, ^repetition_path, :repetition_contract_mismatch}} =
              AuthoritativeManifest.promote(report_path,
@@ -135,8 +132,8 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
              )
 
     skipped_path = write_report(context, "deterministic_plus", "Obscura", "skipped")
-    body = skipped_path |> File.read!() |> Jason.decode!() |> Map.put("skip_reason", "missing")
-    File.write!(skipped_path, Jason.encode!(body, pretty: true))
+    body = skipped_path |> File.read!() |> JSON.decode!() |> Map.put("skip_reason", "missing")
+    File.write!(skipped_path, JSON.encode!(body))
 
     assert {:error, {:skipped_report_not_authoritative, "missing"}} =
              AuthoritativeManifest.promote(skipped_path,
@@ -155,11 +152,11 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
         "Obscura.Deterministic+Obscura.Recognizer.NER.Serving"
       )
 
-    report = report_path |> File.read!() |> Jason.decode!()
+    report = report_path |> File.read!() |> JSON.decode!()
 
     File.write!(
       report_path,
-      Jason.encode!(Map.put(report, "model", %{"model_id" => "test/model"}))
+      JSON.encode!(Map.put(report, "model", %{"model_id" => "test/model"}))
     )
 
     assert {:error, :missing_immutable_model_revisions} =
@@ -182,11 +179,11 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report =
       report_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.put("model", %{"model_id" => "test/model"})
       |> Map.put("runtime_backend", %{"requested_backend" => "emlx"})
 
-    File.write!(report_path, Jason.encode!(report))
+    File.write!(report_path, JSON.encode!(report))
 
     assert {:error, :missing_actual_backend_metadata} =
              AuthoritativeManifest.promote(report_path,
@@ -203,13 +200,13 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report =
       report_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.put("dependencies", %{
         "emlx" => "0.6.1",
         "mix_lock_sha256" => String.duplicate("a", 64)
       })
 
-    File.write!(report_path, Jason.encode!(report))
+    File.write!(report_path, JSON.encode!(report))
 
     assert {:ok, entry} =
              AuthoritativeManifest.promote(report_path,
@@ -228,7 +225,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report =
       report_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> put_in(["metrics", "redaction_coverage"], %{
         "documents" => 1,
         "over_redaction_rate" => 0.0
@@ -246,7 +243,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       )
       |> Map.put("internal_experiment_state", List.duplicate("not authoritative", 100))
 
-    File.write!(report_path, Jason.encode!(report, pretty: true))
+    File.write!(report_path, JSON.encode!(report))
     source_hash = sha256(report_path)
 
     assert {:ok, entry} =
@@ -258,7 +255,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
              )
 
     promoted_path = Path.join(context.reports_dir, "fast__generated_large__template_heldout.json")
-    promoted = promoted_path |> File.read!() |> Jason.decode!()
+    promoted = promoted_path |> File.read!() |> JSON.decode!()
 
     refute Map.has_key?(promoted, "internal_experiment_state")
     refute Map.has_key?(promoted["metrics"], "model_errors")
@@ -289,12 +286,12 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report =
       report_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.put("model", %{"model_id" => "test/openmed"})
       |> Map.put("source", %{"source_commit" => "abcdef0", "dirty_worktree" => false})
       |> put_in(["metrics", "output_fingerprint_sha256"], fingerprint)
 
-    File.write!(report_path, Jason.encode!(report, pretty: true))
+    File.write!(report_path, JSON.encode!(report))
 
     assert {:ok, entry} =
              AuthoritativeManifest.promote(report_path,
@@ -315,7 +312,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
 
     assert promoted_path
            |> File.read!()
-           |> Jason.decode!()
+           |> JSON.decode!()
            |> get_in(["metrics", "output_fingerprint_sha256"]) == fingerprint
   end
 
@@ -323,9 +320,9 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     canary = "authoritative-report-canary-93871"
     report_path = write_report(context, "deterministic_plus", "Obscura.Deterministic", "raw")
 
-    report = report_path |> File.read!() |> Jason.decode!() |> Map.put("value", canary)
+    report = report_path |> File.read!() |> JSON.decode!() |> Map.put("value", canary)
 
-    File.write!(report_path, Jason.encode!(report, pretty: true))
+    File.write!(report_path, JSON.encode!(report))
 
     result =
       AuthoritativeManifest.promote(report_path,
@@ -375,10 +372,10 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     repetition =
       repetition_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> put_in(["comparison_protocol", "sample_ids_sha256"], String.duplicate("b", 64))
 
-    File.write!(repetition_path, Jason.encode!(repetition))
+    File.write!(repetition_path, JSON.encode!(repetition))
 
     assert {:error,
             {:invalid_repetition_report, ^repetition_path, :external_repetition_contract_mismatch}} =
@@ -396,10 +393,10 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
     report =
       report_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.put("command", "/Users/example/.venv/bin/python benchmark.py")
 
-    File.write!(report_path, Jason.encode!(report))
+    File.write!(report_path, JSON.encode!(report))
 
     assert {:error, :report_command_contains_absolute_path} =
              AuthoritativeManifest.promote_external(report_path,
@@ -451,7 +448,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       "example" => %{"value" => "[omitted]"}
     }
 
-    File.write!(report_path, Jason.encode!(report, pretty: true))
+    File.write!(report_path, JSON.encode!(report))
     File.write!(markdown_path, "| F1 | 1.0000 |\n")
     report_path
   end
@@ -533,7 +530,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       "artifacts" => %{"predictions_sha256" => hash}
     }
 
-    File.write!(report_path, Jason.encode!(report, pretty: true))
+    File.write!(report_path, JSON.encode!(report))
     File.write!(markdown_path, "| F1 | 1.0000 |\n")
     report_path
   end

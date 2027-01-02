@@ -44,8 +44,8 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
     json = Path.join(dir, "coverage.json")
     markdown = Path.join(dir, "coverage.md")
     assert :ok = Report.write_pair(report, json, markdown)
-    decoded = File.read!(json) |> Jason.decode!()
-    assert decoded["metrics"]["redaction_coverage"] == Jason.decode!(Jason.encode!(expected))
+    decoded = File.read!(json) |> JSON.decode!()
+    assert decoded["metrics"]["redaction_coverage"] == JSON.decode!(JSON.encode!(expected))
     summary = File.read!(markdown)
     assert summary =~ "### Redaction Coverage"
     assert summary =~ "| Fully covered spans | #{expected.total.fully_covered} |"
@@ -386,7 +386,7 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
     previous_checkpoint = System.get_env("OBSCURA_PRIVACY_FILTER_CHECKPOINT")
     checkpoint = tmp_dir!("obscura-incomplete-privacy-filter")
 
-    File.write!(Path.join(checkpoint, "config.json"), Jason.encode!(privacy_filter_config()))
+    File.write!(Path.join(checkpoint, "config.json"), JSON.encode!(privacy_filter_config()))
 
     safetensors_path = Path.join(checkpoint, "model.safetensors")
     Safetensors.write!(safetensors_path, %{"x" => Nx.tensor([[1.0, 2.0]])})

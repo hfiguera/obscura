@@ -60,8 +60,8 @@ defmodule Obscura.Eval.Operational.SchemaTest do
         %{
           "openmed_optimization" =>
             OpenMedPolicy.default_metadata()
-            |> Jason.encode!()
-            |> Jason.decode!()
+            |> JSON.encode!()
+            |> JSON.decode!()
         }
       )
 

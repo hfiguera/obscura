@@ -14,7 +14,7 @@ defmodule Obscura.Recognizer.GLiNER.NvidiaParityTest do
     {:ok, serving} =
       GLiNEROrtex.build(model: :nvidia_gliner_pii_v1, model_dir: model_dir)
 
-    reference = @reference_path |> File.read!() |> Jason.decode!()
+    reference = @reference_path |> File.read!() |> JSON.decode!()
     %{serving: serving, reference: reference}
   end
 

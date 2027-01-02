@@ -13,7 +13,7 @@ defmodule Obscura.Spacy.ServingTest do
     binary = Path.join(dir, "worker")
 
     ready =
-      Jason.encode!(%{
+      JSON.encode!(%{
         ready: true,
         protocol_version: 1,
         python_runtime: false,
@@ -25,7 +25,7 @@ defmodule Obscura.Spacy.ServingTest do
     predictions =
       Map.get(context, :predictions, [%{label: "PERSON", byte_start: 0, byte_end: 5, score: 0.85}])
 
-    result = Jason.encode!(%{predictions: predictions})
+    result = JSON.encode!(%{predictions: predictions})
 
     action =
       case response do

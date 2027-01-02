@@ -32,7 +32,7 @@ defmodule Obscura.Eval.RedactionCoverageTest do
     assert metrics.redaction_coverage.total.fully_covered == 1
     assert metrics.redaction_coverage.replaced_bytes == 8
     assert metrics.redaction_coverage.over_redaction_rate == 6 / 8
-    refute Jason.encode!(metrics.redaction_coverage) =~ "abcdef"
+    refute JSON.encode!(metrics.redaction_coverage) =~ "abcdef"
   end
 
   test "reports pool bytes across documents and templates, including unsupported spans" do
@@ -152,8 +152,8 @@ defmodule Obscura.Eval.RedactionCoverageTest do
     assert report.documents_with_uncovered_pii == 1
     assert report.per_entity.unknown.exposed == 1
     assert report.replaced_bytes_outside_annotations == byte_size(email)
-    refute Jason.encode!(report) =~ "canary"
-    refute Jason.encode!(report) =~ "[EMAIL]"
+    refute JSON.encode!(report) =~ "canary"
+    refute JSON.encode!(report) =~ "[EMAIL]"
   end
 
   test "fails the run on redaction errors and rejects operators that may retain source bytes" do
@@ -181,7 +181,7 @@ defmodule Obscura.Eval.RedactionCoverageTest do
     assert metrics.total_predicted_spans == 3
     assert metrics.strict_precision == 1 / 3
     assert metrics.compatibility_precision == 1.0
-    refute Jason.encode!(metrics) =~ "Anna"
+    refute JSON.encode!(metrics) =~ "Anna"
   end
 
   test "precision leaves empty denominators undefined and fails on invalid inputs" do

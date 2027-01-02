@@ -168,7 +168,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
   test "build rejects Python original checkpoint artifacts without explicit layout opt-in" do
     checkpoint = tmp_dir!()
-    File.write!(Path.join(checkpoint, "config.json"), Jason.encode!(config()))
+    File.write!(Path.join(checkpoint, "config.json"), JSON.encode!(config()))
     File.write!(Path.join(checkpoint, "model.safetensors"), "")
     File.write!(Path.join(checkpoint, "dtypes.json"), "{}")
 
@@ -771,7 +771,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
       |> Map.merge(Map.new(overrides))
       |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
 
-    File.write!(path, Jason.encode!(%{operating_points: %{default: %{biases: biases}}}))
+    File.write!(path, JSON.encode!(%{operating_points: %{default: %{biases: biases}}}))
   end
 
   defp tmp_dir! do

@@ -10,7 +10,7 @@ defmodule Obscura.Tiktoken.OffsetPythonParityTest do
     fixtures =
       @fixture_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.fetch!("cases")
       |> Enum.filter(&(&1["offset_focus"] and not Map.has_key?(&1, "expected_error")))
 
@@ -29,7 +29,7 @@ defmodule Obscura.Tiktoken.OffsetPythonParityTest do
     fixtures =
       @fixture_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
       |> Map.fetch!("cases")
       |> Enum.filter(fn fixture ->
         fixture["encoding"] == "o200k_base" and fixture["privacy_filter_focus"] and

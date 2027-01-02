@@ -44,7 +44,7 @@ defmodule Mix.Tasks.Obscura.Profile.PrepareTest do
     Mix.Task.reenable("obscura.profile.prepare")
 
     output = capture_io(fn -> Prepare.run(["--profile", "fast", "--json"]) end)
-    records = output |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
+    records = output |> String.split("\n", trim: true) |> Enum.map(&JSON.decode!/1)
 
     assert hd(records)["type"] == "setup"
     assert List.last(records)["type"] == "result"
@@ -82,7 +82,7 @@ defmodule Mix.Tasks.Obscura.Profile.PrepareTest do
         end
       end)
 
-    records = output |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
+    records = output |> String.split("\n", trim: true) |> Enum.map(&JSON.decode!/1)
     notice = Enum.find(records, &(&1["event"] == "asset_license_notice"))
 
     assert notice["asset"] == "tner_roberta_large_ontonotes5"

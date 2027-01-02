@@ -18,7 +18,7 @@ defmodule Mix.Tasks.ObscuraDetectTest do
     Mix.Task.rerun("obscura.detect", [path, "--format", "json"])
 
     assert_receive {:mix_shell, :info, [json]}
-    assert {:ok, decoded} = Jason.decode(json)
+    assert {:ok, decoded} = JSON.decode(json)
     assert decoded["status"] == "ok"
     assert decoded["profile"] == "fast"
     assert [%{"entity" => "email"} = result] = decoded["results"]

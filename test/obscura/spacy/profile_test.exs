@@ -38,7 +38,7 @@ defmodule Obscura.Spacy.ProfileTest do
       )
 
     assert diagnostic.code in [:missing_model_asset, :unsupported_backend]
-    refute Jason.encode!(report) =~ "PRIVATE"
+    refute JSON.encode!(report) =~ "PRIVATE"
     refute report.effective_configuration.network_may_be_used
   end
 

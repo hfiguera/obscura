@@ -21,7 +21,7 @@ defmodule Obscura.Eval.RealModelProfileTest do
     assert {:ok, report} =
              "eval/reports/phase_4_5_dslim_bert_base_ner_smoke.json"
              |> File.read!()
-             |> Jason.decode()
+             |> JSON.decode()
 
     assert report["dataset"]["status"] == "skipped"
     assert report["model"]["model_alias"] == "dslim_bert_base_ner"

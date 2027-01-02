@@ -40,7 +40,7 @@ defmodule Obscura.Eval.PrivacyHoldoutTest do
     failures = PrivacyHoldout.run(:context, records)
     assert Enum.any?(failures, &(:independent in &1.failures))
     assert Enum.any?(failures, &(:address in &1.failures))
-    json = Jason.encode!(failures)
+    json = JSON.encode!(failures)
 
     for row <- records do
       refute String.contains?(json, [row.address, row.secret, "<<", "[REDACTED]"])

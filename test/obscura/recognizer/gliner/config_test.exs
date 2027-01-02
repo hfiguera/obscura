@@ -109,7 +109,7 @@ defmodule Obscura.Recognizer.GLiNER.ConfigTest do
 
   defp temp_config!(map) do
     path = Path.join(System.tmp_dir!(), "obscura-gliner-config-#{System.unique_integer()}.json")
-    File.write!(path, Jason.encode!(map))
+    File.write!(path, JSON.encode!(map))
     path
   end
 end

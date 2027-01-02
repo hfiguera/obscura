@@ -328,7 +328,7 @@ defmodule Obscura.PrivacyFilter.Checkpoint.SetupTest do
 
       case Path.basename(output) do
         "config.json" ->
-          File.write!(output, Jason.encode!(config()))
+          File.write!(output, JSON.encode!(config()))
 
         "model.safetensors" ->
           Safetensors.write!(output, %{"x" => Nx.tensor([[1.0, 2.0]])})
