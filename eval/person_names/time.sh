@@ -2,7 +2,7 @@
 # From the candidate tree, pass the baseline checkout and a private output directory.
 set -euo pipefail
 umask 077
-export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND="${OBSCURA_REAL_MODEL_BACKEND:-emlx}"
 before=$(cd "$1" && pwd)
 after=$PWD
 mkdir -p "$2"

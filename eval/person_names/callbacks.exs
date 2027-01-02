@@ -18,7 +18,7 @@ defmodule PersonCallbackCheck do
 
   def run do
     for profile <- Obscura.Profile.names() do
-      {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+      {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
 
       try do
         passed = Enum.count(@cases, &check(runtime, &1))

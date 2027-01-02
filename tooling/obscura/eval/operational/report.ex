@@ -81,7 +81,7 @@ defmodule Obscura.Eval.Operational.Report do
     - Platform: `#{report.environment.platform}`
     - Requested backend: `#{report.environment.requested_backend}`
     - Requested device: `#{report.environment.requested_device}`
-    - Fallback policy: `#{report.environment.emily_fallback}`
+    - Fallback policy: `#{report.environment.fallback_policy}`
     - Backend proven: `#{report.environment.backend_proven}`
     - Fallback occurred: `#{report.environment.fallback_occurred}`
     - Linux/EXLA: `#{get_in(report.environment, [:linux_exla, :status])}`

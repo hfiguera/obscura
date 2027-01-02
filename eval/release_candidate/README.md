@@ -211,7 +211,7 @@ datasets, spaCy executable, model directory and GPU model caches available
 to both. Run with no other benchmarks competing for resources.
 
 ```sh
-bash eval/release_candidate/compare.sh /path/to/tag /path/to/main "$work/sample.json" "$work/results"
+OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise bash eval/release_candidate/compare.sh /path/to/tag /path/to/main "$work/sample.json" "$work/results"
 ```
 
 The script loads main's evaluation helpers into the tag VM for the two

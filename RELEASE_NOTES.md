@@ -1,5 +1,32 @@
 # Unreleased
 
+## Apple GPU migration
+
+This breaking change affects applications and benchmark runners selecting
+Emily. The core package still has no required ML dependency. Fast, Efficient,
+EXLA and the Ortex CPU GLiNER profile keep their existing backends.
+
+1. Replace `{:emily, "~> 1.4"}` with `{:emlx, "~> 0.6.0"}` in the host
+   application, resolve dependencies and rebuild. The default Apple Silicon
+   archive needs macOS 26.2+. The older-system compatibility build is untested.
+2. Select `real_model_backend: :emlx` for Balanced and Accurate, or
+   `backend: :emlx` for Privacy Filter. Native GLiNER now defaults to EMLX.
+   Replace `--backend emily` with `--backend emlx`. Set the corresponding
+   `OBSCURA_REAL_MODEL_BACKEND`, `OBSCURA_PRIVACY_FILTER_BACKEND` or
+   `OBSCURA_GLINER_NATIVE_BACKEND` to `emlx`. For repository tooling,
+   replace `OBSCURA_MLX_MODEL=1` with `OBSCURA_EMLX_MODEL=1`.
+3. Remove `emily_device`, `emily_fallback`, `OBSCURA_EMILY_DEVICE` and
+   `OBSCURA_EMILY_FALLBACK`. Obscura's EMLX path requires a GPU and fails
+   on setup errors. For CPU use, select an appropriate EXLA target or
+   BinaryBackend for correctness checks. There is no implicit substitution.
+4. Review thresholds and memory on representative inputs. Confidence scores
+   can shift, and one OpenMed redaction changed in our sample. NER and
+   Privacy Filter change global Nx defaults. Keep one backend per VM.
+   See [EMLX setup and queue tuning](docs/optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon).
+5. Operational reports use schema version 2 and identify Apple runs as `apple_emlx`, use
+   `fallback_policy` and report `emlx_active` and `emlx_cache` allocator
+   metrics. Keep historical reports under their original backend labels.
+
 ## Optional Plug dependency
 
 Obscura now requires only Telemetry for its core API. Applications using

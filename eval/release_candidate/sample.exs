@@ -13,13 +13,15 @@ defmodule ReleaseSample do
 
   defp measure(profile, rows) do
     IO.puts("Measuring #{profile}")
-    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
 
     try do
       if profile in [:balanced, :accurate] do
         for {_role, model} <- runtime.resources do
-          %{actual_backend: :emily, actual_device: :gpu, fallback_occurred: false} =
+          %{actual_backend: backend, actual_device: :gpu, fallback_occurred: false} =
             model.backend_metadata
+
+          true = Atom.to_string(backend) == System.get_env("OBSCURA_REAL_MODEL_BACKEND", "emlx")
         end
       end
 

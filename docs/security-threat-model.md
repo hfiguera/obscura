@@ -150,7 +150,7 @@ accelerator, or backend-managed memory. Model adapters sanitize execution
 failures to stable reason tags and exception classes; they do not return
 exception messages, stack arguments, raw outputs, or model input.
 
-Obscura does not control memory retention inside Nx, Bumblebee, Emily, EXLA,
+Obscura does not control memory retention inside Nx, Bumblebee, EMLX, EXLA,
 Ortex, Tokenizers, Safetensors, or operating-system drivers. Models and assets
 must be pinned, hash-verified, license-reviewed, and prepared explicitly.
 

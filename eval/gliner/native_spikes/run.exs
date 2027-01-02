@@ -14,7 +14,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     oracle_dir = System.get_env("OBSCURA_GLINER_NATIVE_SPIKE_DIR", @default_oracle_dir)
     json_path = System.get_env("OBSCURA_GLINER_NATIVE_SPIKE_REPORT", @default_json)
     markdown_path = Path.rootname(json_path) <> ".md"
-    configure_emily!()
+    configure_emlx!()
 
     tensors = NativeSpikes.load!(oracle_dir)
     head_input = transfer(NativeSpikes.head_inputs(tensors))
@@ -51,13 +51,10 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
       "generated_at" => DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601(),
       "oracle" => oracle_summary(manifest),
       "execution" => %{
-        "backend" => "Emily.Backend",
-        "compiler" => "Emily.Compiler",
+        "backend" => "EMLX.Backend",
+        "compiler" => "EMLX",
         "device" => "gpu",
-        "backend_fallback" => "raise",
-        "compiler_fallback" => "raise",
         "native" => true,
-        "fuse" => false,
         "warm_iterations" => @iterations,
         "tolerance_max_abs" => @tolerance
       },
@@ -72,14 +69,12 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     IO.puts(markdown_path)
   end
 
-  defp configure_emily! do
-    unless Code.ensure_loaded?(Emily.Backend) and Code.ensure_loaded?(Emily.Compiler) do
-      raise "Emily is unavailable; run with OBSCURA_REAL_MODEL_BACKEND=emily"
+  defp configure_emlx! do
+    unless Code.ensure_loaded?(EMLX.Backend) and Code.ensure_loaded?(EMLX) do
+      raise "EMLX is unavailable; run with OBSCURA_REAL_MODEL_BACKEND=emlx"
     end
 
-    Application.put_env(:emily, :fallback, :raise)
-    Application.put_env(:emily, :native_fallback, :raise)
-    {:ok, _applications} = Application.ensure_all_started(:emily)
+    {:ok, _applications} = Application.ensure_all_started(:emlx)
   end
 
   defp oracle_summary(manifest) do
@@ -99,11 +94,8 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
   defp execute(name, function, input, params, expected, names) do
     compiled =
       Nx.Defn.jit(function,
-        compiler: Emily.Compiler,
-        device: :gpu,
-        native: true,
-        native_fallback: :raise,
-        fuse: false
+        compiler: EMLX,
+        device: :gpu
       )
 
     {compile_us, first} =
@@ -113,7 +105,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
         result
       end)
 
-    assert_emily_backend!(first)
+    assert_emlx_backend!(first)
     comparisons = NativeSpikes.compare(first, expected, names)
     assert_parity!(name, comparisons)
 
@@ -139,7 +131,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
   end
 
   defp transfer(container) do
-    Nx.backend_transfer(container, {Emily.Backend, device: :gpu})
+    Nx.backend_transfer(container, {EMLX.Backend, device: :gpu})
   end
 
   defp synchronize(result) do
@@ -151,11 +143,9 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     :ok
   end
 
-  defp assert_emily_backend!(result) do
-    backend = result |> elem(0) |> Map.fetch!(:data) |> Map.fetch!(:__struct__)
-
-    unless backend == Emily.Backend do
-      raise "expected Emily.Backend output, got #{inspect(backend)}"
+  defp assert_emlx_backend!(result) do
+    for tensor <- Tuple.to_list(result) do
+      %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = tensor
     end
   end
 
@@ -199,7 +189,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     %{
       "full_native_port_feasible" => true,
       "reason" =>
-        "Both custom GLiNER head math and one representative mDeBERTa block match the pinned Python oracle on strict Emily GPU execution.",
+        "Both custom GLiNER head math and one representative mDeBERTa block match the pinned Python oracle on strict EMLX GPU execution.",
       "not_proven" => [
         "remaining eleven mDeBERTa blocks",
         "tokenizer and prompt construction in native Elixir",
@@ -225,14 +215,12 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     - Model: `#{report["oracle"]["model"]["id"]}`
     - Revision: `#{report["oracle"]["model"]["revision"]}`
     - Oracle SHA-256: `#{report["oracle"]["sha256"]}`
-    - Backend: `Emily.Backend`
+    - Backend: `EMLX.Backend`
     - Device requested: `:gpu`
     - Native compiler: enabled
-    - Backend fallback: `:raise`
-    - Compiler fallback: `:raise`
     - Maximum absolute error gate: `#{@tolerance}`
 
-    Because both fallback paths raise, a successful run cannot silently execute unsupported operations through BinaryBackend or the evaluator. Outputs are Emily-backed tensors produced by a compiler explicitly configured for `:gpu`.
+    The probe checks EMLX GPU placement on the output tensors.
 
     ## Results
 
@@ -243,7 +231,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
 
     ## Interpretation
 
-    The two hard architecture boundaries are feasible in native Nx/Emily:
+    The two hard architecture boundaries are feasible in native Nx/EMLX:
 
     1. PyTorch-compatible bidirectional LSTM gate ordering, markerV0 span construction, prompt projection, and span-label logits match Python.
     2. DeBERTa relative attention, including content-to-position and position-to-content terms, plus the feed-forward block match Python.
@@ -256,7 +244,7 @@ defmodule Obscura.Eval.GLiNER.NativeSpikeRunner do
     .gliner-urchade-venv/bin/python eval/gliner/native_spikes/generate_oracles.py \\
       --output-dir .cache/gliner-native-spikes
 
-    OBSCURA_REAL_MODEL_BACKEND=emily \\
+    OBSCURA_REAL_MODEL_BACKEND=emlx \\
       mix run eval/gliner/native_spikes/run.exs
     ```
     """

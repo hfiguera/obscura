@@ -15,31 +15,27 @@ locations on CPU, consider [Efficient](efficient.md).
 Add Nx, Bumblebee and one backend to your application's dependencies.
 Match them to the **Obscura version you installed**.
 
-| Obscura | Nx | Bumblebee | Emily (Apple Silicon) | EXLA |
+| Obscura | Nx | Bumblebee | Apple Silicon backend | EXLA |
 | --- | --- | --- | --- | --- |
-| 0.2.0 | 0.13.1 | 0.7.1 | 0.7.2 | 0.12.0 |
-| 0.3.0 through 0.5.4 | 1.1.x | 0.8.x | 1.4.x | 1.1.x |
+| 0.2.0 | 0.13.1 | 0.7.1 | Emily 0.7.2 | 0.12.0 |
+| 0.3.0 through 0.5.4 | 1.1.x | 0.8.x | Emily 1.4.x | 1.1.x |
+| Unreleased | 1.1.x | 0.8.x | EMLX 0.6.x | 1.1.x |
 
-For example, on Apple Silicon with Obscura 0.5.4, add these entries
-alongside the [base dependency](../README.md#installation).
+For the unreleased Apple Silicon setup, add these entries
+alongside the base dependency.
 
 ```elixir
 [
   {:nx, "~> 1.1.0"},
   {:bumblebee, "~> 0.8.0"},
-  {:emily, "~> 1.4.0"}
+  {:emlx, "~> 0.6.0"}
 ]
 ```
 
-Run `mix deps.get` and restart IEx. On other platforms, replace Emily with
-the matching EXLA dependency and use `real_model_backend: :exla` below.
-Omit `emily_fallback` with EXLA. Check the actual device before relying on
-GPU performance.
-
-To try [experimental EMLX](optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon)
-on Apple Silicon, replace the Emily dependency with `{:emlx, "~> 0.6.0"}`,
-select `real_model_backend: :emlx` and omit `emily_fallback`. Use one backend
-per VM because preparation changes global Nx defaults.
+Run `mix deps.get` and restart IEx. Read the [experimental EMLX setup](optional-dependencies-and-assets.md#experimental-emlx-on-apple-silicon)
+for macOS requirements and memory settings. Use one backend per VM because
+preparation changes global Nx defaults. On other platforms use the matching
+EXLA dependency and `real_model_backend: :exla`. Verify device placement.
 
 ## Prepare once
 
@@ -50,8 +46,7 @@ Once the cache is populated, replace `allow_download: true` with
 ```elixir
 {:ok, runtime} =
   Obscura.Profile.prepare(:balanced,
-    real_model_backend: :emily,
-    emily_fallback: :raise,
+    real_model_backend: :emlx,
     allow_download: true,
     compile: [batch_size: 1, sequence_length: 128]
   )
@@ -66,7 +61,7 @@ Keep passing the returned runtime to `analyze/2` or `redact/2`. Passing
 a model name alone won't start a model or download assets.
 
 For an interactive cache setup with progress, run
-`mix obscura.profile.prepare --profile balanced --backend emily --allow-download`.
+`mix obscura.profile.prepare --profile balanced --backend emlx --allow-download`.
 A separate Mix process can populate the cache, but your application still
 needs its own runtime. See [troubleshooting](runtime-diagnostics.md) for
 missing files, unsupported devices and timeouts.
@@ -80,7 +75,7 @@ supervision tree. A single preparer lets callers share the loaded model.
 {Obscura.Profile.Preparer,
  name: MyApp.ObscuraRuntime,
  profile: :balanced,
- prepare_options: [offline: true, real_model_backend: :emily, emily_fallback: :raise]}
+ prepare_options: [offline: true, real_model_backend: :emlx]}
 ```
 
 Check readiness at startup before accepting requests.

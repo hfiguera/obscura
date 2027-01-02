@@ -474,7 +474,7 @@ require the optional `plug` dependency.
 - native Privacy Filter uses optional Nx, Safetensors, an explicit backend,
   and a local checkpoint;
 - GLiNER/Ortex uses optional Ortex and Tokenizers and remains experimental;
-- Emily and EXLA are development/runtime choices and are never selected as
+- EMLX and EXLA are development/runtime choices and are never selected as
   proof of GPU execution without backend metadata.
 
 No model weights ship in the Hex package. Ordinary analysis and redaction never

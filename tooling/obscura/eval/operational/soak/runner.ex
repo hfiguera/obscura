@@ -111,7 +111,7 @@ defmodule Obscura.Eval.Operational.Soak.Runner do
       asset_evidence: asset_evidence(profile, datasets),
       source: Metadata.git(),
       limitations: [
-        :emily_allocator_statistics_are_not_physical_gpu_residency,
+        :emlx_allocator_statistics_are_not_physical_gpu_residency,
         :sampling_is_periodic_not_kernel_high_water,
         :linux_exla_not_measured_on_apple_runner,
         :classification_is_bounded_to_this_duration_and_workload

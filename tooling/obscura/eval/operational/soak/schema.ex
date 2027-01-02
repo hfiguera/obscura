@@ -3,7 +3,7 @@ defmodule Obscura.Eval.Operational.Soak.Schema do
   Promotion validation for privacy-safe long-duration soak evidence.
   """
 
-  @schema_version 1
+  @schema_version 2
   @dataset_ids ~w(generated_large_template_heldout synth_dataset_v2_all nemotron_pii_test_subset_all)
   @classifications ~w(stable_plateau allocator_caching inconclusive probable_leak)
   @sensitive_keys ~w(text value raw raw_text source_text prompt content token checkpoint path)
@@ -142,9 +142,9 @@ defmodule Obscura.Eval.Operational.Soak.Schema do
        do: :ok
 
   defp validate_backend(_profile, %{
-         "requested_backend" => "emily",
+         "requested_backend" => "emlx",
          "requested_device" => "gpu",
-         "emily_fallback" => "raise",
+         "fallback_policy" => "raise",
          "backend_proven" => true,
          "fallback_occurred" => false
        }),
@@ -195,8 +195,8 @@ defmodule Obscura.Eval.Operational.Soak.Schema do
            "metrics" => %{
              "beam_total" => beam,
              "os_rss" => rss,
-             "emily_active" => emily_active,
-             "emily_cache" => emily_cache,
+             "emlx_active" => emlx_active,
+             "emlx_cache" => emlx_cache,
              "in_flight" => in_flight,
              "mailbox_length" => mailbox
            }
@@ -212,7 +212,7 @@ defmodule Obscura.Eval.Operational.Soak.Schema do
     metrics =
       if profile == "fast",
         do: [beam, rss, in_flight, mailbox],
-        else: [beam, rss, emily_active, emily_cache, in_flight, mailbox]
+        else: [beam, rss, emlx_active, emlx_cache, in_flight, mailbox]
 
     if complete_memory_header?(count, classification, reasons) and
          complete_post_soak?([before_idle, after_idle, after_gc, after_cache_clear]) and
@@ -260,7 +260,7 @@ defmodule Obscura.Eval.Operational.Soak.Schema do
   defp complete_metric?(_metric), do: false
 
   defp complete_correlations?(correlations) when is_map(correlations) do
-    Enum.all?(~w(beam_total os_rss emily_active emily_cache), fn key ->
+    Enum.all?(~w(beam_total os_rss emlx_active emlx_cache), fn key ->
       case correlations[key] do
         %{"status" => status} when status in ~w(measured unavailable) -> true
         _other -> false

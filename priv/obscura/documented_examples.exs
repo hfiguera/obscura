@@ -88,10 +88,6 @@
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
        "Inference requires optional Nx/Bumblebee dependencies and local model assets."}
     ],
-    "Emily on macOS Apple Silicon" => [
-      {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",
-       "Requires Apple Silicon, Emily, local model assets, and GPU backend proof."}
-    ],
     "Experimental EMLX on Apple Silicon" => [
       {:test, "test/obscura/profile/preflight_test.exs"},
       {:opt_in, "test/obscura/recognizer/ner/real_model_test.exs",

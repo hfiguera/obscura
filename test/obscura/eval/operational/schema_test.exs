@@ -24,9 +24,9 @@ defmodule Obscura.Eval.Operational.SchemaTest do
       valid_report()
       |> Map.put("profile", "balanced")
       |> put_model_assets()
-      |> put_in(["environment", "requested_backend"], "emily")
+      |> put_in(["environment", "requested_backend"], "emlx")
       |> put_in(["environment", "requested_device"], "gpu")
-      |> put_in(["environment", "emily_fallback"], "raise")
+      |> put_in(["environment", "fallback_policy"], "raise")
       |> put_in(["environment", "backend_proven"], true)
       |> put_in(["environment", "fallback_occurred"], true)
 
@@ -50,9 +50,9 @@ defmodule Obscura.Eval.Operational.SchemaTest do
       valid_report()
       |> Map.put("profile", "openmed_pii")
       |> put_model_assets()
-      |> put_in(["environment", "requested_backend"], "emily")
+      |> put_in(["environment", "requested_backend"], "emlx")
       |> put_in(["environment", "requested_device"], "gpu")
-      |> put_in(["environment", "emily_fallback"], "raise")
+      |> put_in(["environment", "fallback_policy"], "raise")
       |> put_in(["environment", "backend_proven"], true)
       |> put_in(["environment", "fallback_occurred"], false)
       |> put_in(
@@ -99,7 +99,7 @@ defmodule Obscura.Eval.Operational.SchemaTest do
       end)
 
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "status" => "complete",
       "profile" => "fast",
       "dataset" => %{

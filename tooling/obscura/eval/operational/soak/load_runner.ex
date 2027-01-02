@@ -391,7 +391,7 @@ defmodule Obscura.Eval.Operational.Soak.LoadRunner do
     :erlang.garbage_collect(host)
     Process.sleep(gc_settle_ms)
     after_gc = ResourceSampler.capture(gpu: gpu?, host: host)
-    cache_clear = maybe_clear_emily_cache(gpu?)
+    cache_clear = maybe_clear_emlx_cache(gpu?)
     Process.sleep(gc_settle_ms)
     after_cache_clear = ResourceSampler.capture(gpu: gpu?, host: host)
 
@@ -406,14 +406,13 @@ defmodule Obscura.Eval.Operational.Soak.LoadRunner do
     }
   end
 
-  defp maybe_clear_emily_cache(false), do: %{status: :not_applicable}
+  defp maybe_clear_emlx_cache(false), do: %{status: :not_applicable}
 
-  defp maybe_clear_emily_cache(true) do
-    module = Module.concat([Emily, Memory])
+  defp maybe_clear_emlx_cache(true) do
+    module = Module.concat(["EMLX"])
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :clear_cache, 0) do
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      apply(module, :clear_cache, [])
+    if Code.ensure_loaded?(module) do
+      module.clear_cache()
       %{status: :executed}
     else
       %{status: :unavailable}

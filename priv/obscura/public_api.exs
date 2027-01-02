@@ -247,7 +247,7 @@
     Obscura.PrivacyFilter.Serving => "Native Privacy Filter serving remains experimental.",
     Obscura.Recognizer.GLiNER => "GLiNER adapter and label policy remain experimental.",
     Obscura.Recognizer.GLiNER.Native =>
-      "Optional native Nx/Emily GLiNER adapter and shape policy may change.",
+      "Optional native Nx/EMLX GLiNER adapter and shape policy may change.",
     Obscura.Recognizer.GLiNER.Ortex => "Optional Ortex adapter and tensor contract may change.",
     Obscura.Recognizer.NER => "Low-level NER adapter remains experimental.",
     Obscura.Recognizer.NER.FakeServing => "Testing adapter; not a production accuracy path.",

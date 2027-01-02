@@ -98,7 +98,7 @@ All 11,008 callback checks and six real spaCy tests passed.
 
 Use the same models and dataset cache in both checkouts. Follow the
 [profile benchmark setup](../person_names/README.md) for local spaCy and
-Emily GPU assets. Set `base` to the baseline checkout and `pdf` to a local
+EMLX GPU assets. Set `base` to the baseline checkout and `pdf` to a local
 copy of the linked registry. Run from the candidate checkout. Keep the
 registry and derived example file private to the run.
 
@@ -111,7 +111,7 @@ python3 eval/iban/registry.py "$out/registry.txt" --examples "$out/examples.txt"
 cmp priv/obscura/iban_formats.csv "$out/layouts.csv"
 
 export MIX_ENV=test ERL_FLAGS="+S 6:6"
-export OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
 unset GRETEL_HELDOUT
 script=$PWD/eval/iban/run.exs
 (cd "$base" && mix run "$script" "$out/examples.txt")

@@ -1,7 +1,7 @@
 defmodule Obscura.Eval.RuntimeMetadata do
   @moduledoc false
 
-  @dependency_apps ~w(obscura jason req nx axon bumblebee exla emily emlx ortex ex_phone_number safetensors)a
+  @dependency_apps ~w(obscura jason req nx axon bumblebee exla emlx ortex ex_phone_number safetensors)a
 
   @spec dependency_versions() :: map()
   def dependency_versions do

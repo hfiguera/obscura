@@ -331,7 +331,7 @@ defmodule Obscura.Profile.PreparationTest do
                cache_probe: probe(@missing_cache),
                dependency_checker: fn _dependency -> true end,
                ner_serving_builder: fn _opts ->
-                 {:error, {:backend_configuration_failed, :emily, :device_unavailable}}
+                 {:error, {:backend_configuration_failed, :emlx, :device_unavailable}}
                end
              )
   end

@@ -80,7 +80,7 @@ defmodule FrozenBenchmark do
   defp measure(profile, datasets, measure_dataset) do
     IO.puts("Preparing #{profile} offline")
 
-    case Profile.prepare(profile, offline: true, emily_fallback: :raise) do
+    case Profile.prepare(profile, offline: true) do
       {:ok, runtime} ->
         try do
           %{

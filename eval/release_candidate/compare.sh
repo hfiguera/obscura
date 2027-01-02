@@ -6,7 +6,7 @@ if [[ $# -ne 4 ]]; then
   echo "Expected tag checkout, main checkout, sample file and output directory" >&2
   exit 2
 fi
-export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test ERL_FLAGS="+S 6:6" OBSCURA_REAL_MODEL_BACKEND="${OBSCURA_REAL_MODEL_BACKEND:-emlx}"
 root=$PWD
 runner=$root/eval/release_candidate
 tag=$(cd "$1" && pwd)

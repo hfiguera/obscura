@@ -107,28 +107,6 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
     assert opts[:compile] == [batch_size: 1, sequence_length: 128]
   end
 
-  test "configures explicit Emily backend without mandatory dependency side effects" do
-    assert {:ok, serving} =
-             Serving.build(
-               model: :dslim_bert_base_ner,
-               real_model_backend: :emily,
-               emily_device: :gpu,
-               emily_fallback: :raise,
-               dependency_checker: fn _module -> true end,
-               application_env_putter: fn :emily, :fallback, :raise -> :ok end,
-               application_starter: fn :emily -> {:ok, [:emily]} end,
-               nx_backend_setter: fn {Emily.Backend, device: :gpu} -> :ok end,
-               nx_defn_options_setter: fn compiler: Emily.Compiler -> :ok end,
-               bumblebee_module: FakeBumblebee,
-               bumblebee_text_module: FakeBumblebeeText,
-               telemetry: false
-             )
-
-    assert serving.backend == :emily
-    assert {:fake_serving, opts} = serving.serving
-    assert opts[:defn_options] == [compiler: Emily.Compiler]
-  end
-
   test "experimental EMLX pins both Nx and the shared compiled function to GPU" do
     assert {:ok, model} =
              Serving.build(
@@ -149,9 +127,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
              requested_backend: :emlx,
              actual_backend: :emlx,
              actual_device: :gpu,
-             fallback_occurred: false,
-             emily_device: nil,
-             emily_fallback: nil
+             fallback_occurred: false
            } = model.backend_metadata
 
     assert_received {:compiled, {:sequence_length, 128}, [compiler: EMLX, device: :gpu]}
@@ -165,20 +141,20 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
              Serving.build(real_model_backend: :emlx, dependency_checker: &(&1 != EMLX))
   end
 
-  test "fixed-shape Emily compilation belongs to the serving and is shared across callers" do
-    serving = inline_serving(Emily.Compiler)
-    assert_received {:compiled, {:sequence_length, 128}, [compiler: Emily.Compiler]}
+  test "fixed-shape EMLX compilation belongs to the serving and is shared across callers" do
+    serving = inline_serving(EMLX)
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: EMLX, device: :gpu]}
 
     tasks = for i <- 1..4, do: Task.async(fn -> Nx.Serving.run(serving, i) end)
     assert Enum.map(Task.await_many(tasks), &Nx.to_flat_list/1) == [[1], [2], [3], [4]]
     refute_received {:compiled, _, _}
 
-    inline_serving(Emily.Compiler)
-    assert_received {:compiled, {:sequence_length, 128}, [compiler: Emily.Compiler]}
+    inline_serving(EMLX)
+    assert_received {:compiled, {:sequence_length, 128}, [compiler: EMLX, device: :gpu]}
   end
 
-  test "changing compiler options bypasses the prepared Emily function" do
-    serving = inline_serving(Emily.Compiler)
+  test "changing compiler options bypasses the prepared EMLX function" do
+    serving = inline_serving(EMLX)
     assert_received {:compiled, _, _}
     changed = Nx.Serving.defn_options(serving, compiler: Nx.Defn.Evaluator)
     assert Nx.to_flat_list(Nx.Serving.run(changed, 7)) == [7]
@@ -186,7 +162,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
   end
 
   test "an unexpected sequence length uses the original initializer" do
-    serving = inline_serving(Emily.Compiler)
+    serving = inline_serving(EMLX)
     assert_received {:compiled, {:sequence_length, 128}, _}
 
     changed =
@@ -196,7 +172,7 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
       end)
 
     assert Nx.to_flat_list(Nx.Serving.run(changed, 9)) == [9]
-    assert_received {:compiled, {:sequence_length, 32}, [compiler: Emily.Compiler]}
+    assert_received {:compiled, {:sequence_length, 32}, [compiler: EMLX, device: :gpu]}
   end
 
   test "other compilers keep their normal inline initialization" do
@@ -213,36 +189,30 @@ defmodule Obscura.Recognizer.NER.ServingBuildTest do
         dependency_checker: fn _ -> true end,
         bumblebee_module: FakeBumblebee,
         bumblebee_text_module: InlineText,
-        defn_options: [compiler: compiler],
+        defn_options:
+          if(compiler == EMLX, do: [compiler: EMLX, device: :gpu], else: [compiler: compiler]),
         telemetry: false
       )
 
     model.serving
   end
 
-  test "explicit Emily backend fails safely when Emily is unavailable" do
-    assert {:error, {:missing_optional_dependency, :emily}} =
-             Serving.build(
-               model: :dslim_bert_base_ner,
-               real_model_backend: :emily,
-               dependency_checker: fn
-                 Emily -> false
-                 _module -> true
-               end,
-               telemetry: false
-             )
+  test "retired backend selections fail before loading models" do
+    for value <- [:emily, "emily"] do
+      assert {:error, {:unsupported_real_model_backend, [:default, :binary, :exla, :emlx]}} =
+               Serving.build(real_model_backend: value)
+    end
   end
 
   test "backend metadata distinguishes requested and proven runtime backend" do
     metadata =
       Obscura.Recognizer.NER.Backend.metadata(
-        real_model_backend: :emily,
-        emily_fallback: :raise,
-        backend_inspector: fn -> {Emily.Backend, device: :gpu} end
+        real_model_backend: :emlx,
+        backend_inspector: fn -> {EMLX.Backend, device: :gpu} end
       )
 
-    assert metadata.requested_backend == :emily
-    assert metadata.actual_backend == :emily
+    assert metadata.requested_backend == :emlx
+    assert metadata.actual_backend == :emlx
     assert metadata.actual_device == :gpu
     assert metadata.backend_proven == true
     assert metadata.fallback_occurred == false

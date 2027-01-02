@@ -13,16 +13,14 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
   @tolerance 5.0e-5
 
   setup_all do
-    Application.put_env(:emily, :fallback, :raise)
-    Application.put_env(:emily, :native_fallback, :raise)
-    {:ok, _applications} = Application.ensure_all_started(:emily)
+    {:ok, _applications} = Application.ensure_all_started(:emlx)
 
     directory = System.get_env("OBSCURA_GLINER_NATIVE_SPIKE_DIR", ".cache/gliner-native-spikes")
     tensors = NativeSpikes.load!(directory)
     {:ok, tensors: tensors}
   end
 
-  test "BiLSTM and markerV0 span head match the pinned Python oracle on Emily GPU", %{
+  test "BiLSTM and markerV0 span head match the pinned Python oracle on EMLX GPU", %{
     tensors: tensors
   } do
     actual =
@@ -32,7 +30,7 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
         NativeSpikes.head_params(tensors)
       )
 
-    assert_emily!(actual)
+    assert_emlx!(actual)
 
     assert_parity!(
       actual,
@@ -41,7 +39,7 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
     )
   end
 
-  test "mDeBERTa encoder block zero matches the pinned Python oracle on Emily GPU", %{
+  test "mDeBERTa encoder block zero matches the pinned Python oracle on EMLX GPU", %{
     tensors: tensors
   } do
     actual =
@@ -51,7 +49,7 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
         NativeSpikes.block_params(tensors)
       )
 
-    assert_emily!(actual)
+    assert_emlx!(actual)
 
     assert_parity!(
       actual,
@@ -63,21 +61,19 @@ defmodule Obscura.Recognizer.GLiNER.NativeSpikesTest do
   defp run_gpu(function, input, params) do
     compiled =
       Nx.Defn.jit(function,
-        compiler: Emily.Compiler,
-        device: :gpu,
-        native: true,
-        native_fallback: :raise,
-        fuse: false
+        compiler: EMLX,
+        device: :gpu
       )
 
     compiled.(transfer(input), transfer(params))
   end
 
-  defp transfer(container), do: Nx.backend_transfer(container, {Emily.Backend, device: :gpu})
+  defp transfer(container), do: Nx.backend_transfer(container, {EMLX.Backend, device: :gpu})
 
-  defp assert_emily!(result) do
-    backend = result |> elem(0) |> Map.fetch!(:data) |> Map.fetch!(:__struct__)
-    assert backend == Module.concat(["Emily", "Backend"])
+  defp assert_emlx!(result) do
+    for tensor <- Tuple.to_list(result) do
+      %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = tensor
+    end
   end
 
   defp assert_parity!(actual, expected, names) do

@@ -26,8 +26,6 @@ defmodule Obscura.PrivacyFilter.Serving do
   alias Obscura.Recognizer.NER.Backend
   alias Obscura.Serving.StageTiming
 
-  @supported_emily_fallback_modes [:silent, :warn, :raise]
-  @supported_emily_devices [:gpu, :cpu]
   @supported_logprob_conversions [:reference, :raw_logits]
 
   @enforce_keys [:config, :label_info]
@@ -344,9 +342,6 @@ defmodule Obscura.PrivacyFilter.Serving do
           {:error, reason} -> {:error, {:backend_configuration_failed, :exla, reason}}
         end
 
-      {:ok, :emily} ->
-        configure_emily_backend(opts)
-
       {:ok, :emlx} ->
         configure_emlx_backend(opts)
 
@@ -363,73 +358,29 @@ defmodule Obscura.PrivacyFilter.Serving do
   end
 
   defp configure_emlx_backend(opts) do
-    # Only the native checkpoint is supported. Check before changing global Nx defaults.
-    with {:ok, :native} <- normalize_layout(opts),
+    with {:ok, _layout} <- normalize_layout(opts),
          {:ok, _configured} <- Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
       {:ok, backend_config(:emlx, opts)}
-    else
-      {:ok, :python_original} ->
-        {:error, {:unsupported_privacy_filter_backend, [:default, :binary, :exla, :emily]}}
-
-      {:error, reason} ->
-        {:error, reason}
     end
   end
 
-  defp configure_emily_backend(opts) do
-    emily = Module.concat(["Emily"])
-    backend = Module.concat(["Emily", "Backend"])
-    compiler = Module.concat(["Emily", "Compiler"])
-    nx_defn = Module.concat(["Nx", "Defn"])
-
-    with :ok <- ensure_dependency(emily, :emily, opts),
-         :ok <- ensure_dependency(backend, :emily, opts),
-         :ok <- ensure_dependency(compiler, :emily, opts),
-         :ok <- ensure_dependency(nx_defn, :nx, opts),
-         {:ok, fallback} <- emily_fallback(opts),
-         {:ok, device} <- emily_device(opts),
-         :ok <- put_emily_fallback(fallback, opts),
-         {:ok, _started} <- start_application(:emily, opts),
-         :ok <- set_nx_backend({backend, device: device}, opts),
-         :ok <- set_nx_defn_options([compiler: compiler], opts) do
-      {:ok,
-       backend_config(:emily, opts,
-         actual_device: device,
-         emily_device: device,
-         emily_fallback: fallback,
-         exla_enabled: false,
-         parity_warning: :python_original_bf16_qkv_backend_limited,
-         parity_warning_reason:
-           "Emily GPU BF16 QKV dot/matmul does not currently match Python OPF exactly; use BinaryBackend for Python-original numeric parity validation."
-       )}
-    else
-      {:error, {:missing_optional_dependency, _dep} = reason} -> {:error, reason}
-      {:error, {:unsupported_emily_fallback, _supported} = reason} -> {:error, reason}
-      {:error, {:unsupported_emily_device, _supported} = reason} -> {:error, reason}
-      {:error, reason} -> {:error, {:backend_configuration_failed, :emily, reason}}
-    end
-  end
-
-  defp backend_config(backend, opts, metadata_overrides \\ []) do
+  defp backend_config(backend, opts) do
     %{
       backend: backend,
-      metadata:
-        %{
-          requested_backend: backend,
-          actual_backend: backend,
-          actual_device: configured_device(backend, opts),
-          backend_source: backend_source(opts),
-          backend_proven: backend != :default,
-          exla_enabled: backend == :exla,
-          fallback_occurred: false
-        }
-        |> Map.merge(Map.new(metadata_overrides))
+      metadata: %{
+        requested_backend: backend,
+        actual_backend: backend,
+        actual_device: configured_device(backend, opts),
+        backend_source: backend_source(opts),
+        backend_proven: backend != :default,
+        exla_enabled: backend == :exla,
+        fallback_occurred: false
+      }
     }
   end
 
   defp configured_device(:binary, _opts), do: :cpu
   defp configured_device(:emlx, _opts), do: :gpu
-  defp configured_device(:emily, opts), do: Keyword.get(opts, :emily_device, :gpu)
   defp configured_device(:exla, opts), do: Keyword.get(opts, :exla_device, :unknown)
   defp configured_device(:default, _opts), do: :unknown
 
@@ -449,12 +400,6 @@ defmodule Obscura.PrivacyFilter.Serving do
     |> then(& &1.(app))
   end
 
-  defp put_emily_fallback(fallback, opts) do
-    putter = Keyword.get(opts, :application_env_putter, &Application.put_env/3)
-    putter.(:emily, :fallback, fallback)
-    :ok
-  end
-
   defp set_nx_backend(backend, opts) do
     case Keyword.get(opts, :nx_backend_setter) do
       nil -> Nx.global_default_backend(backend)
@@ -465,59 +410,6 @@ defmodule Obscura.PrivacyFilter.Serving do
   rescue
     error -> {:error, {:backend_configuration_failed, error.__struct__}}
   end
-
-  defp set_nx_defn_options(defn_options, opts) do
-    case Keyword.get(opts, :nx_defn_options_setter) do
-      nil -> Nx.Defn.global_default_options(defn_options)
-      setter -> setter.(defn_options)
-    end
-
-    :ok
-  rescue
-    error -> {:error, {:defn_configuration_failed, error.__struct__}}
-  end
-
-  defp emily_fallback(opts) do
-    opts
-    |> Keyword.get(:emily_fallback, System.get_env("OBSCURA_EMILY_FALLBACK", "raise"))
-    |> normalize_emily_fallback()
-  end
-
-  defp normalize_emily_fallback(value)
-       when is_atom(value) and value in @supported_emily_fallback_modes,
-       do: {:ok, value}
-
-  defp normalize_emily_fallback(value) when is_binary(value) do
-    case String.downcase(value) do
-      "silent" -> {:ok, :silent}
-      "warn" -> {:ok, :warn}
-      "raise" -> {:ok, :raise}
-      _other -> {:error, {:unsupported_emily_fallback, @supported_emily_fallback_modes}}
-    end
-  end
-
-  defp normalize_emily_fallback(_value),
-    do: {:error, {:unsupported_emily_fallback, @supported_emily_fallback_modes}}
-
-  defp emily_device(opts) do
-    opts
-    |> Keyword.get(:emily_device, System.get_env("OBSCURA_EMILY_DEVICE", "gpu"))
-    |> normalize_emily_device()
-  end
-
-  defp normalize_emily_device(value) when is_atom(value) and value in @supported_emily_devices,
-    do: {:ok, value}
-
-  defp normalize_emily_device(value) when is_binary(value) do
-    case String.downcase(value) do
-      "gpu" -> {:ok, :gpu}
-      "cpu" -> {:ok, :cpu}
-      _other -> {:error, {:unsupported_emily_device, @supported_emily_devices}}
-    end
-  end
-
-  defp normalize_emily_device(_value),
-    do: {:error, {:unsupported_emily_device, @supported_emily_devices}}
 
   defp backend_source(opts) do
     cond do

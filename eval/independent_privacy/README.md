@@ -78,7 +78,7 @@ source coordinates for each document.
 
 ```sh
 set -e
-export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emlx
 runner="$PWD/eval/independent_privacy/run.exs"
 dir=$(mktemp -d)
 source_url=https://huggingface.co/datasets/urchade/synthetic-pii-ner-mistral-v1

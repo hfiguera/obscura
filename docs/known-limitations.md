@@ -36,7 +36,7 @@ surface.
   for release decisions. Large headroom and strict admission control remain
   required.
 - The generic ten-minute `:fast` classifier remains inconclusive because it
-  expects Emily allocator observations which do not apply to this BEAM-only
+  expects MLX allocator observations which do not apply to this BEAM-only
   profile. Separate 30-minute binary-retention controls at concurrency `1` and
   `4` reached bounded plateaus and returned below their initial binary-memory
   samples after idle and GC. This is finite workload evidence, not proof of
@@ -69,7 +69,7 @@ surface.
 - Jean-Baptiste uses a tokenizer fallback from `FacebookAI/roberta-large`; both
   model and tokenizer terms must be reviewed.
 - OpenMed Privacy Filter license metadata is not a clear production grant.
-- Emily is validated on Apple Silicon for development/benchmarking, not as a
+- EMLX is validated on Apple Silicon for development/benchmarking, not as a
   universal deployment backend.
 - EXLA presence does not prove GPU execution.
 - Linux/EXLA operational load evidence has not been executed. Current capacity

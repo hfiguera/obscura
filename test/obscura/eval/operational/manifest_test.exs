@@ -19,7 +19,7 @@ defmodule Obscura.Eval.Operational.ManifestTest do
                reports_dir: reports_dir
              )
 
-    assert entry["id"] == "fast-generated_large_template_heldout-apple_emily"
+    assert entry["id"] == "fast-generated_large_template_heldout-apple_emlx"
     assert :ok = Manifest.verify(manifest_path)
 
     File.write!(Path.join(reports_dir, entry["id"] <> ".md"), "tampered")
@@ -59,7 +59,7 @@ defmodule Obscura.Eval.Operational.ManifestTest do
       end)
 
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "status" => "complete",
       "profile" => "fast",
       "generated_at" => "2026-01-01T00:00:00Z",
@@ -101,7 +101,7 @@ defmodule Obscura.Eval.Operational.ManifestTest do
         "asset_hashes" => %{}
       },
       "environment" => %{
-        "platform" => "apple_emily",
+        "platform" => "apple_emlx",
         "requested_backend" => "beam_cpu"
       },
       "source" => %{

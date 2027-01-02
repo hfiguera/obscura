@@ -23,12 +23,12 @@ defmodule Obscura.Eval.Operational.Soak.SchemaTest do
       |> put_in(["workload", "requested_duration_ms"], 1_800_000)
       |> put_in(["workload", "elapsed_ms"], 1_800_001)
       |> Map.put("environment", %{
-        "requested_backend" => "emily",
+        "requested_backend" => "emlx",
         "requested_device" => "gpu",
-        "emily_fallback" => "raise",
+        "fallback_policy" => "raise",
         "backend_proven" => true,
         "fallback_occurred" => false,
-        "platform" => "apple_emily"
+        "platform" => "apple_emlx"
       })
 
     assert :ok = Schema.validate(openmed)
@@ -36,7 +36,7 @@ defmodule Obscura.Eval.Operational.Soak.SchemaTest do
     assert {:error, :incomplete_soak_memory_analysis} =
              openmed
              |> put_in(
-               ["memory_analysis", "metrics", "emily_active"],
+               ["memory_analysis", "metrics", "emlx_active"],
                %{"status" => "unavailable"}
              )
              |> Schema.validate()

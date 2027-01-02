@@ -72,7 +72,7 @@ defmodule Obscura.Eval.Operational.Soak.Report do
 
     Classification reasons: `#{Enum.join(report.memory_classification.reasons, ", ")}`
 
-    Emily values are direct allocator statistics, not inferred physical GPU
+    EMLX values are direct allocator statistics, not inferred physical GPU
     residency.
 
     ## Request Correlation

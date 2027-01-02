@@ -35,17 +35,15 @@ policies.
 
 ## Canonical Environments
 
-Apple model profiles use Emily/Metal:
+Apple model profiles use EMLX/Metal:
 
 ```sh
-export OBSCURA_REAL_MODEL_BACKEND=emily
-export OBSCURA_PRIVACY_FILTER_BACKEND=emily
-export OBSCURA_EMILY_DEVICE=gpu
-export OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
+export OBSCURA_PRIVACY_FILTER_BACKEND=emlx
 export OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2
 ```
 
-The report must prove the actual Emily backend and GPU device. Any fallback,
+The report must prove the actual EMLX backend and GPU device. Any fallback,
 unknown backend, or fallback policy other than `raise` prevents promotion.
 `:fast` runs on BEAM CPU and is not presented as directly latency-comparable
 with GPU profiles.
@@ -119,7 +117,7 @@ the mean of repetition percentiles and retains every repetition in JSON.
 | Process RSS | OS `ps` sampling | BEAM process resident set |
 | Run queue | `:erlang.statistics(:run_queue)` | runnable work |
 | Scheduler utilization | scheduler wall-time counters | cumulative VM utilization |
-| Emily memory | `Emily.Memory.stats/0` | active, peak, and cached MLX allocator bytes |
+| EMLX memory | `EMLX.memory_info/0` | active, peak, and cached MLX allocator bytes |
 | EXLA GPU memory | unavailable | not inferred without a direct allocator API |
 
 Sampling is periodic, so RSS peak means the highest observed sample, not an OS
@@ -181,10 +179,8 @@ Normal per-request reconstruction is a promotion failure.
 Run the full Apple matrix:
 
 ```sh
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_PRIVACY_FILTER_BACKEND=emily \
-OBSCURA_EMILY_DEVICE=gpu \
-OBSCURA_EMILY_FALLBACK=raise \
+OBSCURA_REAL_MODEL_BACKEND=emlx \
+OBSCURA_PRIVACY_FILTER_BACKEND=emlx \
 OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2 \
 mix obscura.operational.benchmark
 ```
@@ -228,7 +224,7 @@ Promotion rejects:
 - failed/timed-out canonical requests;
 - inconsistent output fingerprints;
 - incomplete dataset or asset fingerprints;
-- Emily fallback, unknown actual backend, or unproven device;
+- EMLX fallback, unknown actual backend, or unproven device;
 - missing timeout, overload, crash-recovery, or privacy probes;
 - per-request runtime reconstruction;
 - sensitive keys or absolute machine paths;
@@ -238,7 +234,7 @@ Promotion rejects:
 
 Throughput and latency are directly comparable only when hardware fingerprint,
 OS, OTP/Elixir, dependency lock, backend, device, compile settings, dataset,
-sample order, repetition count, and duration match. Apple/Emily, Linux/EXLA,
+sample order, repetition count, and duration match. Apple/EMLX, Linux/EXLA,
 and BEAM CPU rows describe distinct execution environments.
 
 Operational viability requires more than a low mean. A profile must have
@@ -246,7 +242,7 @@ bounded p99, stable sustained behavior, acceptable peak memory, zero canonical
 failures, proven runtime reuse, and recovery behavior compatible with the host
 application's availability target.
 
-The current Apple/Emily results, capacity recommendations, resource peaks, and
+The historical Apple/Emily results, capacity recommendations, resource peaks, and
 remaining work are in `docs/operational-benchmark-report.md`.
 
 ## Long-Duration Soaks

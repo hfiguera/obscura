@@ -21,8 +21,7 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
     {:ok, serving} = Native.build(model_dir: model_dir)
     assert Nx.default_backend() == original_backend
     assert Nx.Defn.default_options() == original_compiler
-    expected = System.get_env("OBSCURA_GLINER_NATIVE_BACKEND", "emily")
-    assert Atom.to_string(serving.metadata.backend) == expected
+    assert serving.metadata.backend == :emlx
     assert serving.metadata.device == :gpu
     oracle = Safetensors.read!(Path.join(oracle_dir, "full_oracle.safetensors"))
     reference = @parity_reference |> File.read!() |> Jason.decode!()
@@ -34,12 +33,8 @@ defmodule Obscura.Recognizer.GLiNER.NativeRealModelTest do
     {:ok, trace, prepared} =
       Native.trace(context.serving, "Rachel works at Google in Paris.")
 
-    if context.serving.metadata.backend == :emlx do
-      assert context.serving.compiler == EMLX
-      assert %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = trace["logits"]
-    else
-      assert context.serving.compiler == Emily.Compiler
-    end
+    assert context.serving.compiler == EMLX
+    assert %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = trace["logits"]
 
     assert_input_parity(prepared.tensors, context.oracle)
     assert_close!(trace["embedding"], context.oracle["expected.embedding"], "embedding")

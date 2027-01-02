@@ -92,7 +92,7 @@ in 24,576 cases. All 11,008 callback checks and six real spaCy tests passed.
 
 ## Reproduction
 
-Use local spaCy and Emily GPU assets and the same [locked datasets](../authoritative/selections)
+Use local spaCy and EMLX GPU assets and the same [locked datasets](../authoritative/selections)
 in both checkouts. Set `base` to the baseline checkout and run from the branch.
 Use a private directory for intermediate files containing labels and offsets.
 
@@ -101,7 +101,7 @@ set -eu
 umask 077
 out=$(mktemp -d)
 export MIX_ENV=test ERL_FLAGS="+S 6:6"
-export OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
 unset GRETEL_HELDOUT
 script=$PWD/eval/credit_card/cases.exs
 (cd "$base" && mix run "$script")

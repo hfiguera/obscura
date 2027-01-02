@@ -233,7 +233,7 @@ defmodule Obscura.Eval.Operational.Benchmark do
       limitations: [
         :nx_lazy_compile_not_independently_timed,
         :inline_nx_queue_time_unavailable,
-        :gpu_memory_available_only_for_emily,
+        :gpu_memory_available_only_for_emlx,
         :linux_exla_not_measured_on_apple_runner
       ]
     }
@@ -257,7 +257,7 @@ defmodule Obscura.Eval.Operational.Benchmark do
         rss: :os_ps_sampling,
         gpu:
           if(repetitions |> List.first() |> get_in([:resources, :gpu, :status]) == :measured,
-            do: :emily_memory,
+            do: :emlx_memory,
             else: :unavailable
           )
       }

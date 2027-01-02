@@ -14,8 +14,8 @@ defmodule Obscura.Internal.AdapterOptions do
           negative_context_reject_labels negative_context_words_by_label offset_unit
           per_entity_thresholds per_label_thresholds strict_phrase_validation stride unknown_labels
           validate_structured_model_entities weak_context_words_by_label)a
-  @backend ~w(backend real_model_backend emily_fallback emily_device device
-              dependency_checker application_env_putter application_starter nx_backend_setter
+  @backend ~w(backend real_model_backend device
+              dependency_checker application_starter nx_backend_setter
               nx_defn_options_setter stage_observer)a
   @ner_build @backend ++ ~w(model id required? model_id tokenizer tokenizer_id aggregation
                label_map offset_unit policy backend_inspector compile defn_options
@@ -30,7 +30,7 @@ defmodule Obscura.Internal.AdapterOptions do
                             ortex_module coreml_options)a
   @native @gliner_build ++
             ~w(backend weights_path shape_buckets verify_weights_hash backend_transfer
-               application_starter application_env_putter defn_jit)a
+               application_starter defn_jit)a
   @filter ~w(score min_span_logprob label_map)a
   @filter_build @backend ++
                   ~w(checkpoint config decoder discard_overlapping_spans dtypes

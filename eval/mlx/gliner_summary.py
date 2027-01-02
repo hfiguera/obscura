@@ -1,4 +1,4 @@
-"""Check six Urchade runs and compare output fingerprints without source text."""
+"""Check four Urchade runs and compare output fingerprints without source text."""
 
 import json
 import sys
@@ -8,7 +8,7 @@ from summary import ACTIONS, accuracy, check, load
 
 
 PROFILE = "hybrid_gliner_urchade"
-BACKENDS = ("ortex", "emily", "emlx")
+BACKENDS = ("ortex", "emlx")
 
 
 def fingerprints(folder, row):
@@ -48,11 +48,10 @@ def compare(folder):
         pairs[backend] = first
         results["accuracy"][backend] = accuracy(rows[0])
 
-    for a, b in [("emily", "emlx"), ("ortex", "emlx"), ("ortex", "emily")]:
-        results["changed_documents"][f"{a}_vs_{b}"] = {
-            key: sum(x != y for x, y in zip(pairs[a][key], pairs[b][key]))
-            for key in ("spans", "redactions")
-        }
+    results["changed_documents"]["ortex_vs_emlx"] = {
+        key: sum(x != y for x, y in zip(pairs["ortex"][key], pairs["emlx"][key]))
+        for key in ("spans", "redactions")
+    }
 
     return results
 

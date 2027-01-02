@@ -19,7 +19,7 @@ defmodule Obscura.Eval.PrivacyFilter.BackendLatencyComparison do
         "iterations" => iterations,
         "warmup_iterations" => warmup_iterations,
         "backends" =>
-          for backend <- [:exla, :emily], into: %{} do
+          for backend <- [:exla, :emlx], into: %{} do
             {Atom.to_string(backend),
              run_backend(backend, checkpoint, text, warmup_iterations, iterations)}
           end
@@ -104,8 +104,7 @@ defmodule Obscura.Eval.PrivacyFilter.BackendLatencyComparison do
       n_ctx: 128,
       decoder: :viterbi,
       trim_span_whitespace: true,
-      discard_overlapping_spans: true,
-      emily_fallback: :raise
+      discard_overlapping_spans: true
     )
   end
 
@@ -161,26 +160,26 @@ defmodule Obscura.Eval.PrivacyFilter.BackendLatencyComparison do
 
   defp put_comparison(report) do
     exla = report["backends"]["exla"]
-    emily = report["backends"]["emily"]
+    emlx = report["backends"]["emlx"]
 
     comparison =
-      if exla["status"] == "completed" and emily["status"] == "completed" do
+      if exla["status"] == "completed" and emlx["status"] == "completed" do
         exla_latency = exla["latency"]
-        emily_latency = emily["latency"]
+        emlx_latency = emlx["latency"]
 
         %{
           "status" => "completed",
-          "outputs_identical" => exla["outputs"] == emily["outputs"],
-          "mean_latency_delta_ms" => emily_latency["mean_ms"] - exla_latency["mean_ms"],
-          "p95_latency_delta_ms" => emily_latency["p95_ms"] - exla_latency["p95_ms"],
-          "max_latency_delta_ms" => emily_latency["max_ms"] - exla_latency["max_ms"],
-          "emily_faster_mean" => emily_latency["mean_ms"] < exla_latency["mean_ms"],
-          "emily_faster_p95" => emily_latency["p95_ms"] < exla_latency["p95_ms"]
+          "outputs_identical" => exla["outputs"] == emlx["outputs"],
+          "mean_latency_delta_ms" => emlx_latency["mean_ms"] - exla_latency["mean_ms"],
+          "p95_latency_delta_ms" => emlx_latency["p95_ms"] - exla_latency["p95_ms"],
+          "max_latency_delta_ms" => emlx_latency["max_ms"] - exla_latency["max_ms"],
+          "emlx_faster_mean" => emlx_latency["mean_ms"] < exla_latency["mean_ms"],
+          "emlx_faster_p95" => emlx_latency["p95_ms"] < exla_latency["p95_ms"]
         }
       else
         %{
           "status" => "incomplete",
-          "reason" => "both EXLA and Emily must complete to compare latency"
+          "reason" => "both EXLA and EMLX must complete to compare latency"
         }
       end
 
@@ -250,9 +249,9 @@ defmodule Obscura.Eval.PrivacyFilter.BackendLatencyComparison do
     - Iterations: #{report["iterations"]}
     - Comparison status: #{comparison["status"]}
     - Outputs identical: #{comparison["outputs_identical"]}
-    - Emily mean latency delta ms: #{fmt(comparison["mean_latency_delta_ms"])}
-    - Emily p95 latency delta ms: #{fmt(comparison["p95_latency_delta_ms"])}
-    - Emily max latency delta ms: #{fmt(comparison["max_latency_delta_ms"])}
+    - EMLX mean latency delta ms: #{fmt(comparison["mean_latency_delta_ms"])}
+    - EMLX p95 latency delta ms: #{fmt(comparison["p95_latency_delta_ms"])}
+    - EMLX max latency delta ms: #{fmt(comparison["max_latency_delta_ms"])}
 
     | Backend | Status | Mean ms | P95 ms | Max ms | First failing stage |
     | --- | --- | ---: | ---: | ---: | --- |

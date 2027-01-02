@@ -153,9 +153,9 @@ python3 eval/datasets/nemotron_pii_to_obscura_json.py \
 ```
 
 The recorded run used Apple Silicon, CPU for `:fast` and `:efficient`, and
-Emily with fallback disabled for `:balanced` and `:accurate`.
+EMLX with GPU placement checks for `:balanced` and `:accurate`.
 
 ```sh
-MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise \
+MIX_ENV=test OBSCURA_REAL_MODEL_BACKEND=emlx \
   mix run eval/redaction_coverage/run.exs --output eval/reports/redaction-coverage.json
 ```

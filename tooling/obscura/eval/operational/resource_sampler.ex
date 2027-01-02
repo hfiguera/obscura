@@ -1,9 +1,9 @@
 defmodule Obscura.Eval.Operational.ResourceSampler do
   @moduledoc """
-  Periodically samples report-safe BEAM, OS, scheduler, and Emily allocator data.
+  Periodically samples report-safe BEAM, OS, scheduler, and EMLX allocator data.
 
   OS RSS is sampled from the current BEAM process with `ps`. GPU allocator
-  values are reported only when Emily exposes them directly.
+  values are reported only when EMLX exposes them directly.
   """
 
   use GenServer
@@ -34,7 +34,7 @@ defmodule Obscura.Eval.Operational.ResourceSampler do
       rss_bytes: rss_bytes(),
       run_queue: :erlang.statistics(:run_queue),
       scheduler_utilization: scheduler_utilization(),
-      gpu_memory: emily_memory(Keyword.get(opts, :gpu, false)),
+      gpu_memory: emlx_memory(Keyword.get(opts, :gpu, false)),
       host: host_snapshot(host),
       system: if(environmental?, do: SystemProbe.capture(), else: nil)
     }
@@ -55,7 +55,7 @@ defmodule Obscura.Eval.Operational.ResourceSampler do
       scheduler_previous: scheduler_totals()
     }
 
-    maybe_reset_emily_peak(state.gpu)
+    maybe_reset_emlx_peak(state.gpu)
     send(self(), :sample)
     {:ok, state}
   end
@@ -150,7 +150,7 @@ defmodule Obscura.Eval.Operational.ResourceSampler do
   end
 
   defp gpu_summary(_samples, false),
-    do: %{status: :unavailable, reason: :non_emily_backend}
+    do: %{status: :unavailable, reason: :non_emlx_backend}
 
   defp gpu_summary(samples, true) do
     measured =
@@ -160,12 +160,12 @@ defmodule Obscura.Eval.Operational.ResourceSampler do
 
     case measured do
       [] ->
-        %{status: :unavailable, reason: :emily_memory_api_unavailable}
+        %{status: :unavailable, reason: :emlx_memory_api_unavailable}
 
       rows ->
         %{
           status: :measured,
-          source: :emily_memory,
+          source: :emlx_memory,
           active_bytes: numeric_summary(rows, :active),
           peak_bytes: rows |> Enum.map(& &1.peak) |> Enum.max(),
           cache_bytes: numeric_summary(rows, :cache)
@@ -222,30 +222,28 @@ defmodule Obscura.Eval.Operational.ResourceSampler do
 
   defp scheduler_delta(_previous, _current), do: nil
 
-  defp emily_memory(true) do
-    module = Module.concat([Emily, Memory])
+  defp emlx_memory(true) do
+    module = Module.concat(["EMLX"])
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :stats, 0),
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      do: apply(module, :stats, []),
-      else: nil
+    if Code.ensure_loaded?(module) do
+      info = module.memory_info()
+      %{active: info.active_memory, peak: info.peak_memory, cache: info.cache_memory}
+    end
   rescue
     _error -> nil
   end
 
-  defp emily_memory(false), do: nil
+  defp emlx_memory(false), do: nil
 
-  defp maybe_reset_emily_peak(true) do
-    module = Module.concat([Emily, Memory])
+  defp maybe_reset_emlx_peak(true) do
+    module = Module.concat(["EMLX"])
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :reset_peak, 0),
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      do: apply(module, :reset_peak, [])
+    if Code.ensure_loaded?(module), do: module.reset_peak_memory()
   rescue
     _error -> :ok
   end
 
-  defp maybe_reset_emily_peak(false), do: :ok
+  defp maybe_reset_emlx_peak(false), do: :ok
 
   defp host_snapshot(nil), do: nil
 

@@ -42,7 +42,7 @@ controls =
     ]
 
 for profile <- Obscura.Profile.names() do
-  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+  {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
   opts = [profile: runtime, include_text: false, telemetry: false]
 
   try do

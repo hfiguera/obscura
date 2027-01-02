@@ -3,9 +3,8 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   Experimental native Nx GPU serving for the pinned Urchade GLiNER model.
 
   This adapter requires an explicit local Safetensors export and never downloads
-  model assets. The default is Emily. Select experimental EMLX with
-  `backend: :emlx` or `OBSCURA_GLINER_NATIVE_BACKEND=emlx`. Both paths use
-  the GPU and check the output backend. Neither changes global Nx defaults.
+  model assets. It uses EMLX on the GPU, checks output placement and leaves
+  global Nx defaults unchanged.
   """
 
   alias Obscura.Internal.AdapterOptions
@@ -100,7 +99,6 @@ defmodule Obscura.Recognizer.GLiNER.Native do
            backend: backend,
            device: runtime.device,
            native: true,
-           fuse: runtime.options[:fuse],
            backend_fallback: :raise,
            compiler_fallback: :raise,
            manifest_sha256: manifest.sha256,
@@ -173,11 +171,11 @@ defmodule Obscura.Recognizer.GLiNER.Native do
     tensor =
       if is_map(tensor) and not is_struct(tensor, Nx.Tensor), do: tensor["logits"], else: tensor
 
-    actual = tensor |> Map.fetch!(:data) |> Map.fetch!(:__struct__)
-
-    if actual == backend_module,
-      do: {:ok, result},
-      else: {:error, {:gliner_native_backend_mismatch, backend_module, actual}}
+    case tensor.data do
+      %{__struct__: ^backend_module, ref: {:gpu, _}} -> {:ok, result}
+      %{__struct__: ^backend_module} -> {:error, :gliner_native_gpu_required}
+      %{__struct__: actual} -> {:error, {:gliner_native_backend_mismatch, backend_module, actual}}
+    end
   end
 
   defp require_model(@model), do: :ok
@@ -223,10 +221,9 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   end
 
   defp select_backend(opts) do
-    case Keyword.get(opts, :backend, System.get_env("OBSCURA_GLINER_NATIVE_BACKEND", "emily")) do
-      value when value in [:emily, "emily"] -> {:ok, :emily}
+    case Keyword.get(opts, :backend, System.get_env("OBSCURA_GLINER_NATIVE_BACKEND", "emlx")) do
       value when value in [:emlx, "emlx"] -> {:ok, :emlx}
-      _ -> {:error, {:unsupported_gliner_native_backend, [:emily, :emlx]}}
+      _ -> {:error, {:unsupported_gliner_native_backend, [:emlx]}}
     end
   end
 
@@ -238,36 +235,10 @@ defmodule Obscura.Recognizer.GLiNER.Native do
          {:ok, _applications} <- start_application(:emlx, opts) do
       # EMLX can start without a GPU. Probe it before loading the model.
       0 = Nx.to_number(Nx.tensor(0, backend: backend))
-      {:ok, %{backend: backend, compiler: EMLX, device: :gpu, options: []}}
+      {:ok, %{backend: backend, compiler: EMLX, device: :gpu}}
     end
   rescue
     error -> {:error, {:backend_configuration_failed, :emlx, error.__struct__}}
-  end
-
-  defp configure_backend(:emily, opts) do
-    backend = Module.concat(["Emily", "Backend"])
-    compiler = Module.concat(["Emily", "Compiler"])
-
-    with :ok <- ensure_dependency(Module.concat(["Emily"]), :emily, opts),
-         :ok <- ensure_dependency(backend, :emily, opts),
-         :ok <- ensure_dependency(compiler, :emily, opts),
-         :ok <- put_emily_policy(opts),
-         {:ok, _applications} <- start_application(:emily, opts) do
-      {:ok,
-       %{
-         backend: {backend, device: :gpu},
-         compiler: compiler,
-         device: :gpu,
-         options: [native: true, native_fallback: :raise, fuse: false]
-       }}
-    end
-  end
-
-  defp put_emily_policy(opts) do
-    putter = Keyword.get(opts, :application_env_putter, &Application.put_env/3)
-    putter.(:emily, :fallback, :raise)
-    putter.(:emily, :native_fallback, :raise)
-    :ok
   end
 
   defp start_application(app, opts) do
@@ -279,7 +250,7 @@ defmodule Obscura.Recognizer.GLiNER.Native do
   defp compile(function, runtime, opts) do
     compiler = Keyword.get(opts, :defn_jit, &Nx.Defn.jit/2)
 
-    options = [compiler: runtime.compiler, device: runtime.device] ++ runtime.options
+    options = [compiler: runtime.compiler, device: runtime.device]
     {:ok, compiler.(function, options)}
   rescue
     error -> {:error, {:gliner_native_compile_failed, error.__struct__, Exception.message(error)}}

@@ -24,7 +24,7 @@ defmodule Obscura.Test.SoakReportFixture do
       end)
 
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "status" => "complete",
       "profile" => "fast",
       "generated_at" => "2026-01-01T00:00:00Z",
@@ -80,7 +80,7 @@ defmodule Obscura.Test.SoakReportFixture do
         "requested_backend" => "beam_cpu",
         "backend_proven" => true,
         "fallback_occurred" => false,
-        "platform" => "apple_emily"
+        "platform" => "apple_emlx"
       },
       "asset_evidence" =>
         Map.new(datasets, fn dataset ->
@@ -100,7 +100,7 @@ defmodule Obscura.Test.SoakReportFixture do
 
   defp metrics do
     Map.new(
-      ~w(beam_total os_rss emily_active emily_cache in_flight mailbox_length),
+      ~w(beam_total os_rss emlx_active emlx_cache in_flight mailbox_length),
       &{&1, measured_metric()}
     )
   end
@@ -118,7 +118,7 @@ defmodule Obscura.Test.SoakReportFixture do
   end
 
   defp correlations do
-    Map.new(~w(beam_total os_rss emily_active emily_cache), fn metric ->
+    Map.new(~w(beam_total os_rss emlx_active emlx_cache), fn metric ->
       {metric, %{"status" => "measured", "coefficient" => 0.1}}
     end)
   end

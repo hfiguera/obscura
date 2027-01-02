@@ -29,6 +29,13 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
                decoder: :viterbi
              )
 
+    if serving.backend == :emlx do
+      assert %{actual_backend: :emlx, actual_device: :gpu, fallback_occurred: false} =
+               serving.backend_metadata
+
+      assert %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}} = serving.params.embedding
+    end
+
     assert {:ok, tokenization} = Tokenization.from_config(serving.config, reference["text"])
     assert tokenization.token_ids == reference["token_ids"]
 
@@ -78,6 +85,7 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
     assert tuple_spans_to_lists(kept) == reference["kept_char_spans"]
     assert detected_spans_to_json(detected) == reference["detected_spans"]
 
+    # Decoding agrees with the reference despite known raw logit differences.
     refute diff.all_close?,
            "Real Python-original logits unexpectedly matched Python tolerance; update docs and report"
 
@@ -95,14 +103,7 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
   end
 
   defp backend! do
-    backend = ModelSuites.privacy_backend!(:privacy_filter_parity, System.get_env())
-
-    if backend == :emily do
-      Application.put_env(:emily, :fallback, :raise)
-      {:ok, _} = Application.ensure_all_started(:emily)
-    end
-
-    backend
+    ModelSuites.privacy_backend!(:privacy_filter_parity, System.get_env())
   end
 
   defp example_windows(tokenization, background, n_ctx) do

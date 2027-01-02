@@ -6,7 +6,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.Schema do
   alias Obscura.Eval.Operational.Common
   alias Obscura.Eval.Operational.ReportPrivacy
 
-  @schema_version 1
+  @schema_version 2
   @dataset_ids ~w(generated_large_template_heldout synth_dataset_v2_all nemotron_pii_test_subset_all)
   @sensitive_keys ~w(text value raw raw_text source_text prompt content token checkpoint path)
   @required_stages ~w(queue_admission service_total recognizer_execution model_serving conflict_resolution final_assembly)
@@ -111,9 +111,9 @@ defmodule Obscura.Eval.Operational.Diagnostic.Schema do
   defp validate_canonical(_profile, _workload), do: {:error, :noncanonical_diagnostic_run}
 
   defp validate_backend(%{
-         "requested_backend" => "emily",
+         "requested_backend" => "emlx",
          "requested_device" => "gpu",
-         "emily_fallback" => "raise",
+         "fallback_policy" => "raise",
          "backend_proven" => true,
          "fallback_occurred" => false
        }),

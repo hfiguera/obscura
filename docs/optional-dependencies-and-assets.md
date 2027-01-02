@@ -67,37 +67,6 @@ Host applications should include:
 Then choose a backend. BinaryBackend is useful for correctness smoke tests but
 is not the recommended performance path for large NER models.
 
-### Emily on macOS Apple Silicon
-
-Emily 1.4 requires Elixir 1.18 or later. It is the current development
-backend used for Metal/GPU model benchmarks.
-
-```elixir
-{:emily, "~> 1.4"}
-```
-
-In an application, run `mix deps.get`. For development in the Obscura checkout, use the conditional dependency instead.
-
-```sh
-OBSCURA_REAL_MODEL_BACKEND=emily mix deps.get
-```
-
-When running the Obscura model tests with provisioned assets, forbid silent fallback.
-
-```sh
-OBSCURA_REAL_MODEL_BACKEND=emily \
-OBSCURA_EMILY_DEVICE=gpu \
-OBSCURA_EMILY_FALLBACK=raise \
-mix test.integration --profile ner
-```
-
-The presence of Emily does not by itself prove GPU use. Runtime and benchmark
-metadata must identify the requested backend, actual backend, selected device,
-and fallback policy. If device proof is unavailable, report it as unknown.
-
-Emily is currently validated primarily for macOS Apple Silicon development and
-benchmarking. It is not yet Obscura's universal production backend promise.
-
 ### Experimental EMLX on Apple Silicon
 
 Applications can add `{:emlx, "~> 0.6.0"}` alongside Nx and the profile's
@@ -121,7 +90,7 @@ Obscura.analyze("Alice lives in Paris.", profile: runtime)
 ```
 
 This path sets both the Nx tensor backend and EMLX compiler to `:gpu`.
-Emily fallback and device options do not apply. Use one backend per VM.
+GPU setup fails if the device is unavailable. Use one backend per VM.
 Preparation changes Nx global defaults. For NER, keep the default fixed sequence
 length to limit compilation and cache growth. EMLX 0.6.0 leaves its compile
 cache unbounded by default. Applications that vary input shapes can configure
@@ -129,7 +98,10 @@ cache unbounded by default. Applications that vary input shapes can configure
 
 For native Privacy Filter, prepare `:openmed_pii` with `backend: :emlx` and
 `checkpoint: path`. The OpenMed decoder, sequence buckets and scoring policy
-stay unchanged. The Python-original checkpoint layout is unsupported on EMLX.
+stay unchanged. For Python-original parity checks, explicitly pass `layout: :python_original`
+to `Obscura.PrivacyFilter.Serving.build/1` with the original checkpoint.
+The Python fixture checks exact labels and spans. Raw logits can differ
+from the Python implementation even when the final spans match.
 With a local OpenMed checkpoint, run the following in this checkout.
 
 ```sh
@@ -187,7 +159,7 @@ Hugging Face cache:
 {:ok, runtime} =
   Obscura.Profile.prepare(:balanced,
     allow_download: true,
-    real_model_backend: :emily,
+    real_model_backend: :emlx,
     compile: [batch_size: 1, sequence_length: 128]
   )
 
@@ -210,7 +182,7 @@ Use the preparation task to populate a cache with structured progress:
 ```sh
 mix obscura.profile.prepare \
   --profile balanced \
-  --backend emily \
+  --backend emlx \
   --allow-download \
   --timeout 1800000 \
   --inactivity-timeout 300000
@@ -245,7 +217,7 @@ The accurate profile prepares both models:
 {:ok, runtime} =
   Obscura.Profile.prepare(:accurate,
     allow_download: true,
-    real_model_backend: :emily
+    real_model_backend: :emlx
   )
 ```
 
@@ -345,7 +317,7 @@ assignment, not GPU-only execution. Model assets and generated native binaries
 remain outside the package and repository.
 
 Urchade also has an experimental native Nx adapter for Apple Silicon.
-Emily remains its default. Select EMLX with `backend: :emlx` at build time.
+It defaults to EMLX and requires GPU execution.
 
 ```elixir
 {:ok, serving} =
@@ -358,8 +330,7 @@ Emily remains its default. Select EMLX with `backend: :emlx` at build time.
 Obscura.Recognizer.GLiNER.analyze("Alice lives in Paris.", serving: serving)
 ```
 
-The native adapter requires Nx, Safetensors, Tokenizers and either Emily
-or EMLX. It reads a [local native export](../eval/gliner/README.md#native-urchade)
+The native adapter requires Nx, Safetensors, Tokenizers and EMLX. It reads a [local native export](../eval/gliner/README.md#native-urchade)
 with `model.safetensors`, `tokenizer.json`, `gliner_config.json` and
 `obscura_native_manifest.json`. The compiler and tensor transfers target
 the GPU explicitly. Obscura checks the result backend and leaves global
@@ -422,7 +393,7 @@ Prepare a reusable runtime:
 {:ok, runtime} =
   Obscura.Profile.prepare(:openmed_pii,
     checkpoint: ".cache/privacy-filter/openmed-nemotron-v2",
-    backend: :emily
+    backend: :emlx
   )
 ```
 
@@ -471,7 +442,7 @@ directly.
 For the native adapter, set `OBSCURA_GLINER_NATIVE_MODEL_DIR` to the exported
 bundle. In this checkout, use `OBSCURA_GLINER_NATIVE_BACKEND=emlx` on each Mix
 invocation to include EMLX and Tokenizers and select EMLX by default. Use
-`OBSCURA_GLINER_NATIVE=1` for Emily. An explicit native `backend:` option takes
+`OBSCURA_GLINER_NATIVE=1` as a shorthand. An explicit native `backend:` option takes
 precedence over the environment. Keep generated assets local.
 
 For the independent adapter, checkpoint and GPU tests, see the

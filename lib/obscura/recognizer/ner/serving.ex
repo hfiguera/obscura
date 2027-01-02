@@ -250,7 +250,7 @@ defmodule Obscura.Recognizer.NER.Serving do
   defp materialize_params(_backend, _model_info), do: :ok
 
   # Nx.Serving.run/2 initializes the inline batch function on every call.
-  # Reuse one compiled function per fixed-shape Emily or EMLX serving.
+  # Reuse one compiled function per fixed-shape EMLX serving.
   # Defer to the original initializer for any other key or options.
   defp prepare_inline(
          %{
@@ -262,7 +262,7 @@ defmodule Obscura.Recognizer.NER.Serving do
          } = serving
        )
        when is_function(init, 2) and is_integer(length) and
-              options in [[compiler: Emily.Compiler], [compiler: EMLX, device: :gpu]] do
+              options == [compiler: EMLX, device: :gpu] do
     compiled = init.(key, options)
 
     %{

@@ -5,7 +5,6 @@ from pathlib import Path
 
 
 PROFILES = ("balanced", "accurate")
-BACKENDS = ("emily", "emlx")
 ACTIONS = ("analysis", "redaction")
 
 
@@ -45,8 +44,8 @@ def accuracy(row):
 def score_drift(folder, profile, rows):
     # Spans were already checked for equality, including multiplicity.
     scores = []
-    for backend in BACKENDS:
-        path = folder / f"{backend}-{profile}-4.json.scores"
+    for row in rows:
+        path = folder / f"emlx-{profile}-{row['workers']}.json.scores"
         scores.append(json.loads(path.read_text()))
     expected = sum(m["tp"] + m["fp"] for m in rows[0]["accuracy"].values())
     if any(len(values) != expected for values in scores):
@@ -61,38 +60,22 @@ def score_drift(folder, profile, rows):
 
 
 def compare_openmed(folder, rows):
-    check(rows, "models")
-    result = {"accuracy": {}, "changed_documents": {}}
-    pairs = []
-    for backend in BACKENDS:
-        runs = [r for r in rows if r["backend"] == backend]
-        check(runs, "spans_sha256", "accuracy", "redaction_sha256", "scores_sha256")
-        result["accuracy"][backend] = accuracy(runs[0])
-        paths = [folder / f"{backend}-openmed_pii-{w}.json.pairs" for w in (1, 4)]
-        first, second = [json.loads(p.read_text()) for p in paths]
-        if first != second:
-            raise ValueError(f"Inconsistent predictions across {backend} worker counts")
-        pairs.append(first)
-
-    for key in ("spans", "redactions"):
-        a, b = [p[key] for p in pairs]
-        if len(a) != 192 or len(b) != 192:
-            raise ValueError(f"Incomplete paired {key} fingerprints")
-        result["changed_documents"][key] = sum(x != y for x, y in zip(a, b))
-    if result["changed_documents"]["spans"] == 0:
-        check(rows, "spans_sha256", "accuracy")
+    check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256", "scores_sha256")
+    paths = [folder / f"emlx-openmed_pii-{w}.json.pairs" for w in (1, 4)]
+    first, second = [json.loads(p.read_text()) for p in paths]
+    if first != second or any(len(first[k]) != 192 for k in ("spans", "redactions")):
+        raise ValueError("Inconsistent or incomplete OpenMed predictions across worker counts")
+    result = {"accuracy": accuracy(rows[0])}
     print("openmed_pii", result)
     return {**result, "runs": rows}
 
 
 def main(folder, profiles=PROFILES):
     runs = [
-        load(folder, profile, workers, backend)
-        for profile in profiles for workers in (1, 4) for backend in BACKENDS
+        load(folder, profile, workers, "emlx")
+        for profile in profiles for workers in (1, 4)
     ]
-    check(runs, "selections", "schedulers", "elixir", "otp")
-    for backend in BACKENDS:
-        check([r for r in runs if r["backend"] == backend], "versions")
+    check(runs, "selections", "schedulers", "elixir", "otp", "versions")
     for dep in ("nx", "bumblebee", "axon"):
         if len({r["versions"][dep] for r in runs}) != 1:
             raise ValueError(f"Mismatched {dep} version")
@@ -104,8 +87,7 @@ def main(folder, profiles=PROFILES):
             summary[profile] = compare_openmed(folder, rows)
         else:
             check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256")
-            for backend in BACKENDS:
-                check([r for r in rows if r["backend"] == backend], "scores_sha256")
+            check(rows, "scores_sha256")
             summary[profile] = {
                 "accuracy": accuracy(rows[0]),
                 "score_drift": score_drift(folder, profile, rows),
@@ -113,10 +95,10 @@ def main(folder, profiles=PROFILES):
             }
             print(profile, summary[profile]["accuracy"], summary[profile]["score_drift"])
         for action in ACTIONS:
-            print(action, "callers backend req/s delta p50_ms p95_ms p99_ms RSS_MiB MLX_MiB BEAM_MiB GC/req")
+            print(action, "callers backend req/s vs_1_worker p50_ms p95_ms p99_ms RSS_MiB MLX_MiB BEAM_MiB GC/req")
             for row in rows:
                 m = row[action]
-                if row["backend"] == "emily":
+                if row["workers"] == 1:
                     baseline = m["rps"]
                 print(row["workers"], row["backend"], f'{m["rps"]:.2f}',
                       f'{m["rps"] / baseline - 1:+.1%}',

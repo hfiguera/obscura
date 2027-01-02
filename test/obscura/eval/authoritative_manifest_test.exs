@@ -184,7 +184,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       |> File.read!()
       |> Jason.decode!()
       |> Map.put("model", %{"model_id" => "test/model"})
-      |> Map.put("runtime_backend", %{"requested_backend" => "emily"})
+      |> Map.put("runtime_backend", %{"requested_backend" => "emlx"})
 
     File.write!(report_path, Jason.encode!(report))
 
@@ -205,7 +205,7 @@ defmodule Obscura.Eval.AuthoritativeManifestTest do
       |> File.read!()
       |> Jason.decode!()
       |> Map.put("dependencies", %{
-        "emily" => "0.6.1",
+        "emlx" => "0.6.1",
         "mix_lock_sha256" => String.duplicate("a", 64)
       })
 

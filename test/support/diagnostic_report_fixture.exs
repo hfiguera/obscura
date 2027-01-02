@@ -3,7 +3,7 @@ defmodule Obscura.Test.DiagnosticReportFixture do
 
   def valid_report do
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "status" => "complete",
       "profile" => "balanced",
       "experiment" => %{
@@ -37,12 +37,12 @@ defmodule Obscura.Test.DiagnosticReportFixture do
         "lifecycle_stage_counts" => %{"model_load" => 1}
       },
       "environment" => %{
-        "requested_backend" => "emily",
+        "requested_backend" => "emlx",
         "requested_device" => "gpu",
-        "emily_fallback" => "raise",
+        "fallback_policy" => "raise",
         "backend_proven" => true,
         "fallback_occurred" => false,
-        "platform" => "apple_emily"
+        "platform" => "apple_emlx"
       },
       "asset_evidence" => assets(),
       "source" => %{"source_commit" => String.duplicate("a", 40), "dirty_worktree" => false}

@@ -95,8 +95,6 @@ defmodule Obscura.Eval.Operational.Common do
         stage_observer: StageTracker.observer(tracker),
         real_model_backend: backend(profile),
         backend: backend(profile),
-        emily_device: :gpu,
-        emily_fallback: :raise,
         offline: true
       ]
       |> maybe_put(:privacy_filter_checkpoint, Keyword.get(opts, :privacy_filter_checkpoint))
@@ -137,7 +135,7 @@ defmodule Obscura.Eval.Operational.Common do
       platform: platform(),
       requested_backend: :beam_cpu,
       requested_device: :cpu,
-      emily_fallback: :not_applicable,
+      fallback_policy: :not_applicable,
       backend_proven: true,
       fallback_occurred: false
     })
@@ -152,7 +150,7 @@ defmodule Obscura.Eval.Operational.Common do
       platform: platform(),
       requested_backend: selected_backend,
       requested_device: requested_device(selected_backend),
-      emily_fallback: fallback_policy(selected_backend),
+      fallback_policy: fallback_policy(selected_backend),
       backend_proven: proofs != [] and Enum.all?(proofs, &(&1.backend_proven == true)),
       fallback_occurred: Enum.any?(proofs, &(&1.fallback_occurred != false))
     })
@@ -170,7 +168,7 @@ defmodule Obscura.Eval.Operational.Common do
 
   @spec gpu?(Profile.name()) :: boolean()
   def gpu?(:fast), do: false
-  def gpu?(_profile), do: platform_backend() == :emily
+  def gpu?(_profile), do: platform_backend() == :emlx
 
   @spec safe_reason(term()) :: atom()
   def safe_reason(%{code: code}) when is_atom(code), do: code
@@ -204,7 +202,7 @@ defmodule Obscura.Eval.Operational.Common do
 
   defp platform_backend do
     case :os.type() do
-      {:unix, :darwin} -> :emily
+      {:unix, :darwin} -> :emlx
       {:unix, :linux} -> :exla
       _other -> :default
     end
@@ -212,16 +210,16 @@ defmodule Obscura.Eval.Operational.Common do
 
   defp platform do
     case :os.type() do
-      {:unix, :darwin} -> :apple_emily
+      {:unix, :darwin} -> :apple_emlx
       {:unix, :linux} -> :linux_exla
       _other -> :unsupported
     end
   end
 
-  defp requested_device(:emily), do: :gpu
+  defp requested_device(:emlx), do: :gpu
   defp requested_device(:exla), do: System.get_env("XLA_TARGET", "configured_by_runner")
   defp requested_device(_backend), do: :cpu
-  defp fallback_policy(:emily), do: :raise
+  defp fallback_policy(:emlx), do: :raise
   defp fallback_policy(_backend), do: :not_applicable
   defp maybe_put(keyword, _key, nil), do: keyword
   defp maybe_put(keyword, key, value), do: Keyword.put(keyword, key, value)

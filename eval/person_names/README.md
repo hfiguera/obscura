@@ -95,7 +95,7 @@ word of `Order ID` in a name.
 ## Method
 
 Each revision uses the same offline models. Efficient uses native spaCy
-on CPU. Balanced and Accurate require Emily on GPU and fail on fallback.
+on CPU. Balanced and Accurate require EMLX on GPU and fail on fallback.
 The host was an Apple M4 Max running Elixir 1.20.5 and OTP 29.2.1 with
 six schedulers. For accuracy, one inference per input provides both views,
 following the [detection diagnostics](../detection_error_analysis/run.exs).
@@ -162,7 +162,7 @@ umask 077
 root=$PWD
 work=$(mktemp -d)
 export MIX_ENV=test ERL_FLAGS="+S 6:6"
-export OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
 unset GRETEL_HELDOUT
 python3 -B -m unittest discover -s eval/person_names
 for version in before after; do

@@ -16,7 +16,7 @@ defmodule Obscura.Profile.PreflightTest do
   test "balanced preflight distinguishes an unavailable backend" do
     assert {:error, %Diagnostic{code: :backend_unavailable}, report} =
              Profile.preflight(:balanced,
-               backend: :emily,
+               backend: :emlx,
                module_checker: fn _module -> false end
              )
 
@@ -50,7 +50,6 @@ defmodule Obscura.Profile.PreflightTest do
              backend: :emlx,
              emlx_device: :gpu,
              emlx_queues: 2,
-             emily_device: nil,
              fallback_policy: :raise
            } =
              report.effective_configuration
@@ -82,7 +81,7 @@ defmodule Obscura.Profile.PreflightTest do
           {:balanced, :emlx, 0},
           {:accurate, :emlx, 5},
           {:balanced, :emlx, "2"},
-          {:accurate, :emily, 2},
+          {:accurate, :binary, 2},
           {:fast, :emlx, 2},
           {:openmed_pii, :emlx, 2}
         ] do

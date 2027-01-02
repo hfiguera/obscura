@@ -46,7 +46,7 @@ count probe. Its duration is reported as
 `diagnostic_token_count_probe` and is included in the instrumentation overhead
 comparison.
 
-Privacy-filter attention and MoE execute inside one compiled Emily device
+Privacy-filter attention and MoE execute inside one compiled EMLX device
 graph. Elixir function timing around graph construction would not represent
 device execution. These stages are therefore marked
 `fused_compiled_device_graph`, while the synchronized model-serving boundary
@@ -78,11 +78,11 @@ The runner samples once per second:
 - run queue and interval scheduler utilization;
 - BEAM memory, process count, reductions, and garbage collection counters;
 - process CPU percentage and RSS;
-- Emily active, cache, and peak allocator values;
+- EMLX active, cache, and peak allocator values;
 - macOS power source;
 - numeric `pmset` thermal/performance limits when the OS exposes them.
 
-Emily allocator values are not physical GPU residency or GPU utilization.
+EMLX allocator values are not physical GPU residency or GPU utilization.
 On macOS, GPU utilization, frequency, and power require privileged
 `powermetrics`. A run without those privileges records
 `powermetrics_requires_superuser`; it does not infer GPU activity from backend
@@ -110,13 +110,11 @@ least two repetitions. Otherwise the report must use `supported`,
 
 ## Commands
 
-Prepare the Apple/Emily environment:
+Prepare the Apple/EMLX environment:
 
 ```sh
-export OBSCURA_REAL_MODEL_BACKEND=emily
-export OBSCURA_PRIVACY_FILTER_BACKEND=emily
-export OBSCURA_EMILY_DEVICE=gpu
-export OBSCURA_EMILY_FALLBACK=raise
+export OBSCURA_REAL_MODEL_BACKEND=emlx
+export OBSCURA_PRIVACY_FILTER_BACKEND=emlx
 export OBSCURA_PRIVACY_FILTER_CHECKPOINT=.cache/privacy-filter/openmed-nemotron-v2
 ```
 
@@ -178,7 +176,7 @@ Authoritative validation requires:
 - a clean source revision;
 - mixed sample mode and all three datasets;
 - canonical duration and concurrency;
-- Emily GPU proof with fallback `raise`;
+- EMLX GPU proof with fallback `raise`;
 - zero failures, rejections, timeouts, or output mismatches;
 - at least 95% resource-sampling coverage;
 - complete stage, input, shape, correlation, resilience, and runtime-reuse

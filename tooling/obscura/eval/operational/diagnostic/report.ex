@@ -75,7 +75,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.Report do
     Earliest degrading stage:
     `#{inspect(report.diagnostic_analysis.earliest_degrading_stage)}`
 
-    Attention and MoE are fused into the compiled Emily device graph. They are
+    Attention and MoE are fused into the compiled EMLX device graph. They are
     not assigned invented host timings. GPU utilization, frequency, and power
     require privileged `powermetrics` on this host and are reported as
     unavailable.

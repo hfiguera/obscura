@@ -147,7 +147,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.Runner do
       limitations: [
         :attention_and_moe_are_fused_in_the_compiled_device_graph,
         :powermetrics_requires_superuser_on_this_runner,
-        :emily_allocator_statistics_are_not_physical_gpu_residency,
+        :emlx_allocator_statistics_are_not_physical_gpu_residency,
         :correlation_alone_does_not_prove_causation
       ],
       settings: %{

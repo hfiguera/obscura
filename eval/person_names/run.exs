@@ -88,11 +88,11 @@ defmodule PersonBenchmark do
   end
 
   defp prepare(profile) do
-    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true, emily_fallback: :raise)
+    {:ok, runtime} = Obscura.Profile.prepare(profile, offline: true)
 
     if profile in [:balanced, :accurate] do
       for {_role, model} <- runtime.resources do
-        %{actual_backend: :emily, actual_device: :gpu, fallback_occurred: false} =
+        %{actual_backend: :emlx, actual_device: :gpu, fallback_occurred: false} =
           model.backend_metadata
       end
     end

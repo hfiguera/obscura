@@ -100,7 +100,7 @@ defmodule RedactionPerformance do
     true = profile != :efficient or length(levels) == 1
     {revision, 0} = System.cmd("git", ["rev-parse", "HEAD"])
     texts = inputs()
-    opts = [offline: true, emily_fallback: :raise]
+    opts = [offline: true]
     opts = if profile == :efficient, do: Keyword.put(opts, :workers, hd(levels)), else: opts
     {:ok, runtime} = Obscura.Profile.prepare(profile, opts)
 
@@ -207,10 +207,13 @@ defmodule RedactionPerformance do
   defp backend(runtime) do
     Map.new(runtime.resources, fn {role, serving} ->
       meta = serving.backend_metadata
-      true = to_string(meta.actual_backend) == "emily" and to_string(meta.actual_device) == "gpu"
+      expected = System.get_env("OBSCURA_REAL_MODEL_BACKEND", "emlx")
+      true = to_string(meta.actual_backend) == expected and to_string(meta.actual_device) == "gpu"
       false = meta.fallback_occurred
       {:hf, model, options} = serving.model_spec.model
-      {role, %{model: model, revision: options[:revision], backend: :emily, device: :gpu}}
+
+      {role,
+       %{model: model, revision: options[:revision], backend: meta.actual_backend, device: :gpu}}
     end)
   end
 

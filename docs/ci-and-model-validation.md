@@ -60,7 +60,7 @@ fails. Advisories require no sign-off.
 The unused dependency check resolves all conditional dependencies with
 `--check-locked` so enabling the accelerators cannot silently change the
 audited Nx version. This workflow skips model downloads
-and does not compile or run EXLA, Emily, EMLX, or Ortex.
+and does not compile or run EXLA, EMLX, or Ortex.
 
 Local equivalent:
 
@@ -104,7 +104,7 @@ mix ci.optional
 
 Real model jobs are manual or scheduled on controlled runners with
 pre-provisioned assets. Apple GPU claims require a self-hosted Apple Silicon
-runner and `OBSCURA_EMILY_FALLBACK=raise`.
+runner and verified EMLX GPU execution.
 
 Controlled jobs prepare with `offline: true` and `allow_download: false`.
 Provisioning model caches is a separate operator-approved action; ordinary CI,
@@ -132,7 +132,6 @@ even when model directories are already exported.
 
 ```sh
 mix test.integration --profile efficient
-OBSCURA_REAL_MODEL_BACKEND=emily OBSCURA_EMILY_FALLBACK=raise mix test.integration --profile ner
 OBSCURA_REAL_MODEL_BACKEND=emlx mix test.integration --profile ner
 OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --profile ner
 ```
@@ -146,7 +145,7 @@ OBSCURA_REAL_MODEL=1 OBSCURA_REAL_MODEL_BACKEND=exla mix test.integration --prof
   repeats the operator checks against the pinned archive.
 - **NER** selects the `dslim/bert-base-NER` test suite. Cache that model
   and its `google-bert/bert-base-cased` tokenizer beforehand. The offline
-  test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports Emily and experimental EMLX.
+  test defaults to EXLA (`OBSCURA_REAL_MODEL=1`) and also supports experimental EMLX.
   The uncompiled Nx evaluator can exceed the five-minute test timeout.
   The existing `:real_model` tag now selects only this suite.
 - **Both** run with `mix test.integration` when the local assets and the
@@ -163,15 +162,15 @@ OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 
 | Suite | Required local assets and runtime |
 | --- | --- |
-| `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), `emily`, experimental `emlx` or `binary`. |
-| `privacy_filter_parity` | Python-original layout in `OBSCURA_PRIVACY_FILTER_CHECKPOINT` or `.cache/privacy-filter/openai-original`. Use `emily` (default) or `binary`. |
+| `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), experimental `emlx` or `binary`. |
+| `privacy_filter_parity` | Python-original layout in `OBSCURA_PRIVACY_FILTER_CHECKPOINT` or `.cache/privacy-filter/openai-original`. Use `emlx` (default) or `binary`. |
 | `gliner_ortex` | `OBSCURA_GLINER_ORTEX=1` for tensor checks. |
 | `gliner_knowledgator` | Ortex and `OBSCURA_GLINER_MODEL_DIR` for the base model. |
 | `gliner_urchade` | Ortex and `OBSCURA_GLINER_URCHADE_MODEL_DIR` for CPU inference and Python parity. |
 | `gliner_coreml` | The Urchade export and an Ortex build with CoreML on macOS. |
 | `gliner_nvidia` | Ortex and `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for the NVIDIA ONNX export. |
-| `gliner_native` | Emily GPU (`OBSCURA_GLINER_NATIVE=1`) or experimental EMLX GPU (`OBSCURA_GLINER_NATIVE_BACKEND=emlx`), `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
-| `gliner_spikes` | Emily GPU and `oracles.safetensors` under `OBSCURA_GLINER_NATIVE_SPIKE_DIR` (default `.cache/gliner-native-spikes`). |
+| `gliner_native` | Experimental EMLX GPU (`OBSCURA_GLINER_NATIVE_BACKEND=emlx`), `OBSCURA_GLINER_NATIVE_MODEL_DIR` and `full_oracle.safetensors` under `OBSCURA_GLINER_NATIVE_ORACLE_DIR` (default `.cache/gliner-native-full-parity`). |
+| `gliner_spikes` | EMLX GPU and `oracles.safetensors` under `OBSCURA_GLINER_NATIVE_SPIKE_DIR` (default `.cache/gliner-native-spikes`). |
 
 Keep `OBSCURA_GLINER_ORTEX=1` set for all Ortex rows. For the other
 backends see [optional dependencies](optional-dependencies-and-assets.md).
@@ -193,14 +192,14 @@ or Linux job also runs the full operational matrix with pre-provisioned
 datasets and assets. It generates evidence but does not auto-promote it.
 Promotion remains a reviewed clean-source action.
 
-Long-duration soak execution is independently gated. Apple/Emily uses
+Long-duration soak execution is independently gated. Apple/EMLX uses
 `OBSCURA_ENABLE_APPLE_SOAK_CI=true`; Linux/EXLA uses
 `OBSCURA_ENABLE_EXLA_SOAK_CI=true`. Each controlled job runs the canonical
 60-minute matrix and uploads only privacy-safe working reports for review.
 Committed authoritative soak hashes are verified by dependency-light CI.
 The separate sustained-latency diagnostic manifest is also verified by
 dependency-light CI. Diagnostic execution remains a controlled/manual
-Apple/Emily operation because canonical confirmation requires paired controls,
+Apple/EMLX operation because canonical confirmation requires paired controls,
 ten- and thirty-minute model runs, and reviewed causal interpretation.
 
 ## Privacy release check
@@ -233,11 +232,11 @@ this document describes their intended boundaries and local reproduction.
 | --- | --- | --- | --- |
 | `ci.yml` | pull requests and pushes to `main` | GitHub-hosted Ubuntu, Elixir 1.18 through 1.20 with representative OTP generations | `mix ci.compatibility` and `mix ci.base` |
 | `optional-compatibility.yml` | weekly and manual | GitHub-hosted Ubuntu, all supported Elixir minors | `mix ci.optional` |
-| `model-validation.yml` Apple | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-metal]` | `mix ci.real_model_smoke` with Emily environment |
+| `model-validation.yml` Apple | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-metal]` | `mix ci.real_model_smoke` with EMLX environment |
 | `model-validation.yml` EXLA | weekly/manual when enabled | `[self-hosted, Linux, X64, obscura-exla]` | `mix ci.real_model_smoke` with EXLA environment |
 | `model-validation.yml` GLiNER | weekly/manual when enabled | `[self-hosted, macOS, ARM64, obscura-ortex]` | `mix test.experimental --suite gliner_ortex` and configured models |
-| `model-validation.yml` operational | weekly/manual when enabled | controlled Apple/Emily or Linux/EXLA runner | `mix obscura.operational.benchmark` |
-| `model-validation.yml` soak | weekly/manual when enabled | controlled Apple/Emily or Linux/EXLA runner | four canonical `mix obscura.operational.soak` runs |
+| `model-validation.yml` operational | weekly/manual when enabled | controlled Apple/EMLX or Linux/EXLA runner | `mix obscura.operational.benchmark` |
+| `model-validation.yml` soak | weekly/manual when enabled | controlled Apple/EMLX or Linux/EXLA runner | four canonical `mix obscura.operational.soak` runs |
 
 Controlled jobs are disabled unless their repository variables are exactly
 `true`: `OBSCURA_ENABLE_APPLE_MODEL_CI`, `OBSCURA_ENABLE_EXLA_MODEL_CI`,

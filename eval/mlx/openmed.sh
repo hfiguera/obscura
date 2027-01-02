@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 : "${OBSCURA_PRIVACY_FILTER_CHECKPOINT:?Set the pinned OpenMed checkpoint directory}"
-out=${1:-eval/reports/mlx_openmed}
+out=${1:-.cache/benchmarks/mlx_openmed}
 mkdir -p "$out"
 
 run() {
@@ -11,7 +11,5 @@ run() {
 }
 
 run emlx 1
-run emily 1
-run emily 4
 run emlx 4
 python3 -B eval/mlx/summary.py "$out" openmed_pii

@@ -38,6 +38,10 @@ def privacy(folder):
 
 
 def check_runtimes(folder):
+    # The audit compares frozen revisions. Match the backend in the pinned
+    # release evidence even when the current development backend changes.
+    reference = json.loads((HERE.parent / "release_candidate/benchmarks.json").read_bytes())
+    expected = reference["performance"]["balanced"]["backend"]["primary"]["backend"]
     baseline = None
     for name, protocol in [("detection_error_analysis", "detection_error_analysis_v1"),
                            ("redaction_coverage", "default_redaction_coverage_v1")]:
@@ -51,7 +55,7 @@ def check_runtimes(folder):
             for p in ("balanced", "accurate"):
                 check(engines[p])
                 for model in engines[p].values():
-                    check(model["backend"] == dict(actual_backend="emily", actual_device="gpu",
+                    check(model["backend"] == dict(actual_backend=expected, actual_device="gpu",
                                                    fallback_occurred=False))
 
 

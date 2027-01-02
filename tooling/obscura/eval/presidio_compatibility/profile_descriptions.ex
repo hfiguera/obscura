@@ -194,9 +194,9 @@ defmodule Obscura.Eval.PresidioCompatibility.ProfileDescriptions do
 
   def limitations(:hybrid_gliner_urchade_native, scope) do
     [
-      "Presidio-Research #{scope} compatibility report for deterministic structured PII plus the native Nx/Emily urchade/gliner_multi_pii-v1 model.",
+      "Presidio-Research #{scope} compatibility report for deterministic structured PII plus the native Nx/EMLX urchade/gliner_multi_pii-v1 model.",
       "GLiNER is restricted to person, location, and organization labels. Structured PII remains deterministic/parser-owned.",
-      "The adapter requires the pinned local Safetensors and tokenizer export and forces both Emily fallback paths to raise.",
+      "The adapter requires the pinned local Safetensors and tokenizer export and checks EMLX GPU placement.",
       "This profile is opt-in and experimental until parity, accuracy, latency, sustained-load, and memory gates pass."
     ]
   end

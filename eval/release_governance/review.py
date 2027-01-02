@@ -22,6 +22,11 @@ PREVIOUS_POSTAL = HERE / "v0.5.2.json"
 PREVIOUS_CUSTOM = HERE / "v0.5.3.json"
 CURRENT = HERE / "v0.5.4.json"
 REPLAYS = HERE.parent / "detection_error_analysis"
+# Releases 0.5.1–0.5.4 pinned these two shared benchmarks before the EMLX migration.
+FROZEN_05X_BENCHMARKS = {
+    "../../person_names/run.exs": "person_names.exs.txt",
+    "../../redaction_coverage/performance.exs": "redaction_performance.exs.txt",
+}
 PROFILES = {"fast", "efficient", "balanced", "accurate"}
 REQUIRED = {"test_suite", "stable_api", "deterministic_fixtures", "operator_isolation"}
 EVIDENCE = {"manifest.json", "PROTOCOL.md", "README.md", "results.json", "controls.json"}
@@ -490,7 +495,10 @@ def paired_release(record, package):
     require(set(pins) == scripts | {"PROTOCOL.md", "score.py", "results.json", "verification.json"},
             "Incomplete release evidence")
     for name, digest in pins.items():
-        verify_file(folder / name, digest)
+        path = folder / name
+        if patch and name in FROZEN_05X_BENCHMARKS:
+            path = HERE / "rc051" / "frozen" / FROZEN_05X_BENCHMARKS[name]
+        verify_file(path, digest)
     results = json.loads((folder / "results.json").read_bytes())
     checks = json.loads((folder / "verification.json").read_bytes())
     source = checks["comparison_source"] if record["policy"] >= 4 else checks["candidate"]
