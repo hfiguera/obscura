@@ -14,8 +14,8 @@ model, tokenizer, dataset, or generated output is permitted for its use.
 - The Hex package bundles the four pinned `tiktoken` vocabulary files and now
   includes `THIRD_PARTY_NOTICES.md` with the upstream OpenAI/Shantanu Jain MIT
   notice.
-- Presidio-Research snapshots and the vendored Ortex fork retain their own
-  notices in the repository and are excluded from the Hex package.
+- Presidio-Research snapshots retain their own notices in the repository
+  and are excluded from the Hex package.
 - Optional model weights, tokenizers, caches, and ONNX exports are not bundled
   or sublicensed by Obscura.
 - Software licensing does not block the base `:fast` release. The optional
@@ -24,7 +24,7 @@ model, tokenizer, dataset, or generated output is permitted for its use.
 ## Software Dependencies
 
 The review used `mix.lock`, each fetched Hex package's
-`hex_metadata.config`, included license files, and the vendored Ortex notice.
+`hex_metadata.config`, included license files, and the Ortex notice at the time.
 Versions are the versions resolved by the release worktree.
 
 The later experimental EMLX backend falls outside this release review.
@@ -45,7 +45,7 @@ Review the downloaded native libraries separately before deployment.
 | `exla` | 0.12.0 | Development/test accelerator | Apache-2.0 | Approved |
 | `emlx` | 0.6.0 | Optional development/test Apple GPU backend | Apache-2.0 | Experimental |
 | `tokenizers` | 0.5.1 | Optional GLiNER tokenizer | Apache-2.0 | Approved |
-| vendored `ortex` | 0.1.10-obscura.1 | Repository-only GLiNER adapter | MIT | Approved; excluded from Hex package |
+| [`ortex`](https://github.com/elixir-nx/ortex/blob/57039814c49ee6dbc5b6bd41c80e05064e34ce2c/LICENSE) | Git `57039814` | Optional ONNX adapters | MIT | Upstream pin added after this review |
 
 The resolved runtime transitive packages are also permissive:
 

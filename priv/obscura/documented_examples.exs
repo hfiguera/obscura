@@ -42,7 +42,7 @@
   },
   "docs/experimental.md" => %{
     "Urchade GLiNER CPU (Experimental)" => [
-      {:opt_in, "test/obscura/recognizer/gliner/real_model_test.exs",
+      {:opt_in, "test/obscura/recognizer/gliner/urchade_real_model_test.exs",
        "Requires the pinned Urchade ONNX/tokenizer/config assets plus optional Ortex and Tokenizers dependencies."}
     ],
     "OpenMed PII (Experimental)" => [
@@ -105,9 +105,7 @@
     ],
     "Urchade GLiNER Multi PII" => [
       {:opt_in, "test/obscura/recognizer/gliner/urchade_real_model_test.exs",
-       "Requires Ortex, Tokenizers and the pinned Urchade ONNX export."},
-      {:opt_in, "test/obscura/recognizer/gliner/urchade_coreml_test.exs",
-       "Requires the pinned Urchade ONNX assets, Apple CoreML, and the conditional Ortex fork."}
+       "Requires Ortex, Tokenizers and the pinned Urchade ONNX export."}
     ],
     "Native Privacy Filter" => [
       {:test, "test/obscura/privacy_filter/checkpoint/setup_test.exs"},

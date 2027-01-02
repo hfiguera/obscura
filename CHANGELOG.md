@@ -7,6 +7,9 @@ All notable changes to Obscura are documented in this file.
 - Remove the experimental native GLiNER adapter and its evaluation profile.
   [Migrate to Ortex](RELEASE_NOTES.md#gliner-on-ortex) using an ONNX export.
   The public `:hybrid_gliner_urchade` profile continues to use Ortex CPU.
+- Replace the local Ortex fork with upstream revision `57039814` for Nx 1.1.
+  The experimental adapters no longer support CoreML or provider profiling.
+  [Update the Ortex dependency](RELEASE_NOTES.md#gliner-on-ortex) in host applications.
 
 - **Breaking** — [Replace Emily with optional EMLX](RELEASE_NOTES.md#apple-gpu-migration)
   for Apple Silicon inference. This affects explicit backend selections in

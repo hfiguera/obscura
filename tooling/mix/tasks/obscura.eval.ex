@@ -568,7 +568,6 @@ defmodule Mix.Tasks.Obscura.Eval do
   end
 
   defp to_gliner_execution_provider("cpu"), do: :cpu
-  defp to_gliner_execution_provider("coreml"), do: :coreml
   defp to_gliner_execution_provider("cuda"), do: :cuda
   defp to_gliner_execution_provider("tensorrt"), do: :tensorrt
   defp to_gliner_execution_provider("acl"), do: :acl
@@ -579,7 +578,7 @@ defmodule Mix.Tasks.Obscura.Eval do
 
   defp to_gliner_execution_provider(_other) do
     Mix.raise(
-      "Unknown GLiNER Ortex execution provider. Use cpu, coreml, cuda, tensorrt, acl, dnnl, onednn, directml, or rocm."
+      "Unknown GLiNER Ortex execution provider. Use cpu, cuda, tensorrt, acl, dnnl, onednn, directml, or rocm."
     )
   end
 

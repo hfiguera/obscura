@@ -6,8 +6,6 @@ inspiration/
 .gliner-urchade-venv/
 .piiranha-venv/
 .pplx-pii-venv/
-vendor/ortex/native/ortex/target/
-vendor/ortex/priv/native/
 __pycache__/
 *.pyc
 /_build/

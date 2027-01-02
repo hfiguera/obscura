@@ -158,10 +158,6 @@ jobs:
         if: ${{ vars.OBSCURA_GLINER_URCHADE_MODEL_DIR != '' }}
         run: mix test.experimental --suite gliner_urchade
 
-      - name: Verify CoreML participation on a configured host
-        if: ${{ vars.OBSCURA_ENABLE_COREML_CI == 'true' }}
-        run: mix test.experimental --suite gliner_coreml
-
       - name: Check NVIDIA model parity with ONNX
         if: ${{ vars.OBSCURA_GLINER_NVIDIA_MODEL_DIR != '' }}
         run: mix test.experimental --suite gliner_nvidia

@@ -32,6 +32,18 @@ defmodule Obscura.Recognizer.GLiNER.OrtexTest do
     end
   end
 
+  test "rejects retired profiling options and CoreML before loading any assets" do
+    for key <- [:coreml_options, :profile_prefix] do
+      assert {:error, %ConfigurationError{code: :unknown_option, option: ^key}} =
+               Ortex.build([{key, nil}])
+    end
+
+    for providers <- [[:coreml], [:cpu, :coreml], [:unknown], []] do
+      assert {:error, %ConfigurationError{code: :invalid_option, option: :execution_providers}} =
+               Ortex.build(execution_providers: providers)
+    end
+  end
+
   test "returns clear missing Ortex dependency error" do
     assert {:error, {:missing_optional_dependency, :ortex}} =
              Ortex.build(dependency_checker: fn _module -> false end)

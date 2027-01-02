@@ -153,7 +153,6 @@ defmodule Obscura.Eval.NEROrtexBenchmark do
   end
 
   defp parse_execution_provider("cpu"), do: :cpu
-  defp parse_execution_provider("coreml"), do: :coreml
   defp parse_execution_provider("cuda"), do: :cuda
   defp parse_execution_provider("tensorrt"), do: :tensorrt
   defp parse_execution_provider("acl"), do: :acl
@@ -309,13 +308,7 @@ defmodule Obscura.Eval.NEROrtexBenchmark do
     )
     |> Map.put(:runtime_backend, %{
       adapter: :ortex,
-      execution_providers: execution_providers,
-      gpu_proof:
-        if(:coreml in execution_providers,
-          do:
-            "ONNX Runtime CoreML execution provider requested; this is the Apple acceleration path for Ortex, not EMLX.",
-          else: "ONNX Runtime CPU execution provider requested."
-        )
+      execution_providers: execution_providers
     })
     |> Map.put(:policy, %{score_threshold: score_threshold, max_length: max_length})
   end

@@ -9,6 +9,7 @@ defmodule Obscura.Recognizer.NER.Ortex do
   """
 
   alias Obscura.Analyzer.ModelOutput
+  alias Obscura.Internal.AdapterOptions
 
   @behaviour Obscura.Recognizer
 
@@ -58,24 +59,21 @@ defmodule Obscura.Recognizer.NER.Ortex do
   def build(opts \\ []) do
     deps = Keyword.get(opts, :dependency_checker, &Code.ensure_loaded?/1)
 
-    with :ok <- ensure_dependency(deps, Module.concat([Ortex]), :ortex),
+    with {:ok, providers} <- AdapterOptions.ortex_providers(opts),
+         :ok <- ensure_dependency(deps, Module.concat([Ortex]), :ortex),
          :ok <- ensure_dependency(deps, Module.concat([Tokenizers, Tokenizer]), :tokenizers),
          {:ok, model_dir} <- model_dir(opts),
          {:ok, id_to_label} <- load_id_to_label(Path.join(model_dir, "config.json")),
          {:ok, tokenizer} <- load_tokenizer(Path.join(model_dir, "tokenizer.json")),
          {:ok, tokenizer} <- configure_tokenizer(tokenizer, Keyword.get(opts, :max_length)),
-         {:ok, model} <-
-           load_model(
-             Path.join(model_dir, "model.onnx"),
-             Keyword.get(opts, :execution_providers, [:cpu])
-           ) do
+         {:ok, model} <- load_model(Path.join(model_dir, "model.onnx"), providers) do
       {:ok,
        %__MODULE__{
          model: model,
          tokenizer: tokenizer,
          id_to_label: id_to_label,
          model_dir: model_dir,
-         execution_providers: Keyword.get(opts, :execution_providers, [:cpu]),
+         execution_providers: providers,
          input_names: Keyword.get(opts, :input_names, ["input_ids", "attention_mask"]),
          max_length: Keyword.get(opts, :max_length),
          trim_boundaries: Keyword.get(opts, :trim_boundaries, true)

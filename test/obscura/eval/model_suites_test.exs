@@ -71,6 +71,7 @@ defmodule Obscura.Eval.ModelSuitesTest do
           ["--suite", "unknown"],
           ["--suite", "gliner_native"],
           ["--suite", "gliner_spikes"],
+          ["--suite", "gliner_coreml"],
           ["--suite", "gliner_ortex", "--suite", "gliner_urchade"]
         ] do
       assert_raise Mix.Error, ~r/--suite/, fn -> ModelSuites.select!(:experimental, args) end

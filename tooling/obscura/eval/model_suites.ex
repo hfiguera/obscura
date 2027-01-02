@@ -7,7 +7,7 @@ defmodule Obscura.Eval.ModelSuites do
 
   @integration %{"efficient" => :spacy_model, "ner" => :real_model}
   @experimental ~w(privacy_filter privacy_filter_parity gliner_ortex gliner_knowledgator
-                   gliner_urchade gliner_coreml gliner_nvidia)a
+                   gliner_urchade gliner_nvidia)a
   @tags Map.values(@integration) ++ @experimental
   @onnx %{
     gliner_knowledgator: {:knowledgator_gliner_pii_base_v1, "OBSCURA_GLINER_MODEL_DIR"},
@@ -102,11 +102,6 @@ defmodule Obscura.Eval.ModelSuites do
     {:ok, spec} = ModelRegistry.fetch(model)
     check_paths!(ModelRegistry.resolve_paths(spec, model_dir: dir), key)
     require_modules!([Ortex, Tokenizers.Tokenizer], "OBSCURA_GLINER_ORTEX=1")
-  end
-
-  def check!(:gliner_coreml, env) do
-    unless :os.type() == {:unix, :darwin}, do: Mix.raise("CoreML requires macOS.")
-    check!(:gliner_urchade, env)
   end
 
   # The Nx evaluator cannot complete this end-to-end test within its timeout.

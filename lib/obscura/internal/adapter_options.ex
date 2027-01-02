@@ -26,7 +26,7 @@ defmodule Obscura.Internal.AdapterOptions do
              max_length class_token_index embed_ent_token)a
   @ortex @gliner ++
            ~w(dependency_checker model_dir config_path tokenizer_path onnx_path
-                       execution_providers optimization_level profile_prefix ortex_module coreml_options)a
+                       execution_providers optimization_level ortex_module)a
   @filter ~w(score min_span_logprob label_map)a
   @filter_build @backend ++
                   ~w(checkpoint config decoder discard_overlapping_spans dtypes
@@ -55,6 +55,23 @@ defmodule Obscura.Internal.AdapterOptions do
   @spec validate(term(), atom()) :: Options.result()
   def validate([], _scope), do: :ok
   def validate(opts, scope), do: Options.validate(opts, keys(scope))
+
+  @spec ortex_providers(keyword()) :: {:ok, [atom()]} | {:error, Obscura.ConfigurationError.t()}
+  def ortex_providers(opts) do
+    providers = Keyword.get(opts, :execution_providers, [:cpu])
+
+    # Upstream silently maps unknown provider names to CPU.
+    if is_list(providers) and providers != [] and
+         Enum.all?(providers, &(&1 in ~w(cpu cuda tensorrt acl dnnl onednn directml rocm)a)) do
+      {:ok,
+       Enum.map(providers, fn
+         :dnnl -> :onednn
+         provider -> provider
+       end)}
+    else
+      Options.invalid(:execution_providers)
+    end
+  end
 
   @spec take(keyword(), atom()) :: keyword()
   def take(opts, scope), do: Keyword.take(opts, keys(scope))
