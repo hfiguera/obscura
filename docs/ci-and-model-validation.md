@@ -164,10 +164,9 @@ OBSCURA_GLINER_ORTEX=1 mix test.experimental --suite gliner_ortex
 | --- | --- |
 | `privacy_filter` | Native `OBSCURA_PRIVACY_FILTER_CHECKPOINT`. Choose `OBSCURA_PRIVACY_FILTER_BACKEND` from `exla` (default), experimental `emlx` or `binary`. |
 | `privacy_filter_parity` | Python-original layout in `OBSCURA_PRIVACY_FILTER_CHECKPOINT` or `.cache/privacy-filter/openai-original`. Use `emlx` (default) or `binary`. |
-| `gliner_ortex` | `OBSCURA_GLINER_ORTEX=1` for tensor checks. |
+| `gliner_ortex` | `OBSCURA_GLINER_ORTEX=1` for GLiNER input transfers and full logit reads. |
 | `gliner_knowledgator` | Ortex and `OBSCURA_GLINER_MODEL_DIR` for the base model. |
 | `gliner_urchade` | Ortex and `OBSCURA_GLINER_URCHADE_MODEL_DIR` for CPU inference and Python parity. |
-| `gliner_coreml` | The Urchade export and an Ortex build with CoreML on macOS. |
 | `gliner_nvidia` | Ortex and `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for the NVIDIA ONNX export. |
 
 Keep `OBSCURA_GLINER_ORTEX=1` set for all Ortex rows. For the other
@@ -179,7 +178,6 @@ A successful tensor test provides no evidence of model accuracy.
 
 The Ortex job requires the Knowledgator export. Repository variables for
 the Urchade and NVIDIA directories enable their respective checks.
-`OBSCURA_ENABLE_COREML_CI=true` adds the separate CoreML check.
 Apple runners can opt into Python-original Privacy Filter parity with
 `OBSCURA_PRIVACY_FILTER_PARITY_CHECKPOINT`.
 

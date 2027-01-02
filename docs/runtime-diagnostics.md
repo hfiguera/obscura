@@ -93,10 +93,9 @@ preparation. Confirm the actual device in the runtime metadata.
 EXLA is not synonymous with GPU. A run that cannot identify an actual device
 must report CPU or unknown.
 
-ONNX Runtime CoreML requires the same distinction. A CoreML profile can prove
-that ONNX Runtime assigned nodes to `CoreMLExecutionProvider`; it cannot prove
-GPU-only execution because CoreML's applicable mode is `CPUAndGPU`. Reports
-must also disclose CPU fallback and compare latency against the CPU provider.
+The Urchade GLiNER profile uses Ortex CPU. For other Ortex configurations,
+`execution_providers` records the requested providers. This field alone
+cannot establish which device ran a particular operation.
 
 ## Safe Output
 

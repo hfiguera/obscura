@@ -16,20 +16,9 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
       System.get_env("OBSCURA_GLINER_OPERATIONAL_OUTPUT") ||
         "eval/reports/urchade-gliner-operational-characterization.json"
 
-    provider =
-      case System.get_env("OBSCURA_GLINER_OPERATIONAL_PROVIDER", "cpu") do
-        "cpu" -> :cpu
-        "coreml" -> :coreml
-        other -> raise "unsupported provider: #{other}"
-      end
-
-    profile_prefix =
-      if provider == :coreml do
-        System.get_env(
-          "OBSCURA_GLINER_OPERATIONAL_PROFILE_PREFIX",
-          "eval/reports/profiles/urchade-coreml"
-        )
-      end
+    if System.get_env("OBSCURA_GLINER_OPERATIONAL_PROVIDER", "cpu") != "cpu" do
+      raise "The Urchade operational benchmark requires CPU execution"
+    end
 
     concurrencies = [1, 2, 4, 8, 16]
 
@@ -45,8 +34,7 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
       GLiNEROrtex.build(
         model: :urchade_gliner_multi_pii_v1,
         model_dir: model_dir,
-        execution_providers: [provider],
-        profile_prefix: profile_prefix
+        execution_providers: [:cpu]
       )
 
     preparation_ms =
@@ -82,11 +70,9 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
       prepared_at: DateTime.utc_now(),
       backend_metadata: %{
         runtime: :ortex,
-        requested_execution_providers: [provider],
-        provider_verified: provider == :cpu,
-        provider_verification:
-          if(provider == :cpu, do: :only_cpu_provider_requested, else: :pending_profile),
-        coreml_options: serving.provider_metadata[:coreml_options]
+        requested_execution_providers: [:cpu],
+        provider_verified: true,
+        provider_verification: :only_cpu_provider_requested
       }
     }
 
@@ -125,7 +111,7 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
               concurrency: concurrency,
               repetitions: 2,
               timeout: 300_000,
-              gpu: provider == :coreml
+              gpu: false
             )
           end)
 
@@ -148,15 +134,13 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
         duration_ms: 300_000,
         request_count: 200,
         timeout: 300_000,
-        gpu: provider == :coreml
+        gpu: false
       )
 
     resilience =
       Resilience.run(runtime, supervisor, host, List.first(loaded).selected_samples)
 
     Supervisor.stop(supervisor)
-
-    provider_evidence = provider_evidence(provider, serving)
 
     report = %{
       schema_version: 1,
@@ -170,7 +154,7 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
         revision: "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d",
         onnx_sha256: "da317b3dafb6ea26c19bc8725d3c969f788a4669e52e080cf5f56a4e057581b5"
       },
-      provider: Map.merge(runtime.backend_metadata, provider_evidence),
+      provider: runtime.backend_metadata,
       cold_lifecycle: %{
         fresh_os_process: true,
         assets_preprovisioned: true,
@@ -192,7 +176,10 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
         model_builds: 1,
         per_request_rebuild_detected: false
       },
-      limitations: limitations(provider_evidence)
+      limitations: [
+        :accuracy_gate_failed,
+        :length_stratified_subset_not_full_operational_selection
+      ]
     }
 
     File.mkdir_p!(Path.dirname(output))
@@ -217,50 +204,6 @@ defmodule Obscura.Eval.GLiNERUrchadeOperational do
     |> Jason.encode!()
     |> then(&:crypto.hash(:sha256, &1))
     |> Base.encode16(case: :lower)
-  end
-
-  defp provider_evidence(:cpu, _serving) do
-    %{
-      provider_verified: true,
-      provider_verification: :only_cpu_provider_requested,
-      gpu_only_proven: false
-    }
-  end
-
-  defp provider_evidence(:coreml, serving) do
-    case GLiNEROrtex.finish_profiling(serving) do
-      {:ok, summary} ->
-        summary
-        |> Map.put(:provider_verified, summary.coreml_participated)
-        |> Map.put(:provider_verification, summary.status)
-
-      {:error, reason} ->
-        %{
-          provider_verified: false,
-          provider_verification: :profile_failed,
-          provider_verification_error: inspect(reason),
-          gpu_only_proven: false
-        }
-    end
-  end
-
-  defp limitations(provider_evidence) do
-    base = [
-      :accuracy_gate_failed,
-      :length_stratified_subset_not_full_operational_selection,
-      :gpu_memory_unavailable_for_ortex
-    ]
-
-    cond do
-      provider_evidence[:provider_verification] == :only_cpu_provider_requested ->
-        base
-
-      provider_evidence[:coreml_participated] ->
-        [:coreml_participation_does_not_prove_gpu_only_execution | base]
-
-      true ->
-        [:coreml_provider_assignment_not_verified | base]
-    end
   end
 end
 

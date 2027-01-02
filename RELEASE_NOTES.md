@@ -31,11 +31,22 @@ EXLA and the Ortex CPU GLiNER profile keep their existing backends.
 
 The experimental `Obscura.Recognizer.GLiNER.Native` adapter and
 `:hybrid_gliner_urchade_native` evaluation profile have been removed.
-Existing `:hybrid_gliner_urchade` callers continue to use Ortex CPU
-without configuration changes.
+The `:hybrid_gliner_urchade` profile still uses Ortex CPU with the same
+ONNX assets and thresholds.
 
-If you used the native adapter, install the project Ortex fork and Tokenizers,
-prepare the [Urchade ONNX export](docs/optional-dependencies-and-assets.md#urchade-gliner-multi-pii)
+Both Ortex adapters now use an upstream Git revision that supports Nx 1.1.
+Replace the local Ortex path dependency with the
+[pinned Git dependency](docs/optional-dependencies-and-assets.md#urchade-gliner-multi-pii)
+at revision `57039814`, keep Tokenizers and run `mix deps.get`.
+
+Remove `:coreml` from execution providers and use `[:cpu]` for Urchade.
+Remove `coreml_options`, `profile_prefix` and calls to `finish_profiling/1`.
+The `gliner_coreml` test suite has been retired. Code that directly uses
+`Ortex.Backend` should avoid partial tensor reads, explicit copies and
+deallocation, and unsupported tensor types such as FP8.
+
+If you used the native adapter, prepare the
+[Urchade ONNX export](docs/optional-dependencies-and-assets.md#urchade-gliner-multi-pii)
 and pass its directory to `Obscura.Profile.prepare(:hybrid_gliner_urchade, model_dir: dir)`.
 The old Safetensors bundle is incompatible. For direct calls, use
 `Obscura.Recognizer.GLiNER.Ortex.build/1` with `model: :urchade_gliner_multi_pii_v1`,

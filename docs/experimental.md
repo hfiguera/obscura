@@ -35,10 +35,9 @@ prevent using `:balanced`. It is not the accuracy leader. Its exact F1 was `0.72
 produced materially weaker person/location quality and more false positives.
 
 CPU characterization measured roughly `14.39 ms` mean and `25.94 ms` p95 at
-concurrency `1` on a 32-sample length-stratified heldout subset. That result is
-candidate characterization, not a promoted full operational matrix. CoreML is
-not recommended for the current dynamic ONNX graph because most operations
-fall back to CPU and measured latency was substantially worse.
+concurrency `1` on a 32-sample length-stratified heldout subset. This measurement covers the small subset only.
+The [Ortex comparison](https://github.com/hfiguera/obscura/blob/main/eval/gliner/README.md#cpu-benchmark)
+uses the full analysis selections and a separate redaction sample.
 
 ## spaCy CPU (Experimental)
 

@@ -170,7 +170,11 @@ defmodule Obscura.MixProject do
   defp gliner_ortex_deps do
     if System.get_env("OBSCURA_GLINER_ORTEX") == "1" do
       [
-        {:ortex, path: "vendor/ortex", only: [:dev, :test], optional: true},
+        {:ortex,
+         github: "elixir-nx/ortex",
+         ref: "57039814c49ee6dbc5b6bd41c80e05064e34ce2c",
+         only: [:dev, :test],
+         optional: true},
         {:tokenizers, "~> 0.5.1", optional: true}
       ]
     else

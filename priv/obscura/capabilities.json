@@ -126,7 +126,7 @@
       "status": "experimental",
       "profiles": ["hybrid_gliner_urchade"],
       "dependencies": [
-        {"name": "ortex", "requirement": "path: \"vendor/ortex\"", "kind": "conditional_vendored_dev_test"},
+        {"name": "ortex", "requirement": "ref: \"57039814c49ee6dbc5b6bd41c80e05064e34ce2c\"", "kind": "conditional_git_dev_test"},
         {"name": "tokenizers", "requirement": "~> 0.5.1", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_GLINER_ORTEX", "OBSCURA_GLINER_MODEL_DIR", "OBSCURA_GLINER_ONNX_PATH", "OBSCURA_GLINER_ONNX_VARIANT", "OBSCURA_EVAL_GLINER_ORTEX"],
@@ -146,7 +146,7 @@
       "status": "experimental",
       "profiles": [],
       "dependencies": [
-        {"name": "ortex", "requirement": "path: \"vendor/ortex\"", "kind": "conditional_vendored_dev_test"},
+        {"name": "ortex", "requirement": "ref: \"57039814c49ee6dbc5b6bd41c80e05064e34ce2c\"", "kind": "conditional_git_dev_test"},
         {"name": "tokenizers", "requirement": "~> 0.5.1", "kind": "optional"}
       ],
       "environment_variables": ["OBSCURA_NER_ORTEX_MODEL_DIR"],

@@ -254,7 +254,7 @@ to redistribute the trained weights. See [model terms](model-asset-licensing.md)
 - Pinned revision: `1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d`
 - Used by: public experimental profile `:hybrid_gliner_urchade`
 - Adapter: `Obscura.Recognizer.GLiNER.Ortex`
-- Dependency: conditional optional Obscura fork of `ortex 0.1.10`
+- Dependency: optional [upstream Ortex](https://github.com/elixir-nx/ortex/tree/57039814c49ee6dbc5b6bd41c80e05064e34ce2c) pinned for Nx 1.1
 - Assets: locally exported `model.onnx`, tokenizer/config files from
   `microsoft/mdeberta-v3-base`
 - Reported license: Apache-2.0; full provenance still requires project-owner
@@ -262,13 +262,12 @@ to redistribute the trained weights. See [model terms](model-asset-licensing.md)
 
 Host applications selecting this profile must add the CPU runtime and tokenizer
 dependencies explicitly. The Hex release of Ortex 0.1.10 requires Nx 0.x.
-Copy the source from `vendor/ortex` in the matching Obscura repository
-revision into the host project at the path below. The Obscura Hex package
-excludes this fork.
+Use the Git revision below for Nx 1.1. Replace any local Ortex path dependency
+and run `mix deps.get`. Building Ortex requires Git and a Rust toolchain.
 
 ```elixir
 [
-  {:ortex, path: "vendor/ortex"},
+  {:ortex, github: "elixir-nx/ortex", ref: "57039814c49ee6dbc5b6bd41c80e05064e34ce2c"},
   {:tokenizers, "~> 0.5.1"}
 ]
 ```
@@ -290,30 +289,6 @@ Prepare and reuse the runtime:
 
 Obscura.analyze("Rachel works at Google in Paris.", profile: runtime)
 ```
-
-The project-local Ortex fork adds structured CoreML options and ONNX Runtime
-profiling. On Apple Silicon, callers can explicitly request:
-
-```elixir
-Obscura.Recognizer.GLiNER.Ortex.build(
-  model: :urchade_gliner_multi_pii_v1,
-  model_dir: model_dir,
-  execution_providers: [:coreml],
-  coreml_options: [
-    model_format: :ml_program,
-    compute_units: :cpu_and_gpu,
-    require_static_input_shapes: false,
-    enable_on_subgraphs: false
-  ],
-  profile_prefix: ".cache/ortex-profiles/urchade"
-)
-```
-
-This is a diagnostic path, not a recommended accelerator configuration. The
-current dynamic export preserves output parity but is substantially slower than
-CPU and uses extensive CPU fallback. `finish_profiling/1` proves provider
-assignment, not GPU-only execution. Model assets and generated native binaries
-remain outside the package and repository.
 
 The registry and asset manifest pin the reviewed revision. Authoritative
 benchmarks must continue recording it so an upstream branch change cannot
@@ -396,12 +371,8 @@ Project development setup:
 OBSCURA_GLINER_ORTEX=1 mix deps.get
 ```
 
-Dependencies:
-
-```elixir
-{:ortex, path: "vendor/ortex"}
-{:tokenizers, "~> 0.5.1"}
-```
+Host applications should use the [same pinned dependencies](#urchade-gliner-multi-pii)
+for both adapters.
 
 GLiNER with Ortex requires a compatible ONNX graph, `tokenizer.json`, and GLiNER config.
 Configure `OBSCURA_GLINER_MODEL_DIR` or explicit paths. Generic token
@@ -415,7 +386,7 @@ the exact ONNX, tokenizer, and config hashes recorded in
 `OBSCURA_GLINER_NVIDIA_MODEL_DIR` for tagged parity tests or pass `model_dir`
 directly.
 
-For the Ortex tensor, model parity and CoreML tests, see the
+For the Ortex tensor and model parity tests, see the
 [model test commands](https://github.com/hfiguera/obscura/blob/main/docs/ci-and-model-validation.md#running-model-tests).
 
 No ONNX model is bundled. ONNX Runtime execution provider availability is

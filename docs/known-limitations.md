@@ -62,10 +62,10 @@ surface.
   remains subject to the applicable LDC and upstream terms.
 - The Apache-licensed Urchade GLiNER candidate has reproducible Ortex
   support, but exact F1 is lower than `:balanced` on all three authoritative
-  datasets. The Obscura Ortex fork can verify CoreML provider assignment, but
-  the dynamic Urchade graph falls back heavily to CPU and measured `57.10x`
-  slower warm inference than the CPU provider. CoreML does not expose a strict
-  GPU-only mode. The candidate and its CoreML path remain experimental.
+  datasets. The public profile uses CPU inference. The adapter reads complete
+  output tensors. The pinned Ortex backend lacks bounded reads and explicit
+  copy and deallocation support. Keep raw Ortex tensors out of code that
+  depends on those operations.
 - Jean-Baptiste uses a tokenizer fallback from `FacebookAI/roberta-large`; both
   model and tokenizer terms must be reviewed.
 - OpenMed Privacy Filter license metadata is not a clear production grant.

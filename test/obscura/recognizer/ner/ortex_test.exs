@@ -27,6 +27,11 @@ defmodule Obscura.Recognizer.NER.OrtexTest do
            ]
   end
 
+  test "rejects CoreML before loading a token classifier" do
+    assert {:error, %Obscura.ConfigurationError{option: :execution_providers}} =
+             Ortex.build(execution_providers: [:coreml, :cpu])
+  end
+
   test "returns clear missing Ortex dependency error" do
     assert {:error, {:missing_optional_dependency, :ortex}} =
              Ortex.build(dependency_checker: fn _module -> false end)
