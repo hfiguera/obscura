@@ -109,7 +109,7 @@
       "dependencies": [
         {"name": "emlx", "requirement": "~> 0.6.0", "kind": "conditional_dev_test"}
       ],
-      "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_PRIVACY_FILTER_BACKEND", "OBSCURA_GLINER_NATIVE_BACKEND", "OBSCURA_GLINER_NATIVE", "OBSCURA_EMLX_MODEL"],
+      "environment_variables": ["OBSCURA_REAL_MODEL_BACKEND", "OBSCURA_PRIVACY_FILTER_BACKEND", "OBSCURA_EMLX_MODEL"],
       "platforms": ["macOS Apple Silicon"],
       "backends": ["emlx_gpu"],
       "network_during_setup": true,

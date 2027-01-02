@@ -2,13 +2,11 @@ defmodule Obscura.Eval.PresidioCompatibility.ServingBuilder do
   @moduledoc false
 
   alias Obscura.Eval.EntityMapping
-  alias Obscura.Eval.PresidioCompatibility.GLiNEROptions
   alias Obscura.Eval.PresidioCompatibility.Profiles
   alias Obscura.Internal.AdapterOptions
   alias Obscura.PrivacyFilter.LabelMap, as: PrivacyFilterLabelMap
   alias Obscura.PrivacyFilter.OpenMedPolicy
   alias Obscura.PrivacyFilter.Serving, as: PrivacyFilterServing
-  alias Obscura.Recognizer.GLiNER.Native, as: GLiNERNative
   alias Obscura.Recognizer.GLiNER.Ortex, as: GLiNEROrtex
   alias Obscura.Recognizer.NER.Routing
   alias Obscura.Recognizer.NER.Serving
@@ -56,18 +54,11 @@ defmodule Obscura.Eval.PresidioCompatibility.ServingBuilder do
     |> Serving.build()
   end
 
-  def build(profile, opts) when Profiles.is_gliner_ortex(profile) do
+  def build(profile, opts) when Profiles.is_gliner(profile) do
     opts
-    |> GLiNEROptions.gliner_serving_opts(profile)
+    |> Keyword.put(:model, Keyword.get(opts, :gliner_model, :knowledgator_gliner_pii_base_v1))
     |> AdapterOptions.take(:ortex)
     |> GLiNEROrtex.build()
-  end
-
-  def build(profile, opts) when Profiles.is_gliner_native(profile) do
-    opts
-    |> GLiNEROptions.gliner_serving_opts(profile)
-    |> AdapterOptions.take(:native)
-    |> GLiNERNative.build()
   end
 
   def build(profile, opts) when Profiles.is_privacy_filter(profile) do

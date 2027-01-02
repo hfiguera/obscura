@@ -112,7 +112,6 @@ defmodule Mix.Tasks.Obscura.Eval do
           gliner_label_profile: :string,
           gliner_threshold: :float,
           gliner_per_label_thresholds: :string,
-          gliner_native: :boolean,
           privacy_filter_native: :boolean,
           privacy_filter_checkpoint: :string,
           privacy_filter_model_id: :string,
@@ -201,7 +200,6 @@ defmodule Mix.Tasks.Obscura.Eval do
       gliner_threshold: Keyword.get(parsed, :gliner_threshold),
       gliner_per_label_thresholds:
         parsed |> Keyword.get(:gliner_per_label_thresholds) |> to_label_thresholds(),
-      gliner_native: Keyword.get(parsed, :gliner_native, false),
       privacy_filter_native: Keyword.get(parsed, :privacy_filter_native, false),
       privacy_filter_checkpoint: Keyword.get(parsed, :privacy_filter_checkpoint),
       privacy_filter_model_id: Keyword.get(parsed, :privacy_filter_model_id),

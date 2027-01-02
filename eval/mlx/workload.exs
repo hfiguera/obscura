@@ -1,7 +1,6 @@
 defmodule MLXWorkload do
   @moduledoc false
   alias Obscura.Eval.Operational.Dataset
-  alias Obscura.Recognizer.GLiNER.Native
 
   @compile {:no_warn_undefined, EMLX}
   @datasets [
@@ -9,32 +8,6 @@ defmodule MLXWorkload do
     synth_dataset_v2_all: 108,
     nemotron_pii_test_subset_all: 36
   ]
-
-  def prepare(:hybrid_gliner_urchade = profile, backend, []) do
-    # Only the benchmark injects a native serving into the CPU profile.
-    {dir, options} = gliner_options(backend)
-    model = verify_gliner!(dir, backend)
-
-    {prep_us, {:ok, runtime}} =
-      :timer.tc(fn -> Obscura.Profile.Runtime.build(profile, [model_dir: dir] ++ options) end)
-
-    serving = runtime.resources.gliner
-
-    case backend do
-      :ortex ->
-        %{execution_providers: [:cpu], runtime_module: Ortex} = serving
-        true = serving.paths.onnx_path == Path.join(dir, "model.onnx")
-
-      _ ->
-        %{backend: ^backend, device: :gpu, compiler_fallback: :raise, backend_fallback: :raise} =
-          serving.metadata
-
-        true = serving.metadata.weights_sha256 == model.weights
-    end
-
-    {prep_us, %{gliner: Map.put(model, :config_hash, hash(serving.config))},
-     [profile: runtime, include_text: false, telemetry: false]}
-  end
 
   def prepare(profile, backend, extra) do
     {options, models} = model_options(profile)
@@ -49,42 +22,6 @@ defmodule MLXWorkload do
     roles = models.(runtime, backend)
     opts = [profile: runtime, include_text: false, telemetry: false]
     {prep_us, roles, opts}
-  end
-
-  defp gliner_options(:ortex) do
-    {System.fetch_env!("OBSCURA_GLINER_URCHADE_MODEL_DIR"), [execution_providers: [:cpu]]}
-  end
-
-  defp gliner_options(:emlx) do
-    builder = fn opts ->
-      opts
-      |> Obscura.Internal.AdapterOptions.take(:native)
-      |> Keyword.put(:backend, :emlx)
-      |> Native.build()
-    end
-
-    {System.fetch_env!("OBSCURA_GLINER_NATIVE_MODEL_DIR"), [gliner_serving_builder: builder]}
-  end
-
-  defp verify_gliner!(dir, backend) do
-    reference =
-      File.read!(Path.join(__DIR__, "../gliner/urchade-export-reference.json")) |> JSON.decode!()
-
-    files = reference["export"]["files"]
-
-    {file, weights} =
-      if backend == :ortex,
-        do: {"model.onnx", files["model.onnx"]},
-        else:
-          {"model.safetensors",
-           "cd7aa7a88fe1cdc03ac8e3c2940708d245a9744f4b7102d758e4d0618abb6829"}
-
-    for name <- ["tokenizer.json", "gliner_config.json"] do
-      verify_file!(dir, name, Map.fetch!(files, name))
-    end
-
-    verify_file!(dir, file, weights)
-    %{model: reference["model"]["id"], revision: reference["model"]["revision"], weights: weights}
   end
 
   defp model_options(:openmed_pii) do
@@ -170,13 +107,6 @@ defmodule MLXWorkload do
   @gib 1024 * 1024 * 1024
   def cache_threshold(:openmed_pii, _), do: 8 * @gib
 
-  def cache_threshold(:hybrid_gliner_urchade, :emlx) do
-    case System.get_env("OBSCURA_GLINER_BENCH_CACHE_GIB", "8") do
-      "8" -> 8 * @gib
-      "48" -> 48 * @gib
-    end
-  end
-
   def cache_threshold(_, _), do: nil
 
   def trim_cache(nil, _), do: :ok
@@ -185,9 +115,7 @@ defmodule MLXWorkload do
     if memory(:emlx).cache > threshold, do: EMLX.clear_cache()
   end
 
-  def reset(:ortex), do: :ok
   def reset(:emlx), do: EMLX.reset_peak_memory()
-  def memory(:ortex), do: nil
 
   def memory(:emlx) do
     m = EMLX.memory_info()

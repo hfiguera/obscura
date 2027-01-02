@@ -4,10 +4,13 @@ All notable changes to Obscura are documented in this file.
 
 ## Unreleased
 
+- Remove the experimental native GLiNER adapter and its evaluation profile.
+  [Migrate to Ortex](RELEASE_NOTES.md#gliner-on-ortex) using an ONNX export.
+  The public `:hybrid_gliner_urchade` profile continues to use Ortex CPU.
+
 - **Breaking** — [Replace Emily with optional EMLX](RELEASE_NOTES.md#apple-gpu-migration)
   for Apple Silicon inference. This affects explicit backend selections in
-  Balanced, Accurate and Privacy Filter, and the experimental native GLiNER
-  adapter. The public GLiNER profile continues to use Ortex CPU.
+  Balanced, Accurate and Privacy Filter.
 - Add shared GPU command queues for concurrent Balanced and Accurate callers
   with `emlx_queues: 2` and support the Python-original Privacy Filter layout
   in EMLX parity checks.

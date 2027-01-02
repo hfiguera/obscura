@@ -1,6 +1,7 @@
 defmodule Obscura.Eval.PresidioCompatibility.Profiles do
   @moduledoc false
 
+  alias Obscura.Eval.PresidioCompatibility.GLiNEROptions
   alias Obscura.Eval.Profile
   alias Obscura.Profile, as: ProductProfile
 
@@ -22,22 +23,14 @@ defmodule Obscura.Eval.PresidioCompatibility.Profiles do
     :hybrid_ner_tner_jean_location_cascade,
     :hybrid_ner_bigmed_conservative
   ]
-  @gliner_ortex_profiles [:gliner_ortex, :hybrid_gliner_ortex, :hybrid_gliner_urchade]
-  @gliner_native_profiles [:hybrid_gliner_urchade_native]
-  @gliner_profiles @gliner_ortex_profiles ++ @gliner_native_profiles
+  @gliner_profiles [:gliner_ortex, :hybrid_gliner_ortex, :hybrid_gliner_urchade]
   @privacy_filter_profiles [:privacy_filter_native, :hybrid_privacy_filter_native]
 
   defguard is_real_ner(profile) when profile in @real_model_profiles
   defguard is_gliner(profile) when profile in @gliner_profiles
-  defguard is_gliner_ortex(profile) when profile in @gliner_ortex_profiles
-  defguard is_gliner_native(profile) when profile in @gliner_native_profiles
   defguard is_privacy_filter(profile) when profile in @privacy_filter_profiles
 
-  def opt_in_skip_reason(profile, opts) when profile in @gliner_native_profiles do
-    if gliner_native_opt_in?(opts), do: nil, else: "Native GLiNER opt-in missing."
-  end
-
-  def opt_in_skip_reason(profile, opts) when profile in @gliner_ortex_profiles do
+  def opt_in_skip_reason(profile, opts) when profile in @gliner_profiles do
     if gliner_ortex_opt_in?(opts), do: nil, else: "GLiNER Ortex opt-in missing."
   end
 
@@ -63,8 +56,7 @@ defmodule Obscura.Eval.PresidioCompatibility.Profiles do
   def profile_group_label(profile) when profile in @privacy_filter_profiles,
     do: "Native privacy-filter"
 
-  def profile_group_label(profile) when profile in @gliner_ortex_profiles, do: "GLiNER Ortex"
-  def profile_group_label(profile) when profile in @gliner_native_profiles, do: "GLiNER Native"
+  def profile_group_label(profile) when profile in @gliner_profiles, do: "GLiNER Ortex"
   def profile_group_label(_profile), do: "Real local model"
 
   def requested_entities(profile, opts) do
@@ -107,28 +99,24 @@ defmodule Obscura.Eval.PresidioCompatibility.Profiles do
     Keyword.put(opts, :privacy_filter_model_id, "OpenMed/privacy-filter-nemotron-v2")
   end
 
+  defp apply_product_profile_defaults(opts, :hybrid_gliner_urchade) do
+    opts
+    |> Keyword.put_new(:gliner_model, :urchade_gliner_multi_pii_v1)
+    |> Keyword.put_new(:gliner_label_profile, :open_class)
+    |> Keyword.put_new(:gliner_per_label_thresholds, GLiNEROptions.urchade_thresholds())
+  end
+
   defp apply_product_profile_defaults(opts, _profile), do: opts
 
   def real_model_opt_in?(opts) do
     Keyword.get(opts, :real_model, false) or System.get_env("OBSCURA_EVAL_REAL_MODEL") == "1"
   end
 
-  defp gliner_ortex_opt_in?(opts) do
+  def gliner_ortex_opt_in?(opts) do
     Keyword.get(opts, :gliner_ortex, false) or
       System.get_env("OBSCURA_GLINER_ORTEX") == "1" or
       System.get_env("OBSCURA_EVAL_GLINER_ORTEX") == "1"
   end
-
-  defp gliner_native_opt_in?(opts) do
-    Keyword.get(opts, :gliner_native, false) or
-      System.get_env("OBSCURA_GLINER_NATIVE") == "1" or
-      System.get_env("OBSCURA_EVAL_GLINER_NATIVE") == "1"
-  end
-
-  def gliner_profile_opted_in?(profile, opts) when profile in @gliner_native_profiles,
-    do: gliner_native_opt_in?(opts)
-
-  def gliner_profile_opted_in?(_profile, opts), do: gliner_ortex_opt_in?(opts)
 
   defp privacy_filter_opt_in?(opts) do
     Keyword.get(opts, :privacy_filter_native, false) or

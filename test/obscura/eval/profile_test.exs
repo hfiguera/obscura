@@ -110,7 +110,7 @@ defmodule Obscura.Eval.ProfileTest do
     assert Profile.from_string("hybrid_gliner_urchade") == {:ok, :hybrid_gliner_urchade}
 
     assert Profile.from_string("hybrid_gliner_urchade_native") ==
-             {:ok, :hybrid_gliner_urchade_native}
+             {:error, {:unknown_profile, "hybrid_gliner_urchade_native"}}
 
     assert Profile.supported_entities(:hybrid_gliner_ortex) == [
              :credit_card,
@@ -129,9 +129,6 @@ defmodule Obscura.Eval.ProfileTest do
            ]
 
     assert Profile.supported_entities(:hybrid_gliner_urchade) ==
-             Profile.supported_entities(:hybrid_gliner_ortex)
-
-    assert Profile.supported_entities(:hybrid_gliner_urchade_native) ==
              Profile.supported_entities(:hybrid_gliner_ortex)
   end
 

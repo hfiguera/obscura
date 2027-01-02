@@ -165,35 +165,10 @@ defmodule Obscura.Eval.PresidioCompatibility.AnalyzerOptions do
   end
 
   def build(_sample, :hybrid_gliner_urchade, serving, opts) do
-    opts =
-      opts
-      |> Keyword.put_new(:gliner_model, :urchade_gliner_multi_pii_v1)
-      |> Keyword.put_new(:gliner_label_profile, :open_class)
-      |> Keyword.put_new(:gliner_per_label_thresholds, GLiNEROptions.urchade_thresholds())
-
     [
       profile: :hybrid_gliner_urchade,
+      gliner_serving: serving,
       entities: Profiles.requested_entities(:hybrid_gliner_urchade, opts),
-      recognizers: [
-        :default,
-        {GLiNER, GLiNEROptions.hybrid_gliner_opts(serving, opts)}
-      ],
-      recognizer_timeout: Keyword.get(opts, :recognizer_timeout, 120_000),
-      include_text: false
-    ]
-    |> Keyword.merge(phone_opts(opts))
-  end
-
-  def build(_sample, :hybrid_gliner_urchade_native, serving, opts) do
-    opts =
-      opts
-      |> Keyword.put_new(:gliner_model, :urchade_gliner_multi_pii_v1)
-      |> Keyword.put_new(:gliner_label_profile, :open_class)
-      |> Keyword.put_new(:gliner_per_label_thresholds, GLiNEROptions.urchade_thresholds())
-
-    [
-      profile: :hybrid_gliner_urchade_native,
-      entities: Profiles.requested_entities(:hybrid_gliner_urchade_native, opts),
       recognizers: [
         :default,
         {GLiNER, GLiNEROptions.hybrid_gliner_opts(serving, opts)}

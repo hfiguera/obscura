@@ -10,10 +10,10 @@ EXLA and the Ortex CPU GLiNER profile keep their existing backends.
    application, resolve dependencies and rebuild. The default Apple Silicon
    archive needs macOS 26.2+. The older-system compatibility build is untested.
 2. Select `real_model_backend: :emlx` for Balanced and Accurate, or
-   `backend: :emlx` for Privacy Filter. Native GLiNER now defaults to EMLX.
+   `backend: :emlx` for Privacy Filter.
    Replace `--backend emily` with `--backend emlx`. Set the corresponding
-   `OBSCURA_REAL_MODEL_BACKEND`, `OBSCURA_PRIVACY_FILTER_BACKEND` or
-   `OBSCURA_GLINER_NATIVE_BACKEND` to `emlx`. For repository tooling,
+   `OBSCURA_REAL_MODEL_BACKEND` or `OBSCURA_PRIVACY_FILTER_BACKEND`
+   to `emlx`. For repository tooling,
    replace `OBSCURA_MLX_MODEL=1` with `OBSCURA_EMLX_MODEL=1`.
 3. Remove `emily_device`, `emily_fallback`, `OBSCURA_EMILY_DEVICE` and
    `OBSCURA_EMILY_FALLBACK`. Obscura's EMLX path requires a GPU and fails
@@ -26,6 +26,23 @@ EXLA and the Ortex CPU GLiNER profile keep their existing backends.
 5. Operational reports use schema version 2 and identify Apple runs as `apple_emlx`, use
    `fallback_policy` and report `emlx_active` and `emlx_cache` allocator
    metrics. Keep historical reports under their original backend labels.
+
+## GLiNER on Ortex
+
+The experimental `Obscura.Recognizer.GLiNER.Native` adapter and
+`:hybrid_gliner_urchade_native` evaluation profile have been removed.
+Existing `:hybrid_gliner_urchade` callers continue to use Ortex CPU
+without configuration changes.
+
+If you used the native adapter, install the project Ortex fork and Tokenizers,
+prepare the [Urchade ONNX export](docs/optional-dependencies-and-assets.md#urchade-gliner-multi-pii)
+and pass its directory to `Obscura.Profile.prepare(:hybrid_gliner_urchade, model_dir: dir)`.
+The old Safetensors bundle is incompatible. For direct calls, use
+`Obscura.Recognizer.GLiNER.Ortex.build/1` with `model: :urchade_gliner_multi_pii_v1`,
+remove `adapter: :native` and drop the GPU options. In repository tooling,
+replace `OBSCURA_GLINER_NATIVE*` settings with `OBSCURA_GLINER_ORTEX=1`.
+Point `OBSCURA_GLINER_MODEL_DIR` at the ONNX export for evaluation and
+`OBSCURA_GLINER_URCHADE_MODEL_DIR` at the same directory for the Urchade tests.
 
 ## Optional Plug dependency
 

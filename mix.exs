@@ -89,7 +89,7 @@ defmodule Obscura.MixProject do
     base_deps ++
       quality_deps() ++
       real_model_deps() ++
-      emlx_deps() ++ gliner_ortex_deps() ++ gliner_tokenizer_deps()
+      emlx_deps() ++ gliner_ortex_deps()
   end
 
   defp quality_deps do
@@ -157,15 +157,9 @@ defmodule Obscura.MixProject do
     end
   end
 
-  defp gliner_native_backend do
-    System.get_env("OBSCURA_GLINER_NATIVE_BACKEND") ||
-      if System.get_env("OBSCURA_GLINER_NATIVE") == "1", do: "emlx"
-  end
-
   defp emlx_deps do
     if System.get_env("OBSCURA_REAL_MODEL_BACKEND") == "emlx" or
          System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") == "emlx" or
-         gliner_native_backend() == "emlx" or
          System.get_env("OBSCURA_EMLX_MODEL") == "1" do
       [{:emlx, "~> 0.6.0", only: [:dev, :test], optional: true}]
     else
@@ -175,16 +169,10 @@ defmodule Obscura.MixProject do
 
   defp gliner_ortex_deps do
     if System.get_env("OBSCURA_GLINER_ORTEX") == "1" do
-      [{:ortex, path: "vendor/ortex", only: [:dev, :test], optional: true}]
-    else
-      []
-    end
-  end
-
-  defp gliner_tokenizer_deps do
-    if System.get_env("OBSCURA_GLINER_ORTEX") == "1" or
-         gliner_native_backend() == "emlx" do
-      [{:tokenizers, "~> 0.5.1", optional: true}]
+      [
+        {:ortex, path: "vendor/ortex", only: [:dev, :test], optional: true},
+        {:tokenizers, "~> 0.5.1", optional: true}
+      ]
     else
       []
     end

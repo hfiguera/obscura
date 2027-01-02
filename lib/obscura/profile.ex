@@ -104,7 +104,6 @@ defmodule Obscura.Profile do
     :hybrid_ner_ortex_piiranha_v1,
     :gliner_ortex,
     :hybrid_gliner_ortex,
-    :hybrid_gliner_urchade_native,
     :phi,
     :real_ner,
     :real_pii

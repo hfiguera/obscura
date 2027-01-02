@@ -24,13 +24,9 @@ defmodule Obscura.Internal.AdapterOptions do
                bumblebee_text_module telemetry)a
   @gliner ~w(model label_profile threshold per_label_thresholds flat_ner multi_label max_width
              max_length class_token_index embed_ent_token)a
-  @gliner_build @gliner ++
-                  ~w(dependency_checker model_dir config_path tokenizer_path manifest_path)a
-  @ortex @gliner_build ++ ~w(onnx_path execution_providers optimization_level profile_prefix
-                            ortex_module coreml_options)a
-  @native @gliner_build ++
-            ~w(backend weights_path shape_buckets verify_weights_hash backend_transfer
-               application_starter defn_jit)a
+  @ortex @gliner ++
+           ~w(dependency_checker model_dir config_path tokenizer_path onnx_path
+                       execution_providers optimization_level profile_prefix ortex_module coreml_options)a
   @filter ~w(score min_span_logprob label_map)a
   @filter_build @backend ++
                   ~w(checkpoint config decoder discard_overlapping_spans dtypes
@@ -48,9 +44,8 @@ defmodule Obscura.Internal.AdapterOptions do
   def keys(:spacy_recognizer), do: [:boundary_policy | @context]
   def keys(:phone), do: [:phone_parser_filter | @context]
   def keys(:gliner), do: @gliner
-  def keys(:gliner_recognizer), do: [:adapter | @context ++ @native ++ @ortex]
+  def keys(:gliner_recognizer), do: [:adapter | @context ++ @ortex]
   def keys(:ortex), do: @ortex
-  def keys(:native), do: @native
   def keys(:filter), do: @filter
   def keys(:filter_build), do: @filter_build
 

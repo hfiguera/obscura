@@ -14,7 +14,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
       :onnx_variants,
       :config_file,
       :tokenizer_file,
-      :native_weights_file,
       :license,
       :architecture,
       prompt_joiner: " ",
@@ -42,7 +41,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
        },
        config_file: "gliner_config.json",
        tokenizer_file: "tokenizer.json",
-       native_weights_file: nil,
        license: "Apache-2.0",
        architecture: "GLiNER UniEncoder span model"
      }}
@@ -62,7 +60,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
        },
        config_file: "gliner_config.json",
        tokenizer_file: "tokenizer.json",
-       native_weights_file: nil,
        license: "Apache-2.0",
        architecture: "GLiNER PII Edge UniEncoder span model"
      }}
@@ -78,7 +75,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
        onnx_variants: %{full: "model.onnx"},
        config_file: "gliner_config.json",
        tokenizer_file: "tokenizer.json",
-       native_weights_file: "model.safetensors",
        license: "Apache-2.0",
        architecture: "GLiNER UniEncoder span model with mDeBERTa-v3-base encoder",
        accepted_model_types: [nil, "gliner"],
@@ -98,7 +94,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
        onnx_variants: %{full: "model.onnx"},
        config_file: "gliner_config.json",
        tokenizer_file: "tokenizer.json",
-       native_weights_file: nil,
        license: "NVIDIA Open Model License",
        architecture: "GLiNER large-v2.1 PII/PHI span model with DeBERTa-v3-large encoder",
        prompt_joiner: "",
@@ -156,29 +151,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
     validate_paths(paths)
   end
 
-  @doc false
-  @spec resolve_native_paths(ModelSpec.t(), keyword()) :: {:ok, map()} | {:error, term()}
-  def resolve_native_paths(%ModelSpec{native_weights_file: nil} = spec, _opts),
-    do: {:error, {:native_gliner_not_supported, spec.id}}
-
-  def resolve_native_paths(%ModelSpec{} = spec, opts) do
-    model_dir =
-      Keyword.get(opts, :model_dir) ||
-        System.get_env("OBSCURA_GLINER_NATIVE_MODEL_DIR") ||
-        System.get_env("OBSCURA_GLINER_MODEL_DIR")
-
-    paths = %{
-      model_dir: model_dir,
-      weights_path: Keyword.get(opts, :weights_path) || join(model_dir, spec.native_weights_file),
-      tokenizer_path: Keyword.get(opts, :tokenizer_path) || join(model_dir, spec.tokenizer_file),
-      config_path: Keyword.get(opts, :config_path) || join(model_dir, spec.config_file),
-      manifest_path:
-        Keyword.get(opts, :manifest_path) || join(model_dir, "obscura_native_manifest.json")
-    }
-
-    validate_native_paths(paths)
-  end
-
   defp validate_paths(%{model_dir: nil}), do: {:error, :missing_gliner_model_dir}
 
   defp validate_paths(paths) do
@@ -188,22 +160,6 @@ defmodule Obscura.Recognizer.GLiNER.ModelRegistry do
       {:config_path, :missing_gliner_config}
     ]
     |> Enum.find(fn {key, _reason} -> not File.exists?(Map.fetch!(paths, key)) end)
-    |> case do
-      nil -> {:ok, paths}
-      {key, reason} -> {:error, {reason, Map.fetch!(paths, key)}}
-    end
-  end
-
-  defp validate_native_paths(%{model_dir: nil}), do: {:error, :missing_gliner_native_model_dir}
-
-  defp validate_native_paths(paths) do
-    [
-      {:weights_path, :missing_gliner_native_weights},
-      {:tokenizer_path, :missing_gliner_tokenizer},
-      {:config_path, :missing_gliner_config},
-      {:manifest_path, :missing_gliner_native_manifest}
-    ]
-    |> Enum.find(fn {key, _reason} -> not File.regular?(Map.fetch!(paths, key)) end)
     |> case do
       nil -> {:ok, paths}
       {key, reason} -> {:error, {reason, Map.fetch!(paths, key)}}

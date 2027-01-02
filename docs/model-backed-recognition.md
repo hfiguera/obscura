@@ -254,7 +254,7 @@ across recognizers.
 
 ## Experimental Adapters
 
-Obscura contains experimental adapters for GLiNER through Ortex or native Nx,
+Obscura contains experimental adapters for GLiNER through Ortex,
 generic ONNX token classification, and native Privacy Filter checkpoints.
 They are useful for controlled evaluation but are outside the stable `0.5.x`
 compatibility promise.
