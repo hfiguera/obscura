@@ -5,6 +5,7 @@ defmodule Obscura.Vault.ETS do
 
   use GenServer
 
+  alias Obscura.Input
   alias Obscura.Internal.Options
   alias Obscura.Vault.Common
   alias Obscura.Vault.Entry
@@ -105,7 +106,7 @@ defmodule Obscura.Vault.ETS do
 
       entry = %Entry{
         entity: entity,
-        value: value,
+        value: Input.detach_text(value),
         token: token,
         created_at: now,
         last_used_at: now,

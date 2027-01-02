@@ -1,5 +1,6 @@
 defmodule Obscura.Spacy.ServingTest do
   use ExUnit.Case, async: true
+  alias Obscura.Internal.ResultText
   alias Obscura.Recognizer.Spacy
   alias Obscura.Spacy.Assets
   alias Obscura.Spacy.Serving
@@ -118,6 +119,25 @@ defmodule Obscura.Spacy.ServingTest do
     assert {:error, :spacy_busy} = Serving.predict(server, "PRIVATE_SOURCE_MUST_NOT_QUEUE")
     assert %{busy: 1, queued_inputs: 0, workers: 1} = Serving.status(server)
     refute inspect(:sys.get_state(server)) =~ "PRIVATE_SOURCE"
+  end
+
+  test "a prediction sends only the selected text buffer to the pool" do
+    text = String.duplicate("São Paulo ", 12)
+    source = "prefix" <> text <> String.duplicate("x", 65_536)
+    slice = binary_part(source, 6, byte_size(text))
+    assert ResultText.borrowed?(slice)
+
+    # Inspect the actual request before the pool can garbage collect it.
+    server = self()
+    caller = Task.async(fn -> Serving.predict(server, slice) end)
+    lease = make_ref()
+    assert_receive {:"$gen_call", from, :reserve}
+    GenServer.reply(from, {:ok, lease})
+    assert_receive {:"$gen_call", from, {:predict, ^lease, payload}}
+    GenServer.reply(from, {:ok, []})
+    assert {:ok, []} = Task.await(caller)
+    assert payload == text
+    refute ResultText.borrowed?(payload)
   end
 
   test "a native worker must identify the host CPU backend", context do

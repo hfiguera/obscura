@@ -654,6 +654,20 @@ defmodule Obscura.Analyzer.BinaryOwnershipTest do
     assert Enum.all?(without_text, &is_nil(&1.text))
   end
 
+  test "unmatched redaction detaches a slice but reuses independent text" do
+    owned = String.duplicate("plain text ", 20)
+    source = owned <> String.duplicate("x", 65_536)
+    slice = binary_part(source, 0, byte_size(owned))
+    assert ResultText.borrowed?(slice)
+
+    assert {:ok, %{text: clean, items: []}} = Obscura.redact(slice, entities: [:email])
+    assert clean == owned
+    refute ResultText.borrowed?(clean)
+
+    assert {:ok, %{text: reused, items: []}} = Obscura.anonymize(owned, [])
+    assert :erts_debug.same(owned, reused)
+  end
+
   test "returned boundary object graphs do not retain borrowed source binaries" do
     operations = [
       fn ->

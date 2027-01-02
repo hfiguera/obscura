@@ -31,7 +31,7 @@ defmodule SharedScanning do
   end
 
   def run(["measure"]) do
-    data = IO.read(:stdio, :eof) |> Jason.decode!()
+    data = IO.read(:stdio, :eof) |> Jason.decode!(strings: :copy)
     {:ok, %{supported_entities: entities}} = Obscura.Profile.fetch(:fast)
     {:ok, %{supported_entities: ^entities}} = Obscura.Profile.fetch(:efficient)
     14 = length(entities)

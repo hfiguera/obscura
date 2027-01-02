@@ -3,6 +3,24 @@ defmodule Obscura.Eval.PresidioResearchLoaderTest do
 
   alias Obscura.Eval.PresidioResearchLoader
 
+  @tag :tmp_dir
+  test "retaining a sample does not keep the JSON snapshot alive", %{tmp_dir: dir} do
+    path = Path.join(dir, "samples.json")
+    on_exit(fn -> File.rm(path) end)
+
+    text = String.duplicate("São Paulo ", 16)
+    note = String.duplicate("x", 128)
+    row = %{full_text: text, metadata: %{note: note}, spans: []}
+    File.write!(path, Jason.encode!([row, row]))
+
+    assert {:ok, dataset} = PresidioResearchLoader.load(path: path)
+    assert [%{text: ^text, metadata: %{"note" => ^note}} = sample | _] = dataset.samples
+
+    for value <- [sample.text, sample.metadata["note"]] do
+      assert :binary.referenced_byte_size(value) == byte_size(value)
+    end
+  end
+
   test "rejects unknown profiles before selecting an empty smoke subset" do
     for profile <- [:unknown_profile, "unknown_profile"] do
       assert {:error, {:unknown_profile, ^profile}} =

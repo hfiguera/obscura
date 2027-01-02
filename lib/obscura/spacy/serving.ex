@@ -13,6 +13,7 @@ defmodule Obscura.Spacy.Serving do
   `stop/1` for explicit release. Status and crash formatting omit request data.
   """
   use GenServer
+  alias Obscura.Input
   alias Obscura.Internal.AdapterOptions
   alias Obscura.Internal.Options
   alias Obscura.Spacy.Assets
@@ -61,6 +62,8 @@ defmodule Obscura.Spacy.Serving do
 
   defp predict_valid(server, text) do
     with {:ok, lease} <- GenServer.call(server, :reserve, 5_000),
+         # A long-lived pool should never receive the caller's entire batch buffer.
+         text = Input.detach_text(text),
          {:ok, predictions} <- GenServer.call(server, {:predict, lease, text}, :infinity) do
       if Enum.all?(
            predictions,

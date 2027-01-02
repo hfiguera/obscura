@@ -3,7 +3,7 @@ defmodule ReleaseSample do
   def run([input, output], digest) do
     data = File.read!(input)
     ^digest = Base.encode16(:crypto.hash(:sha256, data), case: :lower)
-    rows = Jason.decode!(data)
+    rows = Jason.decode!(data, strings: :copy)
     {sha, 0} = System.cmd("git", ["rev-parse", "HEAD"])
 
     profiles = Map.new(Obscura.Profile.names(), &{&1, measure(&1, rows)})

@@ -2,7 +2,7 @@ alias Obscura.Spacy.{Assets, Serving}
 input = System.fetch_env!("EFFICIENT_INPUT")
 output = System.fetch_env!("EFFICIENT_PREDICTIONS")
 profile = System.get_env("EFFICIENT_PROFILE") || "efficient"
-rows = input |> File.read!() |> Jason.decode!()
+rows = input |> File.read!() |> Jason.decode!(strings: :copy)
 {:ok, runtime} = Obscura.Profile.prepare(profile)
 entities = ~w(person location email phone us_ssn credit_card ip_address date_time)a
 
