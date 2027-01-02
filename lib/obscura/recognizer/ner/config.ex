@@ -26,7 +26,7 @@ defmodule Obscura.Recognizer.NER.Config do
       |> Keyword.put_new(:per_entity_thresholds, default_entity_thresholds(analyzer_opts))
       |> Keyword.put_new(:per_label_thresholds, default_label_thresholds(analyzer_opts))
       |> Keyword.put_new(:low_score_entity_names, [])
-      |> Keyword.put_new(:low_score_labels, default_low_score_labels(analyzer_opts))
+      |> Keyword.put_new(:low_score_labels, [])
       |> Keyword.put_new(:context_required_labels, default_context_required_labels(analyzer_opts))
       |> Keyword.put_new(:context_required_below_thresholds, default_context_gates(analyzer_opts))
       |> Keyword.put_new(
@@ -243,8 +243,6 @@ defmodule Obscura.Recognizer.NER.Config do
         %{}
     end
   end
-
-  defp default_low_score_labels(_opts), do: []
 
   defp default_context_required_labels(opts) do
     case Keyword.get(opts, :profile) do

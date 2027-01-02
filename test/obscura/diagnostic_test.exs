@@ -90,7 +90,7 @@ defmodule Obscura.DiagnosticTest do
       )
 
     rendered = inspect(diagnostic)
-    encoded = diagnostic |> Diagnostic.to_map() |> Jason.encode!()
+    encoded = diagnostic |> Diagnostic.to_map() |> JSON.encode!()
 
     for sensitive <- ["hf-secret", "/Users/example", "provider-secret"] do
       refute rendered =~ sensitive

@@ -1,6 +1,6 @@
 defmodule Obscura.PrivacyFilter.SequenceLabeling do
   @moduledoc """
-  Windowing and aggregation helpers for privacy-filter token classification.
+  Builds ordered, non-overlapping windows for privacy-filter token classification.
   """
 
   defmodule TokenizedExample do
@@ -31,20 +31,6 @@ defmodule Obscura.PrivacyFilter.SequenceLabeling do
           }
   end
 
-  defmodule Aggregation do
-    @moduledoc "Accumulated token predictions across overlapping windows."
-    defstruct logprob_logsumexp: [], counts: [], labels: [], token_ids: [], length: 0
-
-    @type t :: %__MODULE__{
-            logprob_logsumexp: [float() | nil],
-            counts: [non_neg_integer()],
-            labels: [integer() | nil],
-            token_ids: [integer() | nil],
-            length: non_neg_integer()
-          }
-  end
-
-  alias __MODULE__.Aggregation
   alias __MODULE__.TokenizedExample
   alias __MODULE__.Window
 
@@ -89,50 +75,6 @@ defmodule Obscura.PrivacyFilter.SequenceLabeling do
 
   def example_to_bucketed_windows(_example, _buckets, _opts),
     do: {:error, :invalid_sequence_length_buckets}
-
-  @spec new_aggregation() :: Aggregation.t()
-  def new_aggregation, do: %Aggregation{}
-
-  @spec record_token_id(Aggregation.t(), non_neg_integer(), integer(), String.t()) ::
-          {:ok, Aggregation.t()} | {:error, term()}
-  def record_token_id(%Aggregation{} = aggregation, index, token_id, _example_id) do
-    aggregation = ensure_capacity(aggregation, index)
-    existing = Enum.at(aggregation.token_ids, index)
-
-    cond do
-      is_nil(existing) ->
-        {:ok, %{aggregation | token_ids: List.replace_at(aggregation.token_ids, index, token_id)}}
-
-      existing == token_id ->
-        {:ok, aggregation}
-
-      true ->
-        {:error, {:conflicting_token_id, index}}
-    end
-  end
-
-  @spec ensure_capacity(Aggregation.t(), non_neg_integer()) :: Aggregation.t()
-  def ensure_capacity(%Aggregation{} = aggregation, index) do
-    needed = index + 1 - length(aggregation.logprob_logsumexp)
-
-    if needed <= 0 do
-      aggregation
-    else
-      %{
-        aggregation
-        | logprob_logsumexp: aggregation.logprob_logsumexp ++ List.duplicate(nil, needed),
-          counts: aggregation.counts ++ List.duplicate(0, needed),
-          labels: aggregation.labels ++ List.duplicate(nil, needed),
-          token_ids: aggregation.token_ids ++ List.duplicate(nil, needed)
-      }
-    end
-  end
-
-  @spec logaddexp(float(), float()) :: float()
-  def logaddexp(left, right) when is_number(left) and is_number(right) do
-    max_value = max(left, right)
-    max_value + :math.log(:math.exp(left - max_value) + :math.exp(right - max_value))
-  end
 
   defp do_windows(example, [], _labels, _window_size, _opts) do
     [
@@ -276,14 +218,5 @@ defimpl Inspect, for: Obscura.PrivacyFilter.SequenceLabeling.Window do
   def inspect(window, opts) do
     safe = %{example_id: :redacted, token_count: tuple_size(window.tokens)}
     concat(["#Obscura.PrivacyFilter.Window<", to_doc(safe, opts), ">"])
-  end
-end
-
-defimpl Inspect, for: Obscura.PrivacyFilter.SequenceLabeling.Aggregation do
-  import Inspect.Algebra
-
-  def inspect(aggregation, opts) do
-    safe = %{length: aggregation.length}
-    concat(["#Obscura.PrivacyFilter.Aggregation<", to_doc(safe, opts), ">"])
   end
 end

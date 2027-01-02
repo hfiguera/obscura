@@ -16,7 +16,7 @@ sh eval/mlx/run.sh
 ```
 
 The first argument to the shell script overrides the output directory
-`.cache/benchmarks/mlx_comparison`. Each run starts a fresh VM with one backend.
+`.cache/benchmarks/mlx_comparison`. Each run starts a fresh EMLX VM.
 The script produces per-run JSON, numeric confidence files and a checked summary.
 Recompute it with `python3 -B eval/mlx/summary.py .cache/benchmarks/mlx_comparison`.
 To repeat one cell, use the same directory or a new directory that exists.
@@ -55,10 +55,10 @@ OBSCURA_REAL_MODEL_BACKEND=emlx mix run eval/mlx/compare.exs balanced 4 .cache/b
 - Compute strict micro precision, recall and F1 with `Obscura.Eval.Metrics`,
   counting all predictions and supported reference spans. Entity and both byte
   offsets must match. Compare normalized prediction and redacted output
-  fingerprints within each profile. Check ordered scored predictions across
-  worker counts and compare confidence values across worker counts after aligning
-  by document, entity and offsets. Identical decisions at the tested thresholds
-  can still mask small differences in confidence.
+  fingerprints within each profile. The summary rejects differences in spans,
+  accuracy or redacted output. It records whether ordered scored predictions
+  match and measures confidence drift after aligning predictions by document,
+  entity and byte offsets. A change in confidence alone does not fail the run.
 
 ## Four-worker sensitivity check
 
@@ -142,7 +142,7 @@ concurrent callers sharing a prepared runtime and the default GPU queue.
 Both analysis and redaction use the same 192 length-stratified documents
 from the three locked datasets described above. Score the analysis outputs
 against the labels. Compare span and redacted output fingerprints by document
-and check that worker count preserves results for each backend. The default
+and check that worker count preserves results on EMLX. The default
 OpenMed score is fixed at 1.0, so these checks cannot establish numeric
 equivalence between the underlying logits.
 

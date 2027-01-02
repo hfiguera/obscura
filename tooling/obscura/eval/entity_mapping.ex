@@ -168,12 +168,6 @@ defmodule Obscura.Eval.EntityMapping do
   def hybrid_ner_supported_entities, do: Entities.supported(:hybrid_ner)
 
   @doc """
-  Returns the shared extended entity set used by the hybrid NER profiles.
-  """
-  @spec hybrid_ner_plus_supported_entities() :: [atom()]
-  def hybrid_ner_plus_supported_entities, do: deterministic_plus_supported_entities()
-
-  @doc """
   Returns hybrid deterministic plus GLiNER Ortex entities.
 
   Structured PII remains deterministic/parser-backed. GLiNER contributes only
@@ -183,86 +177,16 @@ defmodule Obscura.Eval.EntityMapping do
   def hybrid_gliner_supported_entities, do: Entities.supported(:hybrid_gliner_ortex)
 
   @doc """
-  Returns hybrid deterministic plus OpenMed SuperClinical Ortex entities.
-
-  Structured PII remains deterministic/parser-backed. The Ortex model
-  contributes broader OpenMed-style PII/PHI labels such as person,
-  organization, location, date/time, and patient identifiers.
-  """
-  @spec hybrid_ner_ortex_openmed_superclinical_supported_entities() :: [atom()]
-  def hybrid_ner_ortex_openmed_superclinical_supported_entities,
-    do: Entities.supported(:hybrid_ner_ortex_openmed_superclinical_small)
-
-  @doc """
-  Returns entities emitted by the experimental Piiranha Ortex profile.
-  """
-  @spec ner_ortex_piiranha_supported_entities() :: [atom()]
-  def ner_ortex_piiranha_supported_entities, do: Entities.supported(:ner_ortex_piiranha_v1)
-
-  @doc """
-  Returns deterministic-plus entities combined with Piiranha model entities.
-  """
-  @spec hybrid_ner_ortex_piiranha_supported_entities() :: [atom()]
-  def hybrid_ner_ortex_piiranha_supported_entities,
-    do: Entities.supported(:hybrid_ner_ortex_piiranha_v1)
-
-  @doc """
   Returns deterministic-plus entities used for local accuracy improvement.
   """
   @spec deterministic_plus_supported_entities() :: [atom()]
   def deterministic_plus_supported_entities, do: Entities.supported(:deterministic_plus)
-
-  @doc false
-  @spec deterministic_base_supported_entities() :: [atom()]
-  def deterministic_base_supported_entities, do: Entities.deterministic_base()
 
   @doc """
   Returns Phase 4 PHI profile entities.
   """
   @spec phi_supported_entities() :: [atom()]
   def phi_supported_entities, do: Entities.supported(:phi)
-
-  @doc """
-  Returns true when the entity is supported by the given profile.
-  """
-  @spec supported?(atom(), atom()) :: boolean()
-  def supported?(entity, :spacy_cpu), do: entity in deterministic_base_supported_entities()
-
-  def supported?(entity, profile) when profile in [:context, :llm_safe],
-    do: entity in phase_0_supported_entities()
-
-  def supported?(entity, profile) when profile in [:fast, :efficient, :deterministic_plus],
-    do: entity in deterministic_plus_supported_entities()
-
-  def supported?(entity, :nlp), do: entity in nlp_supported_entities()
-  def supported?(entity, :hybrid_ner), do: entity in hybrid_ner_supported_entities()
-  def supported?(entity, :hybrid_ner_org), do: entity in hybrid_ner_supported_entities()
-
-  def supported?(entity, :hybrid_ner_tner_facebookai_org),
-    do: entity in hybrid_ner_supported_entities()
-
-  def supported?(entity, :hybrid_ner_tner_jean_location),
-    do: entity in hybrid_ner_supported_entities()
-
-  def supported?(entity, :hybrid_ner_tner_jean_location_gated),
-    do: entity in hybrid_ner_supported_entities()
-
-  def supported?(entity, :hybrid_ner_tner_jean_location_cascade),
-    do: entity in hybrid_ner_supported_entities()
-
-  def supported?(entity, :hybrid_gliner_ortex), do: entity in hybrid_gliner_supported_entities()
-
-  def supported?(entity, :hybrid_gliner_urchade),
-    do: entity in hybrid_gliner_supported_entities()
-
-  def supported?(entity, :ner_ortex_piiranha_v1),
-    do: entity in ner_ortex_piiranha_supported_entities()
-
-  def supported?(entity, :hybrid_ner_ortex_piiranha_v1),
-    do: entity in hybrid_ner_ortex_piiranha_supported_entities()
-
-  def supported?(entity, :phi), do: entity in phi_supported_entities()
-  def supported?(_entity, _profile), do: false
 
   defp supported_rows do
     Enum.map(@phase_0_supported, fn {source_entity, obscura_entity} ->

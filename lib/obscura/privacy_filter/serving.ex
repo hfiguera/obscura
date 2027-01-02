@@ -58,20 +58,24 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   @spec build(keyword()) :: {:ok, t()} | {:error, term()}
   def build(opts) when is_list(opts) do
-    with :ok <- AdapterOptions.validate(opts, :filter_build), do: do_build(opts)
+    with :ok <- AdapterOptions.validate(opts, :filter_build),
+         :ok <- validate_source(opts),
+         observer = Keyword.get(opts, :stage_observer),
+         {:ok, layout} <- measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
+         {:ok, backend} <-
+           measured(:backend_configuration, observer, fn -> configure_backend(opts) end) do
+      if Keyword.has_key?(opts, :config) do
+        build_from_config(opts, layout, backend)
+      else
+        build_from_checkpoint(opts, layout, backend)
+      end
+    end
   end
 
-  defp do_build(opts) do
-    cond do
-      Keyword.has_key?(opts, :config) ->
-        build_from_config(opts)
-
-      Keyword.has_key?(opts, :checkpoint) ->
-        build_from_checkpoint(opts)
-
-      true ->
-        {:error, :missing_privacy_filter_checkpoint_or_config}
-    end
+  defp validate_source(opts) do
+    if Keyword.has_key?(opts, :config) or Keyword.has_key?(opts, :checkpoint),
+      do: :ok,
+      else: {:error, :missing_privacy_filter_checkpoint_or_config}
   end
 
   @spec run(t(), String.t(), keyword()) :: {:ok, [Obscura.Analyzer.Result.t()]} | {:error, term()}
@@ -158,15 +162,11 @@ defmodule Obscura.PrivacyFilter.Serving do
     end
   end
 
-  defp build_from_checkpoint(opts) do
+  defp build_from_checkpoint(opts, layout, backend_config) do
     checkpoint = Keyword.fetch!(opts, :checkpoint)
     observer = Keyword.get(opts, :stage_observer)
 
-    with {:ok, backend_config} <-
-           measured(:backend_configuration, observer, fn -> configure_backend(opts) end),
-         {:ok, layout} <-
-           measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
-         :ok <-
+    with :ok <-
            measured(:checkpoint_validation, observer, fn ->
              validate_checkpoint(checkpoint, layout)
            end),
@@ -221,15 +221,11 @@ defmodule Obscura.PrivacyFilter.Serving do
     end
   end
 
-  defp build_from_config(opts) do
+  defp build_from_config(opts, layout, backend_config) do
     config = Keyword.fetch!(opts, :config)
     observer = Keyword.get(opts, :stage_observer)
 
-    with {:ok, backend_config} <-
-           measured(:backend_configuration, observer, fn -> configure_backend(opts) end),
-         {:ok, layout} <-
-           measured(:checkpoint_layout, observer, fn -> normalize_layout(opts) end),
-         {:ok, label_info} <-
+    with {:ok, label_info} <-
            measured(:label_info_load, observer, fn -> label_info_from_opts(config, opts) end) do
       measured(:serving_construction, observer, fn ->
         build_runtime(opts,
@@ -343,7 +339,10 @@ defmodule Obscura.PrivacyFilter.Serving do
         end
 
       {:ok, :emlx} ->
-        configure_emlx_backend(opts)
+        with {:ok, _configured} <-
+               Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
+          {:ok, backend_config(:emlx, opts)}
+        end
 
       {:error, {:unsupported_real_model_backend, supported}} ->
         {:error, {:unsupported_privacy_filter_backend, supported}}
@@ -355,13 +354,6 @@ defmodule Obscura.PrivacyFilter.Serving do
       Keyword.get(opts, :real_model_backend) ||
       System.get_env("OBSCURA_PRIVACY_FILTER_BACKEND") ||
       :default
-  end
-
-  defp configure_emlx_backend(opts) do
-    with {:ok, _layout} <- normalize_layout(opts),
-         {:ok, _configured} <- Backend.configure(Keyword.put(opts, :real_model_backend, :emlx)) do
-      {:ok, backend_config(:emlx, opts)}
-    end
   end
 
   defp backend_config(backend, opts) do
@@ -575,14 +567,15 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   defp run_logprob_rows(%__MODULE__{} = serving, tokenization) do
     token_ids = Map.fetch!(tokenization, :token_ids)
+    token_count = length(token_ids)
     background = serving.label_info.background_token_label
-    StageDiagnostics.metadata(:token_count, length(token_ids))
+    StageDiagnostics.metadata(:token_count, token_count)
     StageDiagnostics.unavailable(:privacy_filter_attention, :fused_compiled_device_graph)
     StageDiagnostics.unavailable(:privacy_filter_moe, :fused_compiled_device_graph)
 
     example = %TokenizedExample{
       tokens: List.to_tuple(token_ids),
-      labels: List.duplicate(background, length(token_ids)) |> List.to_tuple(),
+      labels: List.duplicate(background, token_count) |> List.to_tuple(),
       example_id: "privacy-filter-input",
       text: Map.fetch!(tokenization, :text)
     }
@@ -591,12 +584,12 @@ defmodule Obscura.PrivacyFilter.Serving do
            StageDiagnostics.measure(:token_packing, fn ->
              build_windows(serving, example, tokenization, token_ids, background)
            end),
-         {:ok, aggregation} <- run_windows(serving, windows) do
-      record_window_metadata(windows, length(token_ids))
+         {:ok, reversed_rows} <- run_windows(serving, windows) do
+      if StageDiagnostics.enabled?(), do: record_window_metadata(windows, token_count)
 
       {:ok,
        StageDiagnostics.measure(:window_logprob_aggregation, fn ->
-         average_logprobs(aggregation)
+         Enum.reverse(reversed_rows)
        end)}
     end
   end
@@ -656,22 +649,29 @@ defmodule Obscura.PrivacyFilter.Serving do
 
   defp window_opts(%__MODULE__{}, _tokenization, _background), do: []
 
+  # Both window builders emit each token once in source order. Skip padding
+  # and restore row order once, before decoding spans across window boundaries.
   defp run_windows(serving, windows) do
-    Enum.reduce_while(windows, {:ok, %{}}, fn window, {:ok, aggregation} ->
-      window_tokens = Tuple.to_list(window.tokens)
-      window_mask = Tuple.to_list(window.mask)
-
-      run_window(serving, window, window_tokens, window_mask, aggregation)
+    Enum.reduce_while(windows, {:ok, []}, fn window, {:ok, acc} ->
+      run_window(serving, Tuple.to_list(window.tokens), Tuple.to_list(window.mask), acc)
     end)
   end
 
-  defp run_window(_serving, _window, [], _window_mask, aggregation),
-    do: {:cont, {:ok, aggregation}}
+  defp run_window(_serving, [], _mask, acc), do: {:cont, {:ok, acc}}
 
-  defp run_window(serving, window, window_tokens, window_mask, aggregation) do
-    case run_window_logprobs(serving, window_tokens, window_mask) do
-      {:ok, rows} -> {:cont, aggregate_window(aggregation, window, rows)}
-      {:error, reason} -> {:halt, {:error, reason}}
+  defp run_window(serving, tokens, mask, acc) do
+    case run_window_logprobs(serving, tokens, mask) do
+      {:ok, rows} ->
+        reversed_rows =
+          Enum.zip_reduce(rows, mask, acc, fn
+            row, 1, acc -> [row | acc]
+            _row, 0, acc -> acc
+          end)
+
+        {:cont, {:ok, reversed_rows}}
+
+      {:error, reason} ->
+        {:halt, {:error, reason}}
     end
   end
 
@@ -754,50 +754,6 @@ defmodule Obscura.PrivacyFilter.Serving do
       labels ->
         {:ok, labels |> Enum.with_index() |> Map.new(fn {label, index} -> {index, label} end)}
     end
-  end
-
-  defp aggregate_window(aggregation, window, rows) do
-    offsets = Tuple.to_list(window.offsets)
-    masks = Tuple.to_list(window.mask)
-
-    rows
-    |> Enum.zip(offsets)
-    |> Enum.zip(masks)
-    |> Enum.reduce({:ok, aggregation}, fn
-      {{row, offset}, mask}, {:ok, acc} when mask in [1, true] ->
-        {:ok,
-         Map.update(acc, offset, {row, 1}, fn {existing, count} ->
-           {logaddexp_rows(existing, row), count + 1}
-         end)}
-
-      _item, acc ->
-        acc
-    end)
-    |> elem(1)
-    |> then(&{:ok, &1})
-  end
-
-  defp average_logprobs(aggregation) when map_size(aggregation) == 0, do: []
-
-  defp average_logprobs(aggregation) do
-    max_index = aggregation |> Map.keys() |> Enum.max()
-
-    0..max_index
-    |> Enum.flat_map(fn index ->
-      case Map.fetch(aggregation, index) do
-        {:ok, {row, count}} -> [Enum.map(row, &(&1 - :math.log(count)))]
-        :error -> []
-      end
-    end)
-  end
-
-  defp logaddexp_rows(left, right) do
-    Enum.zip_with(left, right, fn left_value, right_value ->
-      max_value = max(left_value, right_value)
-
-      max_value +
-        :math.log(:math.exp(left_value - max_value) + :math.exp(right_value - max_value))
-    end)
   end
 
   defp logits_to_logprobs(logits), do: logits_to_logprobs(logits, :reference)

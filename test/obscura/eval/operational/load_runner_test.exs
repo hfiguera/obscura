@@ -35,7 +35,7 @@ defmodule Obscura.Eval.Operational.LoadRunnerTest do
     samples = [%{id: 1, text: "secret@example.com"}, %{id: 2, text: "other-secret"}]
 
     report = LoadRunner.run(host, samples, concurrency: 2, repetitions: 2)
-    encoded = Jason.encode!(report)
+    encoded = JSON.encode!(report)
 
     assert report.repetition_count == 2
     assert report.completed == 4
@@ -68,7 +68,7 @@ defmodule Obscura.Eval.Operational.LoadRunnerTest do
     assert report.completed > 0
     assert report.failed == 0
     assert report.elapsed_ms >= 100
-    refute Jason.encode!(report) =~ "private"
+    refute JSON.encode!(report) =~ "private"
 
     capped =
       LoadRunner.sustained(host, [%{id: 1, text: "private"}],

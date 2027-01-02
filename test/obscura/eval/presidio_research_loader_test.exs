@@ -11,7 +11,7 @@ defmodule Obscura.Eval.PresidioResearchLoaderTest do
     text = String.duplicate("São Paulo ", 16)
     note = String.duplicate("x", 128)
     row = %{full_text: text, metadata: %{note: note}, spans: []}
-    File.write!(path, Jason.encode!([row, row]))
+    File.write!(path, JSON.encode!([row, row]))
 
     assert {:ok, dataset} = PresidioResearchLoader.load(path: path)
     assert [%{text: ^text, metadata: %{"note" => ^note}} = sample | _] = dataset.samples

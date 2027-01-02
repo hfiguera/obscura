@@ -80,6 +80,10 @@ jobs:
       - name: Run dependency-light validation
         run: ${{ matrix.command }}
 
+      - name: Test EMLX benchmark summaries
+        if: ${{ matrix.lane == 'current' }}
+        run: python3 -B -m unittest discover -s eval/mlx
+
       - name: Verify release review evidence and classifications
         if: ${{ matrix.lane == 'current' }}
         run: |

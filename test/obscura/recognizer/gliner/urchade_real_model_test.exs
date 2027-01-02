@@ -8,19 +8,21 @@ defmodule Obscura.Recognizer.GLiNER.UrchadeRealModelTest do
   @moduletag :experimental
   @moduletag :gliner_urchade
 
-  test "the Urchade compatibility evaluation runs and reports the selected Ortex model" do
+  test "Urchade reports the loaded full model when the requested variant is unavailable" do
     assert {:ok, report} =
              PresidioCompatibility.run(
                profile: :hybrid_gliner_urchade,
                dataset: :generated_small,
                limit: 5,
                gliner_ortex: true,
+               onnx_variant: :quantized,
                model_dir: System.fetch_env!("OBSCURA_GLINER_URCHADE_MODEL_DIR")
              )
 
     assert report.dataset.sample_count == 5
     assert report.runtime_backend.adapter == :ortex
     assert report.model.alias == :urchade_gliner_multi_pii_v1
+    assert report.gliner.onnx_variant == :full
     assert report.gliner.per_label_thresholds["organization"] == 0.9
   end
 

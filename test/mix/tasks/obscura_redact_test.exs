@@ -38,7 +38,7 @@ defmodule Mix.Tasks.ObscuraRedactTest do
 
     assert_receive {:mix_shell, :info, [json]}
     refute json =~ "ana@example.com"
-    assert %{"text" => "📧 [EMAIL]", "items" => [item]} = Jason.decode!(json)
+    assert %{"text" => "📧 [EMAIL]", "items" => [item]} = JSON.decode!(json)
     assert item["source_byte_start"] == byte_size("📧 ")
     assert item["source_byte_end"] == byte_size(input)
     assert item["replacement_byte_start"] == byte_size("📧 ")

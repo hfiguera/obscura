@@ -4,12 +4,14 @@ set -eu
 out=${1:-.cache/benchmarks/mlx_openmed}
 mkdir -p "$out"
 
+export OBSCURA_REAL_MODEL_BACKEND=emlx
+export OBSCURA_PRIVACY_FILTER_BACKEND=emlx
+
 run() {
-  echo "Starting $1 openmed_pii with $2 callers"
-  OBSCURA_REAL_MODEL_BACKEND="$1" OBSCURA_PRIVACY_FILTER_BACKEND="$1" \
-    mix run eval/mlx/compare.exs openmed_pii "$2" "$out/$1-openmed_pii-$2.json" sample
+  echo "Starting emlx openmed_pii with $1 callers"
+  mix run eval/mlx/compare.exs openmed_pii "$1" "$out/emlx-openmed_pii-$1.json" sample
 }
 
-run emlx 1
-run emlx 4
+run 1
+run 4
 python3 -B eval/mlx/summary.py "$out" openmed_pii

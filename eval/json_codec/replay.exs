@@ -47,7 +47,7 @@ defmodule CodecReplay do
     results =
       for {kind, samples, reps} <- cases, into: %{} do
         Enum.each(samples, fn item ->
-          true = operation(kind, Jason, item) === operation(kind, JSON, item)
+          true = comparable(kind, Jason, item) === comparable(kind, JSON, item)
         end)
 
         times =
@@ -146,7 +146,7 @@ defmodule CodecReplay do
     File.write!(path, Jason.encode!(summary, pretty: true) <> "\n")
   end
 
-  defp mean_size(list), do: Enum.sum(Enum.map(list, &byte_size/1)) / length(list)
+  defp mean_size(list), do: Enum.sum(Enum.map(list, &IO.iodata_length/1)) / length(list)
 
   defp capture(texts) do
     {:ok, assets} = Assets.validate([])
@@ -168,7 +168,7 @@ defmodule CodecReplay do
       %{"ready" => true} = JSON.decode!(line(port))
 
       for text <- texts do
-        true = Port.command(port, [Jason.encode!(%{text: text}), "\n"])
+        true = Port.command(port, [operation(:request, JSON, text), "\n"])
         response = line(port)
         %{"predictions" => _} = JSON.decode!(response)
         response
@@ -191,7 +191,13 @@ defmodule CodecReplay do
     Enum.each(samples, &operation(kind, codec, &1))
   end
 
-  defp operation(:request, codec, text), do: codec.encode!(%{text: text})
+  # Encoders can split identical bytes differently. Flatten only for the untimed check.
+  defp comparable(:request, codec, text),
+    do: IO.iodata_to_binary(operation(:request, codec, text))
+
+  defp comparable(kind, codec, item), do: operation(kind, codec, item)
+
+  defp operation(:request, codec, text), do: codec.encode_to_iodata!(%{text: text})
 
   defp operation(kind, codec, line) when kind in [:copy_reply, :copy_dataset],
     do: CodecCopy.decode(codec, line)

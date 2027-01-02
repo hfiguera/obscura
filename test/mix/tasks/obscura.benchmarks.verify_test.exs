@@ -20,7 +20,7 @@ defmodule Mix.Tasks.Obscura.Benchmarks.VerifyTest do
     path =
       Path.join(System.tmp_dir!(), "obscura-invalid-manifest-#{System.unique_integer()}.json")
 
-    File.write!(path, Jason.encode!(%{"schema_version" => 1, "reports" => [%{}]}))
+    File.write!(path, JSON.encode!(%{"schema_version" => 1, "reports" => [%{}]}))
     on_exit(fn -> File.rm(path) end)
 
     assert_raise Mix.Error, ~r/Authoritative benchmark verification failed/, fn ->

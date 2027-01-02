@@ -9,17 +9,18 @@ defmodule MLXWorkload do
     nemotron_pii_test_subset_all: 36
   ]
 
-  def prepare(profile, backend, extra) do
+  def prepare(profile, extra \\ []) do
+    "emlx" = System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND")
     {options, models} = model_options(profile)
-    options = extra ++ [real_model_backend: backend, offline: true] ++ options
+    options = extra ++ [real_model_backend: :emlx, offline: true] ++ options
     {prep_us, {:ok, runtime}} = :timer.tc(fn -> Obscura.Profile.prepare(profile, options) end)
 
     for serving <- Map.values(runtime.resources) do
-      %{actual_backend: ^backend, actual_device: :gpu, fallback_occurred: false} =
+      %{actual_backend: :emlx, actual_device: :gpu, fallback_occurred: false} =
         serving.backend_metadata
     end
 
-    roles = models.(runtime, backend)
+    roles = models.(runtime)
     opts = [profile: runtime, include_text: false, telemetry: false]
     {prep_us, roles, opts}
   end
@@ -37,7 +38,7 @@ defmodule MLXWorkload do
     end
 
     {[checkpoint: checkpoint],
-     fn runtime, :emlx ->
+     fn runtime ->
        %{
          layout: :native,
          params: %{embedding: %{data: %{__struct__: EMLX.Backend, ref: {:gpu, _}}}}
@@ -59,7 +60,7 @@ defmodule MLXWorkload do
 
   defp model_options(_) do
     {[compile: [batch_size: 1, sequence_length: 128]],
-     fn runtime, _backend ->
+     fn runtime ->
        Map.new(runtime.resources, fn {role, serving} ->
          {:hf, model, options} = serving.model_spec.model
          {role, %{model: model, revision: Keyword.fetch!(options, :revision)}}
@@ -101,23 +102,25 @@ defmodule MLXWorkload do
     {mix.(0), mix.(1), Map.new(sets, &elem(&1, 2))}
   end
 
+  def versions do
+    Map.new([:nx, :bumblebee, :axon, :emlx], &{&1, to_string(Application.spec(&1, :vsn))})
+  end
+
   def hash(term),
     do: :crypto.hash(:sha256, :erlang.term_to_binary(term, [:deterministic])) |> Base.encode16()
 
   @gib 1024 * 1024 * 1024
-  def cache_threshold(:openmed_pii, _), do: 8 * @gib
+  def cache_threshold(:openmed_pii), do: 8 * @gib
 
-  def cache_threshold(_, _), do: nil
+  def cache_threshold(_), do: nil
 
-  def trim_cache(nil, _), do: :ok
+  def trim_cache(nil), do: :ok
 
-  def trim_cache(threshold, :emlx) do
-    if memory(:emlx).cache > threshold, do: EMLX.clear_cache()
+  def trim_cache(threshold) do
+    if memory().cache > threshold, do: EMLX.clear_cache()
   end
 
-  def reset(:emlx), do: EMLX.reset_peak_memory()
-
-  def memory(:emlx) do
+  def memory do
     m = EMLX.memory_info()
     %{active: m.active_memory, peak: m.peak_memory, cache: m.cache_memory}
   end

@@ -73,7 +73,7 @@ defmodule Obscura.Eval.DetectionErrorAnalysisTest do
     assert report.per_entity.date_time.gap_shapes.clock.exposed == 1
     assert report.per_entity.date_time.evidence.mapped_time.exposed == 1
     assert report.per_entity.street_address.gap_shapes.digits_only.exposed == 1
-    refute Jason.encode!(report) =~ "sensitive_label"
+    refute JSON.encode!(report) =~ "sensitive_label"
   end
 
   test "keeps duplicate annotations and unmatched predictions without double counting source bytes" do
@@ -115,8 +115,8 @@ defmodule Obscura.Eval.DetectionErrorAnalysisTest do
     assert report.documents_with_uncovered_pii == coverage.documents_with_uncovered_pii
     assert report.per_entity.other.uncovered_span_bytes == 4
     assert report.documents == 3
-    refute Jason.encode!(report) =~ "canary"
-    refute Jason.encode!(report) =~ "example.com"
+    refute JSON.encode!(report) =~ "canary"
+    refute JSON.encode!(report) =~ "example.com"
 
     assert {:error, :observation_failed} =
              DetectionErrorAnalysis.run(samples ++ [%{text: <<255>>, spans: []}], runtime)

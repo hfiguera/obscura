@@ -10,11 +10,9 @@ defmodule Obscura.Recognizer.GLiNER.Inputs do
   @sep_token "<<SEP>>"
 
   @type prepared :: %{
-          input_text: String.t(),
           tokens: [TokenSplitter.token()],
           id_to_class: %{pos_integer() => String.t()},
-          tensors: tuple(),
-          word_token_indexes: [non_neg_integer()]
+          tensors: tuple()
         }
 
   @doc """
@@ -75,11 +73,9 @@ defmodule Obscura.Recognizer.GLiNER.Inputs do
 
       {:ok,
        %{
-         input_text: input_text,
          tokens: tokens,
          id_to_class: id_to_class(config.labels),
-         tensors: tensors,
-         word_token_indexes: word_token_indexes(words_mask)
+         tensors: tensors
        }}
     end
   end
@@ -168,13 +164,6 @@ defmodule Obscura.Recognizer.GLiNER.Inputs do
 
   defp offsets_overlap?(start, ending, token) do
     start < token.end and ending > token.start
-  end
-
-  defp word_token_indexes(words_mask) do
-    words_mask
-    |> Enum.with_index()
-    |> Enum.filter(fn {word_index, _token_index} -> word_index > 0 end)
-    |> Enum.map(fn {_word_index, token_index} -> token_index end)
   end
 
   defp encoded_tokens(tokens) do

@@ -81,7 +81,7 @@ defmodule Obscura.PrivacyFilter.RealModelTest do
   end
 
   defp replay!(prefix) do
-    reference = @reference |> File.read!() |> Jason.decode!()
+    reference = @reference |> File.read!() |> JSON.decode!()
     assert reference["text"] == @text
     classes = reference["ner_class_names"]
     assert ["O" | _] = classes

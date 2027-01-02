@@ -4,7 +4,7 @@ defmodule Obscura.PrivacyFilter.Model.QKVMicroFixtureTest do
   @fixture "eval/privacy_filter/fixtures/python_original_qkv_micro.json"
 
   test "python-original QKV micro fixture includes scalar dot-product evidence" do
-    fixture = @fixture |> File.read!() |> Jason.decode!()
+    fixture = @fixture |> File.read!() |> JSON.decode!()
 
     assert fixture["status"] == "completed"
     assert fixture["operation"] == "block.0.attention.qkv"

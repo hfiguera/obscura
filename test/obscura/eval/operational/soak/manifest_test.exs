@@ -11,7 +11,7 @@ defmodule Obscura.Eval.Operational.Soak.ManifestTest do
     manifest_path = Path.join(root, "soak-manifest.json")
     reports_dir = Path.join(root, "reports")
 
-    File.write!(report_path, Jason.encode!(SoakReportFixture.valid_report(), pretty: true))
+    File.write!(report_path, JSON.encode!(SoakReportFixture.valid_report()))
     File.write!(markdown_path, "# Safe soak report\n")
 
     assert {:ok, entry} =
@@ -36,7 +36,7 @@ defmodule Obscura.Eval.Operational.Soak.ManifestTest do
       SoakReportFixture.valid_report()
       |> Map.put("debug_location", "/Users/developer/private")
 
-    File.write!(report_path, Jason.encode!(report))
+    File.write!(report_path, JSON.encode!(report))
     File.write!(Path.rootname(report_path) <> ".md", "# Report\n")
 
     assert {:error, :soak_report_contains_absolute_path} =

@@ -11,7 +11,7 @@ defmodule Obscura.Eval.Operational.Diagnostic.ManifestTest do
     manifest_path = Path.join(root, "manifest.json")
     reports_dir = Path.join(root, "reports")
 
-    File.write!(report_path, Jason.encode!(DiagnosticReportFixture.valid_report(), pretty: true))
+    File.write!(report_path, JSON.encode!(DiagnosticReportFixture.valid_report()))
     File.write!(markdown_path, "# Diagnostic\n")
 
     assert {:ok, entry} =

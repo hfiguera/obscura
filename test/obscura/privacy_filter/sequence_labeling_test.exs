@@ -2,8 +2,31 @@ defmodule Obscura.PrivacyFilter.SequenceLabelingTest do
   use ExUnit.Case, async: true
 
   alias Obscura.PrivacyFilter.SequenceLabeling
-  alias Obscura.PrivacyFilter.SequenceLabeling.Aggregation
   alias Obscura.PrivacyFilter.SequenceLabeling.TokenizedExample
+
+  test "unmasked tokens cover the input exactly once in source order" do
+    for size <- [1, 3, 8, 16], count <- 0..(2 * size + 1) do
+      tokens = Enum.to_list(0..(count - 1)//1)
+      example = example(tokens, List.duplicate(0, count))
+      buckets = Enum.uniq([1, size])
+
+      for result <- [
+            SequenceLabeling.example_to_windows(example, size),
+            SequenceLabeling.example_to_windows(example, size, pad_token_id: 99),
+            SequenceLabeling.example_to_bucketed_windows(example, buckets, pad_token_id: 99)
+          ] do
+        assert {:ok, windows} = result
+
+        actual =
+          for window <- windows,
+              {1, index} <- Enum.with_index(Tuple.to_list(window.mask)) do
+            {elem(window.tokens, index), elem(window.offsets, index)}
+          end
+
+        assert actual == Enum.with_index(tokens)
+      end
+    end
+  end
 
   test "example_to_windows preserves unpadded default window behavior" do
     example = example([1, 2, 3], [0, 0, 0])
@@ -69,7 +92,7 @@ defmodule Obscura.PrivacyFilter.SequenceLabelingTest do
              SequenceLabeling.example_to_bucketed_windows(example, [2, 4])
   end
 
-  test "inspection hides text, identifiers, token IDs, labels, and logits" do
+  test "inspection hides text, identifiers, token IDs, and labels" do
     canary = "privacy-filter-canary-93871"
 
     example = %TokenizedExample{
@@ -80,14 +103,7 @@ defmodule Obscura.PrivacyFilter.SequenceLabelingTest do
 
     assert {:ok, [window]} = SequenceLabeling.example_to_windows(example, 2)
 
-    aggregation = %Aggregation{
-      logprob_logsumexp: [[93_871.0]],
-      labels: [93_871],
-      token_ids: [93_871],
-      length: 1
-    }
-
-    for value <- [example, window, aggregation] do
+    for value <- [example, window] do
       rendered = inspect(value)
       refute rendered =~ canary
       refute rendered =~ "93871"

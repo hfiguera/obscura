@@ -93,7 +93,7 @@ defmodule Obscura.PrivacyFilter.Model.PythonOriginalParityTest do
   end
 
   defp python_original_reference! do
-    reference = @fixture |> File.read!() |> Jason.decode!()
+    reference = @fixture |> File.read!() |> JSON.decode!()
 
     unless reference["status"] == "completed" do
       flunk("Python original reference fixture is not completed: #{inspect(reference)}")

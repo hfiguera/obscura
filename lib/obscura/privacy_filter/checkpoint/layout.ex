@@ -15,9 +15,6 @@ defmodule Obscura.PrivacyFilter.Checkpoint.Layout do
 
   @type t :: :native | :python_original
 
-  @spec supported() :: [t()]
-  def supported, do: @supported
-
   @spec normalize(term()) :: {:ok, t()} | {:error, term()}
   def normalize(nil), do: {:ok, :native}
   def normalize(""), do: {:ok, :native}

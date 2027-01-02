@@ -1,6 +1,6 @@
 Code.require_file("workload.exs", __DIR__)
 
-# One fresh VM per backend, profile and caller count. See README.md.
+# One fresh EMLX VM per profile and caller count. See README.md.
 defmodule MLXComparison do
   alias Obscura.Eval.Metrics
   alias Obscura.Eval.Operational.{ResourceSampler, Statistics}
@@ -11,8 +11,6 @@ defmodule MLXComparison do
 
   def run([name, count, output, mode]) when mode in ["full", "sample"] do
     profile = String.to_existing_atom(name)
-    "emlx" = System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND")
-    backend = :emlx
     workers = String.to_integer(count)
 
     true =
@@ -23,15 +21,15 @@ defmodule MLXComparison do
     {all, subset, selections} = corpus(profile)
     samples = if mode == "sample", do: subset, else: all
 
-    {prep_us, roles, opts} = prepare(profile, backend, [])
-    trim_cache(cache_threshold(profile, backend), backend)
+    {prep_us, roles, opts} = prepare(profile)
+    trim_cache(cache_threshold(profile))
     {first_us, {:ok, _}} = :timer.tc(fn -> Obscura.analyze("Alice works in Paris.", opts) end)
     # Warm both public APIs before the measured batches.
-    batch(Enum.take(subset, 32), workers, :redact, opts, backend)
-    true = memory(backend).active > 0
-    IO.inspect({profile, backend, workers, :ready, prep_us, first_us})
-    {analysis, spans} = measure(samples, workers, :analyze, opts, backend)
-    {redaction, outputs} = measure(subset, workers, :redact, opts, backend)
+    batch(Enum.take(subset, 32), workers, :redact, opts)
+    true = memory().active > 0
+    IO.inspect({profile, :emlx, workers, :ready, prep_us, first_us})
+    {analysis, spans} = measure(samples, workers, :analyze, opts)
+    {redaction, outputs} = measure(subset, workers, :redact, opts)
 
     accuracy =
       Enum.zip(samples, spans)
@@ -56,18 +54,17 @@ defmodule MLXComparison do
       end)
 
     result = %{
-      backend: backend,
+      backend: :emlx,
       profile: profile,
       workers: workers,
       models: roles,
-      versions:
-        Map.new([:nx, :bumblebee, :axon, backend], &{&1, to_string(Application.spec(&1, :vsn))}),
+      versions: versions(),
       elixir: System.version(),
       otp: System.otp_release(),
       schedulers: System.schedulers_online(),
       selections: selections,
       mode: mode,
-      cache_trim_threshold: cache_threshold(profile, backend),
+      cache_trim_threshold: cache_threshold(profile),
       prepare_us: prep_us,
       first_analysis_us: first_us,
       analysis: analysis,
@@ -102,7 +99,7 @@ defmodule MLXComparison do
     File.write!(output, JSON.encode!(result) <> "\n")
 
     IO.inspect(
-      {:complete, profile, backend, workers, analysis.rps, redaction.rps, result.spans_sha256}
+      {:complete, profile, :emlx, workers, analysis.rps, redaction.rps, result.spans_sha256}
     )
   end
 
@@ -117,14 +114,14 @@ defmodule MLXComparison do
     }
   end
 
-  defp measure(rows, workers, api, opts, backend) do
+  defp measure(rows, workers, api, opts) do
     :erlang.garbage_collect()
     {:ok, sampler} = ResourceSampler.start_link(interval: 50)
-    reset(backend)
+    EMLX.reset_peak_memory()
     {g0, w0, _} = :erlang.statistics(:garbage_collection)
-    {elapsed, data} = :timer.tc(fn -> batch(rows, workers, api, opts, backend) end)
+    {elapsed, data} = :timer.tc(fn -> batch(rows, workers, api, opts) end)
     {g1, w1, _} = :erlang.statistics(:garbage_collection)
-    mlx = memory(backend)
+    mlx = memory()
     sampler_data = ResourceSampler.snapshot(sampler)
     GenServer.stop(sampler)
     true = sampler_data.sample_count > 0 and length(data) == length(rows)
@@ -148,10 +145,10 @@ defmodule MLXComparison do
     {metrics, results}
   end
 
-  defp batch(rows, workers, api, opts, backend) do
+  defp batch(rows, workers, api, opts) do
     true = rem(length(rows), workers) == 0
     parent = self()
-    threshold = cache_threshold(opts[:profile].profile, backend)
+    threshold = cache_threshold(opts[:profile].profile)
 
     tasks =
       for i <- 0..(workers - 1) do
@@ -164,7 +161,7 @@ defmodule MLXComparison do
             :start ->
               Enum.map(shard, fn {_, row} ->
                 {us, {:ok, result}} = :timer.tc(Obscura, api, [row.text, opts])
-                trim_cache(threshold, backend)
+                trim_cache(threshold)
                 {us, compact(api, result)}
               end)
           end

@@ -7,7 +7,7 @@ defmodule Obscura.Tiktoken.AssetHashTest do
     %{"metadata" => %{"asset_hashes" => hashes}} =
       @fixture_path
       |> File.read!()
-      |> Jason.decode!()
+      |> JSON.decode!()
 
     for {filename, expected_hash} <- hashes do
       path = Path.join(tiktoken_priv_dir(), filename)

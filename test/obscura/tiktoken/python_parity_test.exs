@@ -84,7 +84,7 @@ defmodule Obscura.Tiktoken.PythonParityTest do
   defp load_fixtures do
     @fixture_path
     |> File.read!()
-    |> Jason.decode!()
+    |> JSON.decode!()
   end
 
   defp encode_opts(%{"allowed_special" => "all"}), do: [allowed_special: :all]

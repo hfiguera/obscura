@@ -43,6 +43,12 @@ Cases include request encoding, response decoding, compact JSONL prediction
 row encoding and full Gretel file decoding. Per-operation times are batch
 averages. Each pass discards its outputs. The dataset case excludes file I/O.
 
+The request case uses `encode_to_iodata!/1` for both codecs, matching the
+Efficient worker. Only the untimed equality check flattens the encoded
+requests. Request sizes count payload bytes and exclude the newline added
+when sending to the worker. Earlier runs timed `encode!/1` and included
+the cost of producing a contiguous binary.
+
 A separate Erlang [call_memory trace](https://www.erlang.org/doc/apps/kernel/trace.html#info/3)
 counts allocated heap words within each codec operation including the wrapper.
 Bytes are cumulative allocation per operation, excluding off-heap binary

@@ -1,5 +1,6 @@
 """Check the paired runs and write a local comparison without source text."""
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -8,10 +9,10 @@ PROFILES = ("balanced", "accurate")
 ACTIONS = ("analysis", "redaction")
 
 
-def load(folder, profile, workers, backend):
-    path = folder / f"{backend}-{profile}-{workers}.json"
+def load(folder, profile, workers):
+    path = folder / f"emlx-{profile}-{workers}.json"
     row = json.loads(path.read_text())
-    if (row["profile"], row["workers"], row["backend"]) != (profile, workers, backend):
+    if (row["profile"], row["workers"], row["backend"]) != (profile, workers, "emlx"):
         raise ValueError(f"Wrong run identity in {path}")
     if profile == "openmed_pii":
         if row["mode"] != "sample" or row["cache_trim_threshold"] != 8 * 1024**3:
@@ -30,6 +31,12 @@ def check(rows, *fields):
             raise ValueError(f"Mismatched {field} for {rows[0]['profile']}")
 
 
+def check_environment(runs):
+    check(runs, "selections", "schedulers", "elixir", "otp", "versions")
+    if not {"nx", "bumblebee", "axon", "emlx"} <= runs[0]["versions"].keys():
+        raise ValueError("Incomplete dependency versions")
+
+
 def accuracy(row):
     results = row["accuracy"]
     tp, fp, fn = [sum(m[k] for m in results.values()) for k in ("tp", "fp", "fn")]
@@ -42,7 +49,8 @@ def accuracy(row):
 
 
 def score_drift(folder, profile, rows):
-    # Spans were already checked for equality, including multiplicity.
+    # Scores are aligned by document, entity and offsets, including multiplicity.
+    check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256")
     scores = []
     for row in rows:
         path = folder / f"emlx-{profile}-{row['workers']}.json.scores"
@@ -50,8 +58,11 @@ def score_drift(folder, profile, rows):
     expected = sum(m["tp"] + m["fp"] for m in rows[0]["accuracy"].values())
     if any(len(values) != expected for values in scores):
         raise ValueError("Unexpected prediction count")
+    if any(not math.isfinite(score) for values in scores for score in values):
+        raise ValueError("Non-finite confidence score")
     diffs = [abs(x - y) for x, y in zip(*scores)]
     return {
+        "ordered_scores_match": rows[0]["scores_sha256"] == rows[1]["scores_sha256"],
         "predictions": len(diffs),
         "changed": sum(d != 0 for d in diffs),
         "max_abs": max(diffs),
@@ -72,13 +83,10 @@ def compare_openmed(folder, rows):
 
 def main(folder, profiles=PROFILES):
     runs = [
-        load(folder, profile, workers, "emlx")
+        load(folder, profile, workers)
         for profile in profiles for workers in (1, 4)
     ]
-    check(runs, "selections", "schedulers", "elixir", "otp", "versions")
-    for dep in ("nx", "bumblebee", "axon"):
-        if len({r["versions"][dep] for r in runs}) != 1:
-            raise ValueError(f"Mismatched {dep} version")
+    check_environment(runs)
 
     summary = {}
     for profile in profiles:
@@ -86,8 +94,6 @@ def main(folder, profiles=PROFILES):
         if profile == "openmed_pii":
             summary[profile] = compare_openmed(folder, rows)
         else:
-            check(rows, "models", "spans_sha256", "accuracy", "redaction_sha256")
-            check(rows, "scores_sha256")
             summary[profile] = {
                 "accuracy": accuracy(rows[0]),
                 "score_drift": score_drift(folder, profile, rows),

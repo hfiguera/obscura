@@ -10,12 +10,25 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
     assert {:ok, _serving} = Serving.build(config: config(), stage_observer: observer)
 
-    assert_receive {:stage, %{stage: :backend_configuration, status: :ok}}
     assert_receive {:stage, %{stage: :checkpoint_layout, status: :ok}}
+    assert_receive {:stage, %{stage: :backend_configuration, status: :ok}}
     assert_receive {:stage, %{stage: :label_info_load, status: :ok}}
     assert_receive {:stage, %{stage: :serving_construction, status: :ok}}
 
     refute_receive {:stage, %{checkpoint: _path}}
+  end
+
+  test "invalid layouts fail before backend setup for either source" do
+    for source <- [[config: config()], [checkpoint: "unused"]] do
+      opts = [
+        layout: :invalid,
+        backend: :emlx,
+        dependency_checker: fn _ -> flunk("unexpected backend setup") end
+      ]
+
+      assert {:error, {:unsupported_privacy_filter_checkpoint_layout, :invalid, _}} =
+               Serving.build(source ++ opts)
+    end
   end
 
   test "postprocess converts BIOES logits into Obscura analyzer results" do
@@ -155,7 +168,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
   test "build rejects Python original checkpoint artifacts without explicit layout opt-in" do
     checkpoint = tmp_dir!()
-    File.write!(Path.join(checkpoint, "config.json"), Jason.encode!(config()))
+    File.write!(Path.join(checkpoint, "config.json"), JSON.encode!(config()))
     File.write!(Path.join(checkpoint, "model.safetensors"), "")
     File.write!(Path.join(checkpoint, "dtypes.json"), "{}")
 
@@ -364,6 +377,27 @@ defmodule Obscura.PrivacyFilter.ServingTest do
 
     assert Enum.map(results, & &1.entity) == [:person, :person, :person]
     assert Enum.map(results, & &1.text) == ["Ada", "Bob", "Max"]
+  end
+
+  test "Viterbi decodes a person across windows and ignores predictions on padding" do
+    model_fun = fn token_ids, _attention_mask ->
+      rows =
+        Enum.map(Nx.to_flat_list(token_ids), fn
+          32_460 -> [-10.0, 10.0, -10.0, -10.0, -10.0]
+          7639 -> [-10.0, -10.0, -10.0, 10.0, -10.0]
+          100_257 -> [-10.0, -10.0, -10.0, -10.0, 10.0]
+          _outside -> [10.0, -10.0, -10.0, -10.0, -10.0]
+        end)
+
+      Nx.tensor([rows])
+    end
+
+    for opts <- [[n_ctx: 4], [n_ctx: 4, pad_windows: true], [sequence_length_buckets: [2, 4]]] do
+      assert {:ok, serving} = Serving.build([config: config(), model_fun: model_fun] ++ opts)
+
+      assert {:ok, [%{entity: :person, text: "Eve Max", byte_start: 13, byte_end: 20}]} =
+               Serving.run(serving, "Ada Alan Bob Eve Max")
+    end
   end
 
   test "run pads the final fixed-size window and passes an attention mask" do
@@ -758,7 +792,7 @@ defmodule Obscura.PrivacyFilter.ServingTest do
       |> Map.merge(Map.new(overrides))
       |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
 
-    File.write!(path, Jason.encode!(%{operating_points: %{default: %{biases: biases}}}))
+    File.write!(path, JSON.encode!(%{operating_points: %{default: %{biases: biases}}}))
   end
 
   defp tmp_dir! do

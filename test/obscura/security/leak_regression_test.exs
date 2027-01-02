@@ -8,7 +8,6 @@ defmodule Obscura.Security.LeakRegressionTest do
   alias Obscura.Diagnostic
   alias Obscura.NLP.Artifacts
   alias Obscura.PrivacyFilter.DetectedSpan
-  alias Obscura.PrivacyFilter.SequenceLabeling
   alias Obscura.PrivacyFilter.Serving
   alias Obscura.Recognizer.NER.FakeServing
   alias Obscura.Recognizer.PatternDefinition
@@ -408,16 +407,15 @@ defmodule Obscura.Security.LeakRegressionTest do
              Serving.run(serving, @canary)
 
     refute_canaries(error)
+  end
 
-    aggregation = SequenceLabeling.new_aggregation()
+  test "invalid prediction rows report only the position and shape" do
+    assert {:ok, serving} = Serving.build(config: privacy_filter_config())
 
-    assert {:ok, aggregation} =
-             SequenceLabeling.record_token_id(aggregation, 0, 1, @canary)
+    assert {:error, {:privacy_filter_logit_label_count_mismatch, 0, 5, 1} = error} =
+             Serving.postprocess_logprobs(serving, %{text: @canary}, [[@derived_canary]])
 
-    assert {:error, {:conflicting_token_id, 0} = conflict} =
-             SequenceLabeling.record_token_id(aggregation, 0, 2, @canary)
-
-    refute_canaries(conflict)
+    refute_canaries(error)
   end
 
   defp span(value) do

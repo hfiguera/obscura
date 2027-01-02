@@ -8,6 +8,19 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
   alias Obscura.Eval.Smoke
 
   @tag :tmp_dir
+  test "GLiNER evaluation passes the ONNX variant to model resolution", %{tmp_dir: dir} do
+    on_exit(fn -> File.rm_rf!(dir) end)
+    expected = Path.join(dir, "onnx/model_fp16.onnx")
+
+    assert {:error, {:missing_gliner_onnx, ^expected}} =
+             PresidioCompatibility.ServingBuilder.build(:gliner_ortex,
+               model_dir: dir,
+               dependency_checker: fn _ -> true end,
+               onnx_variant: :fp16
+             )
+  end
+
+  @tag :tmp_dir
   test "JSON and Markdown coverage agree with direct default redaction", %{tmp_dir: dir} do
     on_exit(fn -> File.rm_rf!(dir) end)
     assert {:ok, runtime} = Obscura.Profile.prepare(:fast)
@@ -31,8 +44,8 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
     json = Path.join(dir, "coverage.json")
     markdown = Path.join(dir, "coverage.md")
     assert :ok = Report.write_pair(report, json, markdown)
-    decoded = File.read!(json) |> Jason.decode!()
-    assert decoded["metrics"]["redaction_coverage"] == Jason.decode!(Jason.encode!(expected))
+    decoded = File.read!(json) |> JSON.decode!()
+    assert decoded["metrics"]["redaction_coverage"] == JSON.decode!(JSON.encode!(expected))
     summary = File.read!(markdown)
     assert summary =~ "### Redaction Coverage"
     assert summary =~ "| Fully covered spans | #{expected.total.fully_covered} |"
@@ -373,7 +386,7 @@ defmodule Obscura.Eval.PresidioCompatibilityTest do
     previous_checkpoint = System.get_env("OBSCURA_PRIVACY_FILTER_CHECKPOINT")
     checkpoint = tmp_dir!("obscura-incomplete-privacy-filter")
 
-    File.write!(Path.join(checkpoint, "config.json"), Jason.encode!(privacy_filter_config()))
+    File.write!(Path.join(checkpoint, "config.json"), JSON.encode!(privacy_filter_config()))
 
     safetensors_path = Path.join(checkpoint, "model.safetensors")
     Safetensors.write!(safetensors_path, %{"x" => Nx.tensor([[1.0, 2.0]])})

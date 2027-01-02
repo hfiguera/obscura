@@ -17,7 +17,7 @@ defmodule Obscura.Eval.ReportTest do
     markdown = Path.join(dir, "report.md")
     assert :ok = Report.write_pair(report, json, markdown)
 
-    decoded = Jason.decode!(File.read!(json))
+    decoded = JSON.decode!(File.read!(json))
     assert decoded["metrics"]["f1"] == 1.0
     assert decoded["metrics"]["strict"]["f1"] == 0.5
     assert decoded["per_entity"]["phone"]["strict"]["f1"] == 0.0
@@ -108,7 +108,7 @@ defmodule Obscura.Eval.ReportTest do
       )
 
     assert :ok = Report.write_pair(report, json_path, md_path)
-    assert {:ok, decoded} = json_path |> File.read!() |> Jason.decode()
+    assert {:ok, decoded} = json_path |> File.read!() |> JSON.decode()
     assert decoded["dataset"]["smoke"] == true
     assert decoded["metrics"]["precision"] == nil
     assert File.read!(md_path) =~ "Phase 0 Evaluation Report"

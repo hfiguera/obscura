@@ -219,7 +219,7 @@ defmodule Obscura.Context do
       | score: score,
         metadata: metadata,
         explanation:
-          explanation(result.explanation, result, score, original_score, delta, matched, window)
+          explanation(result.explanation, score, original_score, delta, matched, window)
     }
   end
 
@@ -250,11 +250,10 @@ defmodule Obscura.Context do
     |> max(0.0)
   end
 
-  defp explanation(nil, _result, _score, _original_score, _delta, _matched, _window), do: nil
+  defp explanation(nil, _score, _original_score, _delta, _matched, _window), do: nil
 
   defp explanation(
          %Explanation{} = explanation,
-         _result,
          score,
          original_score,
          delta,

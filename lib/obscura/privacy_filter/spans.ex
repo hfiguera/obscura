@@ -8,14 +8,7 @@ defmodule Obscura.PrivacyFilter.Spans do
   alias Obscura.PrivacyFilter.DetectedSpan
   alias Obscura.PrivacyFilter.LabelInfo
   alias Obscura.PrivacyFilter.LabelMap
-  alias Obscura.Tiktoken.Encoding
   alias Obscura.Tiktoken.Offsets
-
-  @spec decode_text_with_offsets([non_neg_integer()], Encoding.t()) ::
-          {:ok, {String.t(), [non_neg_integer()], [non_neg_integer()]}} | {:error, term()}
-  def decode_text_with_offsets(token_ids, %Encoding{} = encoding) do
-    Offsets.token_char_ranges(token_ids, encoding)
-  end
 
   @spec labels_to_spans(%{non_neg_integer() => non_neg_integer()}, LabelInfo.t()) :: [
           {non_neg_integer(), non_neg_integer(), non_neg_integer()}

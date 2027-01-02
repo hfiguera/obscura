@@ -131,8 +131,8 @@ defmodule Obscura.Recognizer.NER do
   defp predict(%NERServing{emlx_pool: pool} = serving, text, opts),
     do: EMLXQueues.run(pool, fn -> predict_ner(serving, text, opts) end)
 
-  defp predict(serving, text, opts) when is_pid(serving) or is_atom(serving) do
-    call_batched_serving(serving, [text], opts)
+  defp predict(serving, text, _opts) when is_pid(serving) or is_atom(serving) do
+    call_batched_serving(serving, [text])
     |> case do
       {:ok, [outputs]} -> {:ok, outputs}
       {:ok, outputs} when is_list(outputs) -> {:ok, outputs}
@@ -193,7 +193,7 @@ defmodule Obscura.Recognizer.NER do
   end
 
   defp predict_full_text(%NERServing{} = serving, text, opts) do
-    case call_serving(serving.serving, text, opts) do
+    case call_serving(serving.serving, text) do
       {:ok, output} -> BumblebeeOutput.normalize(text, output, serving.model_spec, opts)
       {:error, reason} -> {:error, reason}
     end
@@ -218,7 +218,7 @@ defmodule Obscura.Recognizer.NER do
   end
 
   defp predict_chunk(serving, chunk, opts) do
-    with {:ok, output} <- call_serving(serving.serving, chunk.text, opts),
+    with {:ok, output} <- call_serving(serving.serving, chunk.text),
          {:ok, chunk_outputs} <-
            BumblebeeOutput.normalize(chunk.text, output, serving.model_spec, opts) do
       {:ok, Chunker.absolute_outputs(chunk, chunk_outputs, opts)}
@@ -235,12 +235,12 @@ defmodule Obscura.Recognizer.NER do
     Batch.run_many(texts, &predict(serving, &1, opts))
   end
 
-  defp predict_many(serving, texts, opts) when is_pid(serving) or is_atom(serving),
-    do: call_batched_serving(serving, texts, opts)
+  defp predict_many(serving, texts, _opts) when is_pid(serving) or is_atom(serving),
+    do: call_batched_serving(serving, texts)
 
   defp predict_many(_serving, _texts, _opts), do: {:error, :unsupported_ner_serving}
 
-  defp call_serving(serving, text, _opts) do
+  defp call_serving(serving, text) do
     module = Module.concat([Nx, "Serving"])
 
     if Code.ensure_loaded?(module) do
@@ -257,7 +257,7 @@ defmodule Obscura.Recognizer.NER do
     end
   end
 
-  defp call_batched_serving(serving, texts, _opts) do
+  defp call_batched_serving(serving, texts) do
     module = Module.concat([Nx, "Serving"])
 
     if Code.ensure_loaded?(module) do

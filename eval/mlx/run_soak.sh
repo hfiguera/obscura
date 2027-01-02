@@ -4,12 +4,14 @@ out=${1:-.cache/benchmarks/mlx_soak}
 seconds=${2:-300}
 mkdir -p "$out"
 
+export OBSCURA_REAL_MODEL_BACKEND=emlx
+
 run() {
-  OBSCURA_REAL_MODEL_BACKEND="$1" mix run eval/mlx/soak.exs "$2" "$3" "$seconds" "$out/$1-$2-$3.json"
+  mix run eval/mlx/soak.exs "$1" "$2" "$seconds" "$out/emlx-$1-$2.json"
 }
 
-run emlx balanced 1
-run emlx balanced 4
-run emlx accurate 1
-run emlx accurate 4
+run balanced 1
+run balanced 4
+run accurate 1
+run accurate 4
 python3 -B eval/mlx/soak_summary.py "$out" "$seconds"

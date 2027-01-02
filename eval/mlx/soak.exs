@@ -10,13 +10,12 @@ defmodule MLXSoak do
 
   def run([name, workers, seconds, output]) do
     profile = String.to_existing_atom(name)
-    backend = String.to_existing_atom(System.fetch_env!("OBSCURA_REAL_MODEL_BACKEND"))
     workers = String.to_integer(workers)
     seconds = String.to_integer(seconds)
-    true = profile in [:balanced, :accurate] and backend == :emlx
+    true = profile in [:balanced, :accurate]
     true = workers in [1, 4] and seconds > 0
     extra = if workers == 4, do: [emlx_queues: 2], else: []
-    {prep_us, models, opts} = prepare(profile, backend, extra)
+    {prep_us, models, opts} = prepare(profile, extra)
     # This allocator setting is VM-wide. Every run owns its VM.
     EMLX.set_cache_limit(@cache_bytes)
 
@@ -32,7 +31,7 @@ defmodule MLXSoak do
     corpus = Enum.zip(docs, expected) |> List.to_tuple()
 
     meta = %{
-      backend: backend,
+      backend: :emlx,
       profile: profile,
       workers: workers,
       duration_s: seconds,
@@ -49,11 +48,10 @@ defmodule MLXSoak do
       elixir: System.version(),
       otp: System.otp_release(),
       schedulers: System.schedulers_online(),
-      versions:
-        Map.new([:nx, :bumblebee, :axon, backend], &{&1, to_string(Application.spec(&1, :vsn))})
+      versions: versions()
     }
 
-    IO.inspect({:warming, profile, workers, backend, meta.output_sha256})
+    IO.inspect({:warming, profile, workers, :emlx, meta.output_sha256})
     counters = :atomics.new(workers, [])
     parent = self()
 
@@ -78,22 +76,22 @@ defmodule MLXSoak do
     end
 
     :erlang.garbage_collect()
-    reset(backend)
-    first = sample(backend, counters, workers, 0)
+    EMLX.reset_peak_memory()
+    first = sample(counters, workers, 0)
     true = first.mlx.active > 0
     started = DateTime.utc_now()
     start = now()
-    IO.puts("Starting #{profile} #{backend} #{workers}w at #{started}")
+    IO.puts("Starting #{profile} emlx #{workers}w at #{started}")
     for t <- tasks, do: send(t.pid, {:run, start + seconds * 1_000_000})
 
     samples =
       for i <- 1..seconds do
         Process.sleep(max(0, div(start + i * 1_000_000 - now() + 999, 1000)))
-        row = sample(backend, counters, workers, now() - start)
+        row = sample(counters, workers, now() - start)
 
         if rem(i, 60) == 0 or i == seconds do
           IO.inspect(
-            {profile, backend, workers, i, Float.round(row.requests * 1_000_000 / row.at_us, 2),
+            {profile, :emlx, workers, i, Float.round(row.requests * 1_000_000 / row.at_us, 2),
              row.rss, row.mlx}
           )
         end
@@ -104,7 +102,7 @@ defmodule MLXSoak do
     results = Task.await_many(tasks, :infinity)
     elapsed = Enum.max(Enum.map(results, &elem(&1, 0))) - start
     {g1, w1, _} = :erlang.statistics(:garbage_collection)
-    final = memory(backend)
+    final = memory()
     times = Enum.flat_map(results, &elem(&1, 1))
     count = length(times)
     ^count = completed(counters, workers)
@@ -126,7 +124,7 @@ defmodule MLXSoak do
 
     File.write!(output <> ".tmp", JSON.encode!(report) <> "\n")
     File.rename!(output <> ".tmp", output)
-    IO.inspect({:complete, profile, backend, workers, report.rps, report.latency_us})
+    IO.inspect({:complete, profile, :emlx, workers, report.rps, report.latency_us})
   end
 
   defp loop(corpus, index, opts, deadline, counter, times, count) do
@@ -172,7 +170,7 @@ defmodule MLXSoak do
     {:crypto.hash(:sha256, text), hash(spans)}
   end
 
-  defp sample(backend, counters, workers, elapsed) do
+  defp sample(counters, workers, elapsed) do
     requests = completed(counters, workers)
     {collections, words, _} = :erlang.statistics(:garbage_collection)
     data = ResourceSampler.capture()
@@ -186,7 +184,7 @@ defmodule MLXSoak do
       rss: data.rss_bytes,
       beam: data.beam_memory.total,
       binary: data.beam_memory.binary,
-      mlx: memory(backend)
+      mlx: memory()
     }
   end
 
